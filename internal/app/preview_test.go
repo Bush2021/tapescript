@@ -13,6 +13,7 @@ import (
 
 	"tapescript/internal/engine"
 	"tapescript/internal/textfix"
+	"tapescript/internal/transcript"
 )
 
 // TestPreview draws the window's pages, light and dark, into the folder
@@ -54,7 +55,7 @@ func TestPreview(t *testing.T) {
 			a.jobs.Set([]*job{j})
 		},
 		"options-all": func(a *App) {
-			a.setSettings(func(set *Settings) { set.VTT = true; set.ShortCues = true })
+			a.setSettings(func(set *Settings) { set.Formats = transcript.Formats; set.ShortCues = true })
 		},
 		"dictate": func(a *App) {
 			a.page.Set(pageDictate)

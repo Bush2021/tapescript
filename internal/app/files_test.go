@@ -49,7 +49,7 @@ func TestNotifiesWhenDone(t *testing.T) {
 		a.nextID++
 		j.status.Set(running)
 		a.jobs.Set(append(a.jobs.Peek(), j))
-		a.finish(j, context.Background(), err, transcript.Options{TXT: true})
+		a.finish(j, context.Background(), err, transcript.Options{Formats: []transcript.Format{transcript.TXT}})
 	}
 	a.front = true
 	finish(nil)

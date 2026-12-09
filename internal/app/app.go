@@ -110,9 +110,9 @@ type Settings struct {
 	Theme    string `json:"theme,omitempty"`
 	Model    string `json:"model,omitempty"`
 	Language string `json:"language,omitempty"`
-	NoSRT    bool   `json:"noSRT,omitempty"`
-	VTT      bool   `json:"vtt,omitempty"`
-	NoTXT    bool   `json:"noTXT,omitempty"`
+	// Formats are the files to write beside each file, none for SRT and
+	// TXT.
+	Formats []transcript.Format `json:"formats,omitempty"`
 	// ShortCues makes subtitles of one short line.
 	ShortCues bool `json:"shortCues,omitempty"`
 	// Models is the models folder the user chose, "" for the app's.
@@ -151,6 +151,13 @@ type Settings struct {
 	Device string `json:"device,omitempty"`
 	// Welcomed is set once the user has finished the Get started page.
 	Welcomed bool `json:"welcomed,omitempty"`
+}
+
+func (s Settings) formats() []transcript.Format {
+	if len(s.Formats) == 0 {
+		return []transcript.Format{transcript.SRT, transcript.TXT}
+	}
+	return s.Formats
 }
 
 // Options says where the app's files are.
@@ -753,7 +760,7 @@ func (a *App) notifyFinished() {
 func (a *App) start(j *job) {
 	file := pickModel(listModels(a.modelsDir()), a.settings.Peek().Model)
 	set := a.settings.Peek()
-	opts := transcript.Options{Language: a.language(), SRT: !set.NoSRT, VTT: set.VTT, TXT: !set.NoTXT, Short: set.ShortCues}
+	opts := transcript.Options{Language: a.language(), Formats: set.formats(), Short: set.ShortCues}
 	opts.Text = a.script(opts.Language)
 	ctx, cancel := context.WithCancel(context.Background())
 	j.cancel = cancel
@@ -933,12 +940,11 @@ func (a *App) finish(j *job, ctx context.Context, err error, opts transcript.Opt
 	default:
 		base := strings.TrimSuffix(j.path, filepath.Ext(j.path))
 		j.outputs = nil
-		for _, o := range []struct {
-			on  bool
-			ext string
-		}{{opts.TXT, ".txt"}, {opts.SRT, ".srt"}, {opts.VTT, ".vtt"}} {
-			if o.on {
-				j.outputs = append(j.outputs, base+o.ext)
+		// Open opens the first: a file to read before one to play or to
+		// feed to a program.
+		for _, f := range []transcript.Format{transcript.TXT, transcript.DOCX, transcript.HTML, transcript.SRT, transcript.VTT, transcript.CSV, transcript.JSON} {
+			if slices.Contains(opts.Formats, f) {
+				j.outputs = append(j.outputs, base+"."+string(f))
 			}
 		}
 		j.progress.Set(1)

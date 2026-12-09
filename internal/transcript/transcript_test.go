@@ -140,7 +140,7 @@ func TestFile(t *testing.T) {
 	path := wav(t, 70*time.Second)
 	f := &fake{}
 	var last float64
-	if err := File(context.Background(), f, path, Options{SRT: true, TXT: true}, func(p float64) { last = p }); err != nil {
+	if err := File(context.Background(), f, path, Options{Formats: []Format{SRT, TXT}}, func(p float64) { last = p }); err != nil {
 		t.Fatal(err)
 	}
 	if f.calls != 3 || last != 1 {
@@ -161,7 +161,7 @@ func TestFile(t *testing.T) {
 func TestFileStoppedLeavesNothing(t *testing.T) {
 	path := wav(t, 40*time.Second)
 	ctx, cancel := context.WithCancel(context.Background())
-	err := File(ctx, &fake{cancel: cancel}, path, Options{SRT: true, TXT: true}, func(float64) {})
+	err := File(ctx, &fake{cancel: cancel}, path, Options{Formats: []Format{SRT, TXT}}, func(float64) {})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err %v", err)
 	}
@@ -174,7 +174,7 @@ func TestFileStoppedLeavesNothing(t *testing.T) {
 func TestFileUnsupported(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.mkv")
 	os.WriteFile(path, []byte("\x1a\x45\xdf\xa3 not audio"), 0o644)
-	err := File(context.Background(), &fake{}, path, Options{SRT: true}, func(float64) {})
+	err := File(context.Background(), &fake{}, path, Options{Formats: []Format{SRT}}, func(float64) {})
 	if !Unsupported(err) {
 		t.Errorf("err %v", err)
 	}
@@ -202,7 +202,7 @@ func TestLesson(t *testing.T) {
 	}
 	start := time.Now()
 	next := 0.0
-	err = File(context.Background(), m, path, Options{Language: os.Getenv("LESSON_LANGUAGE"), SRT: true, TXT: true}, func(p float64) {
+	err = File(context.Background(), m, path, Options{Language: os.Getenv("LESSON_LANGUAGE"), Formats: Formats}, func(p float64) {
 		if p >= next {
 			t.Logf("%3.0f%% at %v", p*100, time.Since(start).Round(time.Second))
 			next = p + 0.1

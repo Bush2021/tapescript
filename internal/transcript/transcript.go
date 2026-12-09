@@ -25,11 +25,28 @@ type Transcriber interface {
 	Transcribe(ctx context.Context, pcm []float32, language string) (engine.Result, error)
 }
 
+// Format is a kind of file written beside the transcribed one, named by
+// its extension.
+type Format string
+
+const (
+	SRT  Format = "srt"
+	VTT  Format = "vtt"
+	TXT  Format = "txt"
+	DOCX Format = "docx"
+	HTML Format = "html"
+	JSON Format = "json"
+	CSV  Format = "csv"
+)
+
+// Formats are all the formats, in the order to offer them.
+var Formats = []Format{SRT, VTT, TXT, DOCX, HTML, JSON, CSV}
+
 // Options says what to transcribe and what to write.
 type Options struct {
 	// Language is a code such as "en", or "" for the model to tell.
-	Language      string
-	SRT, VTT, TXT bool
+	Language string
+	Formats  []Format
 	// Short makes subtitles of one short line, as vertical videos take.
 	Short bool
 	// Text, when there is one, changes the text of each subtitle, as
@@ -202,16 +219,30 @@ func cut(buf []float32) int {
 // and renames them into place only when all are written.
 func write(path string, o Options, cs []Cue) error {
 	base := strings.TrimSuffix(path, filepath.Ext(path))
+	title := filepath.Base(base)
 	type output struct{ name, body string }
 	var outs []output
-	if o.SRT {
-		outs = append(outs, output{base + ".srt", srt(cs)})
-	}
-	if o.VTT {
-		outs = append(outs, output{base + ".vtt", vtt(cs)})
-	}
-	if o.TXT {
-		outs = append(outs, output{base + ".txt", txt(cs)})
+	for _, f := range o.Formats {
+		var body string
+		switch f {
+		case SRT:
+			body = srt(cs)
+		case VTT:
+			body = vtt(cs)
+		case TXT:
+			body = txt(cs)
+		case DOCX:
+			body = docx(title, paragraphs(cs))
+		case HTML:
+			body = page(title, paragraphs(cs))
+		case JSON:
+			body = segments(cs)
+		case CSV:
+			body = table(cs)
+		default:
+			return fmt.Errorf("no format %q", f)
+		}
+		outs = append(outs, output{base + "." + string(f), body})
 	}
 	var temps []string
 	defer func() {
