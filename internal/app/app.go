@@ -1,0 +1,1029 @@
+// Package app is the window that transcribes files.
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"iter"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+
+	"github.com/egoist/mygo/ui"
+
+	"tapescript/internal/download"
+	"tapescript/internal/engine"
+	"tapescript/internal/hanzi"
+	"tapescript/internal/media"
+	"tapescript/internal/mic"
+	"tapescript/internal/paste"
+	"tapescript/internal/sendto"
+	"tapescript/internal/textfix"
+	"tapescript/internal/transcript"
+	"tapescript/locales"
+)
+
+// Host is what the app asks of the system.
+type Host struct {
+	// Post runs fn on the main thread, from any goroutine.
+	Post func(fn func())
+	// SetLanguage shows the app in the language of a tag, "" for the
+	// system's.
+	SetLanguage func(tag string)
+	Language    string
+	// SetTheme shows a theme: "", "light" or "dark".
+	SetTheme func(name string)
+	// PickFiles asks for files to add, PickFolder for a folder; both
+	// return nothing when the user cancels.
+	PickFiles  func(title, filter string, extensions []string) []string
+	PickFolder func(title, start string) string
+	OpenPath   func(path string)
+	ShowItem   func(path string)
+	// KeepAwake keeps the computer from sleeping until release.
+	KeepAwake func() (release func())
+	// Quit quits the app.
+	Quit func()
+	// Show brings the window forward, opening it if it is closed.
+	Show func()
+	// OpenAtLogin says whether the app starts at login, and
+	// SetOpenAtLogin changes it.
+	OpenAtLogin    func() bool
+	SetOpenAtLogin func(on bool) error
+
+	// Record yields what the microphone of the name hears, the default
+	// one's for "", until ctx ends.
+	Record func(ctx context.Context, name string) iter.Seq2[mic.Chunk, error]
+	// Microphones names the microphones there are.
+	Microphones func() []string
+	// Paste types text into the program in front.
+	Paste func(text string, o paste.Options) error
+	// Shortcut calls fn on the main thread whenever accelerator is
+	// pressed, in any program, until off is called.
+	Shortcut func(accelerator string, fn func()) (off func(), err error)
+	// Held returns what reports whether the key of an accelerator is
+	// held down, or nil where it cannot tell.
+	Held func(accelerator string) func() bool
+	// Focused reports whether the window has the keyboard.
+	Focused func() bool
+	// ShowPill shows or hides the pill that shows dictation outside the
+	// window.
+	ShowPill func(show bool)
+	// MicAllowed and KeysAllowed say whether the system lets the app use
+	// the microphone, and press keys for the user. KeysAllowed is nil
+	// where the system lets every app press keys.
+	MicAllowed, KeysAllowed func() bool
+	// AllowMic and AllowKeys ask the system for them, with its prompt or
+	// in its settings, and run done on the main thread once the user has
+	// answered or left.
+	AllowMic, AllowKeys func(done func())
+	// Mute silences the computer's sound, and returns what brings it
+	// back.
+	Mute func() (restore func(), err error)
+	// CheckUpdates looks for a newer version, in a window of its own.
+	CheckUpdates func()
+	// Cue plays the sound of dictation starting, or of it ending.
+	Cue func(start bool)
+	// Dictating tells the tray whether dictation is recording.
+	Dictating func(on bool)
+	// Notify shows a system notification, which brings the window
+	// forward when clicked.
+	Notify func(title, body string)
+	// Traditional says the user reads Chinese in Traditional characters,
+	// as their languages tell.
+	Traditional bool
+}
+
+// Settings are the user's choices, kept in a file between runs.
+type Settings struct {
+	Theme    string `json:"theme,omitempty"`
+	Model    string `json:"model,omitempty"`
+	Language string `json:"language,omitempty"`
+	NoSRT    bool   `json:"noSRT,omitempty"`
+	VTT      bool   `json:"vtt,omitempty"`
+	NoTXT    bool   `json:"noTXT,omitempty"`
+	// ShortCues makes subtitles of one short line.
+	ShortCues bool `json:"shortCues,omitempty"`
+	// Models is the models folder the user chose, "" for the app's.
+	Models string `json:"models,omitempty"`
+	// Shortcut starts and stops dictation, "" for the default one unless
+	// NoShortcut.
+	Shortcut   string `json:"shortcut,omitempty"`
+	NoShortcut bool   `json:"noShortcut,omitempty"`
+	// Hold records while the shortcut is held, instead of from one press
+	// to the next.
+	Hold bool `json:"hold,omitempty"`
+	// KeepText leaves dictated text on the clipboard after pasting it.
+	KeepText bool `json:"keepText,omitempty"`
+	NoSounds bool `json:"noSounds,omitempty"`
+	// Mute silences the computer's sound while dictation records.
+	Mute bool `json:"mute,omitempty"`
+	// RemoveFillers takes "um" and "嗯" out of dictated text.
+	RemoveFillers bool `json:"removeFillers,omitempty"`
+	// Replacements change what dictation types.
+	Replacements []textfix.Replacement `json:"replacements,omitempty"`
+	// After is what dictation presses after the text: "", "space" or
+	// "enter".
+	After string `json:"after,omitempty"`
+	// Typing is how dictation types: "" pastes, "shift-insert" pastes
+	// with Shift+Insert, "keys" types each character.
+	Typing string `json:"typing,omitempty"`
+	// Chinese is how Chinese is written: "simplified", "traditional", or
+	// "" for the way the user's languages write it.
+	Chinese string `json:"chinese,omitempty"`
+	// Microphone is the name of the microphone dictation hears, "" for
+	// the system's default.
+	Microphone string `json:"microphone,omitempty"`
+	// DictateModel is the model file dictation uses, "" for Model.
+	DictateModel string `json:"dictateModel,omitempty"`
+	// Device is the key of the device models run on, "" for the best.
+	Device string `json:"device,omitempty"`
+	// Welcomed is set once the user has finished the Get started page.
+	Welcomed bool `json:"welcomed,omitempty"`
+}
+
+// Options says where the app's files are.
+type Options struct {
+	Runtime  string // transcribe.cpp's library
+	Models   string // the models folder, unless the settings name one
+	Settings string // the settings file
+	// Queue is the file that keeps the files waiting across runs, and
+	// History the one that keeps what was dictated.
+	Queue    string
+	History  string
+	Licenses string // the licenses of what the app is built with
+	Version  string
+	Client   *http.Client
+}
+
+type status int
+
+const (
+	queued status = iota
+	running
+	done
+	failed
+	canceled
+)
+
+// job is a file in the queue. Its signals change on the main thread.
+type job struct {
+	id       int
+	path     string
+	status   *ui.Signal[status]
+	progress *ui.Signal[float64]
+	duration *ui.Signal[time.Duration]
+	err      *ui.Signal[string]
+	// outputs are the files written, once done.
+	outputs []string
+	cancel  context.CancelFunc
+	started time.Time
+}
+
+func newJob(id int, path string) *job {
+	return &job{
+		id:       id,
+		path:     path,
+		status:   ui.NewSignal(queued),
+		progress: ui.NewSignal(0.0),
+		duration: ui.NewSignal(time.Duration(0)),
+		err:      ui.NewSignal(""),
+	}
+}
+
+// fetch is the download of an offer.
+type fetch struct {
+	active   *ui.Signal[bool]
+	progress *ui.Signal[float64]
+	err      *ui.Signal[string]
+	cancel   context.CancelFunc
+}
+
+// App is the state of the window.
+type App struct {
+	h Host
+	o Options
+
+	settings *ui.Signal[Settings]
+	models   *ui.Signal[[]Model]
+	info     *ui.Signal[engine.Info]
+	jobs     *ui.Signal[[]*job]
+	page     *ui.Signal[string]
+	fetches  map[string]*fetch
+	sendTo   *ui.Signal[bool]
+	login    *ui.Signal[bool]
+	access   *ui.Signal[access]
+	// asking is true while the window asks whether to quit mid-job.
+	asking *ui.Signal[bool]
+	// front is true while the window is in front.
+	front   bool
+	nextID  int
+	release func()
+	leaving bool
+	// closed is set once the app is closing, and its jobs end only
+	// because of it.
+	closed bool
+	// finished and failures count the files of the run of the queue,
+	// for the notification at its end.
+	finished, failures int
+
+	dict *dictation
+
+	// mics are the microphones there are, as last listed.
+	mics *ui.Signal[[]string]
+	// devices are what models can run on, once listed.
+	devices *ui.Signal[[]engine.Device]
+	listing bool
+
+	// The models loaded, which file jobs and dictation share, by path,
+	// and the timer that frees them when idle.
+	mu     sync.Mutex
+	loaded map[string]*loadedModel
+	idle   *time.Timer
+}
+
+// access is what the system lets the app do.
+type access struct{ mic, keys bool }
+
+const (
+	pageStart    = "start"
+	pageFiles    = "files"
+	pageDictate  = "dictate"
+	pageSettings = "settings"
+)
+
+// New returns the app, with the settings read from o.Settings.
+func New(h Host, o Options) *App {
+	var set Settings
+	if b, err := os.ReadFile(o.Settings); err == nil {
+		if err := json.Unmarshal(b, &set); err != nil {
+			log.Printf("settings: %v", err)
+		}
+	}
+	a := &App{
+		h:        h,
+		o:        o,
+		settings: ui.NewSignalFunc(set, func(x, y Settings) bool { return reflect.DeepEqual(x, y) }),
+		models:   ui.NewSignalFunc[[]Model](nil, slices.Equal),
+		info:     ui.NewSignalFunc(engine.Info{}, func(x, y engine.Info) bool { return x.Detects == y.Detects && slices.Equal(x.Languages, y.Languages) }),
+		jobs:     ui.NewSignalFunc[[]*job](nil, slices.Equal),
+		page:     ui.NewSignal(pageFiles),
+		fetches:  map[string]*fetch{},
+		sendTo:   ui.NewSignal(sendto.Enabled(sendToName())),
+		login:    ui.NewSignal(false),
+		access:   ui.NewSignal(access{}),
+		asking:   ui.NewSignal(false),
+		dict:     newDictation(),
+		devices:  ui.NewSignalFunc[[]engine.Device](nil, slices.Equal),
+		mics:     ui.NewSignalFunc[[]string](nil, slices.Equal),
+	}
+	a.loadHistory()
+	if !set.Welcomed {
+		a.page.Set(pageStart)
+	}
+	a.checkAccess()
+	for _, o := range offers {
+		a.fetches[o.Name] = &fetch{active: ui.NewSignal(false), progress: ui.NewSignal(0.0), err: ui.NewSignal("")}
+	}
+	if a.sendTo.Peek() {
+		// Point the shortcut at this executable, wherever it is now.
+		if err := sendto.Enable(sendToName()); err != nil {
+			log.Printf("send to: %v", err)
+		}
+	}
+	if h.OpenAtLogin != nil {
+		a.login.Set(h.OpenAtLogin())
+	}
+	a.listen()
+	return a
+}
+
+func sendToName() string { return locales.AppTitle() }
+
+func (a *App) setSendTo(on bool) {
+	var err error
+	if on {
+		err = sendto.Enable(sendToName())
+	} else {
+		err = sendto.Disable(sendToName())
+	}
+	if err != nil {
+		log.Printf("send to: %v", err)
+	}
+	a.sendTo.Set(sendto.Enabled(sendToName()))
+}
+
+// Open queues the files and folders a command line names, as the Send to
+// menu passes them; relative paths are from dir.
+func (a *App) Open(args []string, dir string) {
+	fs := flag.NewFlagSet("", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.String("models", "", "")
+	fs.String("runtime", "", "")
+	toggle := fs.Bool("toggle", false, "")
+	if fs.Parse(args) != nil {
+		return
+	}
+	if *toggle {
+		a.toggleDictation()
+		return
+	}
+	var paths []string
+	for _, p := range fs.Args() {
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(dir, p)
+		}
+		paths = append(paths, p)
+	}
+	if len(paths) > 0 {
+		a.page.Set(pageFiles)
+		a.add(paths)
+	}
+}
+
+// Resume queues again the files that were waiting when the app last
+// quit.
+func (a *App) Resume() {
+	if a.o.Queue == "" {
+		return
+	}
+	b, err := os.ReadFile(a.o.Queue)
+	if err != nil {
+		return
+	}
+	var paths []string
+	if err := json.Unmarshal(b, &paths); err != nil {
+		log.Printf("queue: %v", err)
+		return
+	}
+	a.add(paths)
+}
+
+// saveQueue keeps the files waiting or being transcribed, for Resume.
+func (a *App) saveQueue() {
+	if a.o.Queue == "" || a.closed {
+		return
+	}
+	paths := []string{}
+	for _, j := range a.jobs.Peek() {
+		if s := j.status.Peek(); s == queued || s == running {
+			paths = append(paths, j.path)
+		}
+	}
+	if len(paths) == 0 {
+		if err := os.Remove(a.o.Queue); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			log.Printf("queue: %v", err)
+		}
+		return
+	}
+	b, _ := json.Marshal(paths)
+	if err := writeFile(a.o.Queue, b); err != nil {
+		log.Printf("queue: %v", err)
+	}
+}
+
+// writeFile replaces the file at path with b whole, or leaves it as it
+// was.
+func writeFile(path string, b []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// RequestQuit quits, unless a job runs or waits: then the window asks
+// first.
+func (a *App) RequestQuit() {
+	if a.leaving || !ui.Untrack(a.busy) {
+		a.quit()
+		return
+	}
+	if a.h.Show != nil {
+		a.h.Show()
+	}
+	a.asking.Set(true)
+}
+
+// WindowClosed is told that the window has closed; the app runs on.
+func (a *App) WindowClosed() {
+	a.front = false
+	a.syncPill()
+}
+
+// checkAccess reads again what the system lets the app do.
+func (a *App) checkAccess() {
+	a.access.Set(access{
+		mic:  a.h.MicAllowed == nil || a.h.MicAllowed(),
+		keys: a.h.KeysAllowed == nil || a.h.KeysAllowed(),
+	})
+}
+
+func (a *App) setLogin(on bool) {
+	if a.h.SetOpenAtLogin == nil {
+		return
+	}
+	if err := a.h.SetOpenAtLogin(on); err != nil {
+		log.Printf("open at login: %v", err)
+	}
+	a.login.Set(a.h.OpenAtLogin())
+}
+
+func (a *App) quit() {
+	a.leaving = true
+	a.h.Quit()
+}
+
+// download fetches an offer into the models folder.
+func (a *App) download(o offer) {
+	f := a.fetches[o.Name]
+	if f.active.Peek() {
+		return
+	}
+	dir := a.modelsDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		f.err.Set(explain(err))
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	f.cancel = cancel
+	f.active.Set(true)
+	f.progress.Set(0)
+	f.err.Set("")
+	go func() {
+		last := 0.0
+		err := download.Fetch(ctx, a.o.Client, o.Download, filepath.Join(dir, o.Name), func(p float64) {
+			// Post at most every 0.1%: a megabyte read is a progress.
+			if p-last >= 0.001 || p == 1 {
+				last = p
+				a.h.Post(func() { f.progress.Set(p) })
+			}
+		})
+		a.h.Post(func() {
+			f.active.Set(false)
+			f.cancel = nil
+			switch {
+			case ctx.Err() != nil:
+			case errors.Is(err, download.ErrCorrupt):
+				f.err.Set(locales.ModelCorrupt())
+			case err != nil:
+				log.Printf("download %s: %v", o.Name, err)
+				f.err.Set(explain(err))
+			}
+			a.refreshModels()
+		})
+	}()
+}
+
+func (a *App) cancelDownload(o offer) {
+	if f := a.fetches[o.Name]; f.cancel != nil {
+		f.cancel()
+	}
+}
+
+// deleteModel removes a model file, freeing it first if it is loaded.
+func (a *App) deleteModel(file string) {
+	path := filepath.Join(a.modelsDir(), file)
+	a.unload(path)
+	if err := os.Remove(path); err != nil {
+		log.Print(err)
+	}
+	os.Remove(path + ".part")
+	a.refreshModels()
+}
+
+// Theme is the theme the user chose.
+func (a *App) Theme() string { return a.settings.Peek().Theme }
+
+func (a *App) modelsDir() string {
+	if d := a.settings.Peek().Models; d != "" {
+		return d
+	}
+	return a.o.Models
+}
+
+// setSettings changes the settings and saves them.
+func (a *App) setSettings(change func(*Settings)) {
+	set := a.settings.Peek()
+	change(&set)
+	a.settings.Set(set)
+	b, _ := json.MarshalIndent(set, "", "  ")
+	if err := writeFile(a.o.Settings, b); err != nil {
+		log.Printf("settings: %v", err)
+	}
+}
+
+// chosenModel is the file of the model the next job uses, "" for none.
+func (a *App) chosenModel() string {
+	return pickModel(a.models.Get(), a.settings.Get().Model)
+}
+
+// refreshModels lists the models folder again, and reads what the
+// chosen model hears.
+func (a *App) refreshModels() {
+	a.models.Set(listModels(a.modelsDir()))
+	a.readInfo()
+	// Files added before there was a model start once there is one.
+	a.pump()
+}
+
+func (a *App) readInfo() {
+	file := pickModel(a.models.Peek(), a.settings.Peek().Model)
+	if file == "" {
+		a.info.Set(engine.Info{})
+		return
+	}
+	path := filepath.Join(a.modelsDir(), file)
+	go func() {
+		info, err := engine.ReadInfo(a.o.Runtime, path)
+		if err != nil {
+			log.Print(err)
+		}
+		a.h.Post(func() {
+			if pickModel(a.models.Peek(), a.settings.Peek().Model) == file {
+				a.info.Set(info)
+			}
+		})
+	}()
+}
+
+// language is the language the next job is told, "" for the model to
+// tell: the one chosen, if the model hears it.
+func (a *App) language() string {
+	return chooseLanguage(a.info.Get(), a.settings.Get().Language)
+}
+
+// chooseLanguage is the language to tell a model of info when the user
+// chose lang.
+func chooseLanguage(info engine.Info, lang string) string {
+	if slices.Contains(info.Languages, lang) {
+		return lang
+	}
+	if info.Detects || len(info.Languages) == 0 {
+		return ""
+	}
+	return info.Languages[0]
+}
+
+// traditional says Chinese is written in Traditional characters.
+func (a *App) traditional() bool {
+	switch a.settings.Peek().Chinese {
+	case "traditional":
+		return true
+	case "simplified":
+		return false
+	}
+	return a.h.Traditional
+}
+
+// script returns what writes the Chinese of a transcript in language
+// ("" when the model tells) in the characters the user reads, and
+// leaves other languages as they are.
+func (a *App) script(language string) func(string) string {
+	if language != "" && language != "zh" && language != "yue" {
+		return nil
+	}
+	convert := hanzi.Simplified
+	if a.traditional() {
+		convert = hanzi.Traditional
+	}
+	return func(s string) string {
+		// Japanese has kanji too, which are not to change.
+		if language == "" && strings.ContainsFunc(s, func(r rune) bool { return unicode.In(r, unicode.Hiragana, unicode.Katakana) }) {
+			return s
+		}
+		return convert(s)
+	}
+}
+
+// polish makes dictated text what the user asked for.
+func (a *App) polish(text, language string) string {
+	set := a.settings.Peek()
+	if f := a.script(language); f != nil {
+		text = f(text)
+	}
+	if set.RemoveFillers {
+		text = textfix.RemoveFillers(text)
+	}
+	return textfix.Replace(text, set.Replacements)
+}
+
+// dictationModel is the file of the model dictation uses, "" for none.
+func (a *App) dictationModel() string {
+	models, set := listModels(a.modelsDir()), a.settings.Peek()
+	if slices.ContainsFunc(models, func(m Model) bool { return m.File == set.DictateModel }) {
+		return set.DictateModel
+	}
+	return pickModel(models, set.Model)
+}
+
+// listDevices lists what models can run on, once.
+func (a *App) listDevices() {
+	if a.listing {
+		return
+	}
+	a.listing = true
+	go func() {
+		ds, err := engine.Devices(a.o.Runtime)
+		if err != nil {
+			log.Print(err)
+		}
+		a.h.Post(func() { a.devices.Set(ds) })
+	}()
+}
+
+// listMics lists the microphones again.
+func (a *App) listMics() {
+	if a.h.Microphones == nil {
+		return
+	}
+	go func() {
+		names := a.h.Microphones()
+		a.h.Post(func() { a.mics.Set(names) })
+	}()
+}
+
+// setDevice makes models run on the device of key, "" for the best.
+func (a *App) setDevice(key string) {
+	a.setSettings(func(set *Settings) { set.Device = key })
+	a.unload("")
+}
+
+// add queues the files at paths, and the audio and video in the folders
+// among them. A file already waiting or being transcribed is not added
+// again.
+func (a *App) add(paths []string) {
+	var files []string
+	for _, p := range paths {
+		st, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		if !st.IsDir() {
+			files = append(files, p)
+			continue
+		}
+		filepath.WalkDir(p, func(path string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && media.Supported(path) {
+				files = append(files, path)
+			}
+			return nil
+		})
+	}
+	jobs := slices.Clone(a.jobs.Peek())
+	for _, f := range files {
+		if slices.ContainsFunc(jobs, func(j *job) bool {
+			s := j.status.Peek()
+			return strings.EqualFold(j.path, f) && (s == queued || s == running)
+		}) {
+			continue
+		}
+		a.nextID++
+		j := newJob(a.nextID, f)
+		jobs = append(jobs, j)
+		go a.probe(j)
+	}
+	a.jobs.Set(jobs)
+	a.pump()
+	a.saveQueue()
+}
+
+// probe reads how long a job's file is.
+func (a *App) probe(j *job) {
+	r, err := media.Open(j.path, engine.SampleRate)
+	if err != nil {
+		return
+	}
+	d := r.Duration()
+	r.Close()
+	a.h.Post(func() { j.duration.Set(d) })
+}
+
+// pump starts the first job waiting when none is running and there is a
+// model to run it.
+func (a *App) pump() {
+	jobs := a.jobs.Peek()
+	if slices.ContainsFunc(jobs, func(j *job) bool { return j.status.Peek() == running }) {
+		return
+	}
+	i := slices.IndexFunc(jobs, func(j *job) bool { return j.status.Peek() == queued })
+	if i < 0 {
+		if a.release != nil {
+			a.release()
+			a.release = nil
+		}
+		a.notifyFinished()
+		return
+	}
+	if pickModel(listModels(a.modelsDir()), a.settings.Peek().Model) == "" {
+		return
+	}
+	a.start(jobs[i])
+}
+
+// notifyFinished tells the user the files are transcribed, unless the
+// window is in front to show it.
+func (a *App) notifyFinished() {
+	n, failures := a.finished, a.failures
+	a.finished, a.failures = 0, 0
+	if n == 0 || a.front || a.h.Notify == nil {
+		return
+	}
+	body := locales.NotifyDone(n)
+	if failures > 0 {
+		body = locales.NotifyFailed(n-failures, failures)
+	}
+	a.h.Notify(locales.NotifyTitle(), body)
+}
+
+func (a *App) start(j *job) {
+	file := pickModel(listModels(a.modelsDir()), a.settings.Peek().Model)
+	set := a.settings.Peek()
+	opts := transcript.Options{Language: a.language(), SRT: !set.NoSRT, VTT: set.VTT, TXT: !set.NoTXT, Short: set.ShortCues}
+	opts.Text = a.script(opts.Language)
+	ctx, cancel := context.WithCancel(context.Background())
+	j.cancel = cancel
+	j.started = time.Now()
+	j.status.Set(running)
+	j.progress.Set(0)
+	j.err.Set("")
+	if a.release == nil && a.h.KeepAwake != nil {
+		a.release = a.h.KeepAwake()
+	}
+	path := ""
+	if file != "" {
+		path = filepath.Join(a.modelsDir(), file)
+	}
+	go func() {
+		err := a.run(ctx, j.path, path, opts, func(p float64) {
+			a.h.Post(func() { j.progress.Set(p) })
+		})
+		a.h.Post(func() { a.finish(j, ctx, err, opts) })
+	}()
+}
+
+var (
+	errNoModel = errors.New("no model")
+	errModel   = errors.New("the model cannot be loaded")
+)
+
+func (a *App) run(ctx context.Context, file, model string, opts transcript.Options, progress func(float64)) error {
+	if model == "" {
+		return errNoModel
+	}
+	start := time.Now()
+	err := transcript.File(ctx, a.share(model), file, opts, progress)
+	if err == nil {
+		log.Printf("transcribed %s in %v", filepath.Base(file), time.Since(start).Round(time.Second))
+	}
+	return err
+}
+
+// shared is a model file as a loaded model, which file jobs and dictation
+// take in turns, a chunk at a time, so that dictating does not wait for
+// a long file. device is the key of the device to load it on.
+type shared struct {
+	a      *App
+	path   string
+	device string
+}
+
+// share returns the model file as the loaded model, on the device the
+// settings name.
+func (a *App) share(path string) shared {
+	return shared{a, path, a.settings.Peek().Device}
+}
+
+// loadedModel is a model in memory, and when it last ran.
+type loadedModel struct {
+	m    *engine.Model
+	used time.Time
+}
+
+const (
+	// keptModels is how many models stay loaded: one for files and one
+	// for dictation.
+	keptModels = 2
+	// idleUnload frees a model this long after it last ran.
+	idleUnload = 10 * time.Minute
+)
+
+func (s shared) Transcribe(ctx context.Context, pcm []float32, language string) (engine.Result, error) {
+	s.a.mu.Lock()
+	defer s.a.mu.Unlock()
+	lm, err := s.load()
+	if err != nil {
+		return engine.Result{}, err
+	}
+	defer s.a.used(lm)
+	return lm.m.Transcribe(ctx, pcm, language)
+}
+
+// warm loads the model ahead of the first chunk.
+func (s shared) warm() {
+	s.a.mu.Lock()
+	defer s.a.mu.Unlock()
+	lm, err := s.load()
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	s.a.used(lm)
+}
+
+// load returns the model loaded, loading it if it is not, in place of
+// the one that ran longest ago when as many as keptModels are; the
+// caller holds a.mu.
+func (s shared) load() (*loadedModel, error) {
+	a := s.a
+	if lm := a.loaded[s.path]; lm != nil {
+		return lm, nil
+	}
+	if len(a.loaded) >= keptModels {
+		var oldest string
+		for p, lm := range a.loaded {
+			if oldest == "" || lm.used.Before(a.loaded[oldest].used) {
+				oldest = p
+			}
+		}
+		a.loaded[oldest].m.Close()
+		delete(a.loaded, oldest)
+	}
+	m, err := engine.Open(a.o.Runtime, s.path, s.device)
+	if err != nil {
+		if errors.Is(err, engine.ErrRuntime) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("%w: %w", errModel, err)
+	}
+	log.Printf("model %s on %s", filepath.Base(s.path), m.Backend())
+	lm := &loadedModel{m: m, used: time.Now()}
+	if a.loaded == nil {
+		a.loaded = map[string]*loadedModel{}
+	}
+	a.loaded[s.path] = lm
+	return lm, nil
+}
+
+// used marks lm as having run now, and frees it idleUnload later unless
+// it runs again; the caller holds a.mu.
+func (a *App) used(lm *loadedModel) {
+	lm.used = time.Now()
+	if a.idle == nil {
+		a.idle = time.AfterFunc(idleUnload, a.unloadIdle)
+	} else {
+		a.idle.Reset(idleUnload)
+	}
+}
+
+// unloadIdle frees the models that have not run for idleUnload.
+func (a *App) unloadIdle() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for p, lm := range a.loaded {
+		if time.Since(lm.used) >= idleUnload {
+			log.Printf("model %s freed after %v idle", filepath.Base(p), idleUnload)
+			lm.m.Close()
+			delete(a.loaded, p)
+		}
+	}
+	for _, lm := range a.loaded {
+		a.idle.Reset(max(time.Second, idleUnload-time.Since(lm.used)))
+		break
+	}
+}
+
+// unload frees the models loaded, or the one at path if path is not "".
+func (a *App) unload(path string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for p, lm := range a.loaded {
+		if path == "" || p == path {
+			lm.m.Close()
+			delete(a.loaded, p)
+		}
+	}
+}
+
+func (a *App) finish(j *job, ctx context.Context, err error, opts transcript.Options) {
+	j.cancel = nil
+	switch {
+	case ctx.Err() != nil:
+		j.status.Set(canceled)
+	case err != nil:
+		log.Printf("%s: %v", j.path, err)
+		j.err.Set(errorText(err))
+		j.status.Set(failed)
+		a.finished++
+		a.failures++
+	default:
+		base := strings.TrimSuffix(j.path, filepath.Ext(j.path))
+		j.outputs = nil
+		for _, o := range []struct {
+			on  bool
+			ext string
+		}{{opts.TXT, ".txt"}, {opts.SRT, ".srt"}, {opts.VTT, ".vtt"}} {
+			if o.on {
+				j.outputs = append(j.outputs, base+o.ext)
+			}
+		}
+		j.progress.Set(1)
+		j.status.Set(done)
+		a.finished++
+	}
+	a.pump()
+	a.saveQueue()
+}
+
+// errorText says what went wrong with a file or a dictation.
+func errorText(err error) string {
+	switch {
+	case transcript.Unsupported(err):
+		return locales.ErrorUnsupported()
+	case errors.Is(err, errNoModel):
+		return locales.NoModelsTitle()
+	case errors.Is(err, errModel):
+		return locales.ErrorModel()
+	case errors.Is(err, engine.ErrRuntime):
+		return locales.ErrorRuntime()
+	case errors.Is(err, transcript.ErrWrite):
+		return locales.ErrorSave(explain(err))
+	}
+	return explain(err)
+}
+
+func (a *App) cancel(j *job) {
+	switch j.status.Peek() {
+	case queued:
+		j.status.Set(canceled)
+		a.saveQueue()
+	case running:
+		if j.cancel != nil {
+			j.cancel()
+		}
+	}
+}
+
+func (a *App) cancelAll() {
+	for _, j := range a.jobs.Peek() {
+		a.cancel(j)
+	}
+}
+
+func (a *App) retry(j *job) {
+	j.status.Set(queued)
+	j.err.Set("")
+	j.progress.Set(0)
+	a.pump()
+	a.saveQueue()
+}
+
+func (a *App) remove(j *job) {
+	a.jobs.Set(slices.DeleteFunc(slices.Clone(a.jobs.Peek()), func(x *job) bool { return x == j }))
+}
+
+// busy says a job is running or waiting.
+func (a *App) busy() bool {
+	return slices.ContainsFunc(a.jobs.Get(), func(j *job) bool {
+		s := j.status.Get()
+		return s == queued || s == running
+	})
+}
+
+// Close stops the job running and frees the model. The files waiting
+// stay in the queue's file for the next run.
+func (a *App) Close() {
+	a.closed = true
+	if a.dict.stop != nil {
+		a.dict.stop()
+	}
+	if a.dict.escOff != nil {
+		a.dict.escOff()
+	}
+	a.soundBack()
+	for _, j := range a.jobs.Peek() {
+		if j.cancel != nil {
+			j.cancel()
+		}
+	}
+	a.unload("")
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.idle != nil {
+		a.idle.Stop()
+	}
+}

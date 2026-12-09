@@ -1,0 +1,118 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: macos
+  cancel-in-progress: true
+
+env:
+  GOFLAGS: -tags=mygo_nowebview
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - run: sw_vers
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+      - name: Make sure Rust is there, for the microphone module
+        run: |
+          if ! command -v cargo >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Import the signing certificate
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -base64 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain
+      - run: cargo --version && go vet ./...
+      - name: Build the microphone module for the tests
+        run: go tool mygo native build -target host ./internal/mic
+      # The pictures list models by their files' names alone, so empty
+      # files stand in for them.
+      - name: Test, with pictures of the pages in Chinese and English
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          models="$RUNNER_TEMP/models"
+          mkdir -p "$models" "$RUNNER_TEMP/shots/zh-Hans" "$RUNNER_TEMP/shots/en"
+          : > "$models/cohere-transcribe-2.0-nano-Q8_0.gguf"
+          : > "$models/Qwen3-ASR-0.6B-Q8_0.gguf"
+          MYGO_LOCALE=zh-Hans TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/shots/zh-Hans" go test ./...
+          MYGO_LOCALE=en TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/shots/en" go test ./internal/app -run TestPreview
+      - name: Fetch transcribe.cpp
+        run: go run ./scripts/runtime -platform darwin-arm64
+      # One certificate signs every build, so macOS keeps the microphone
+      # and Accessibility access an earlier version was given.
+      - name: Build Tapescript.app and its disk image, signed with the self-signed certificate
+        if: ${{ !cancelled() }}
+        run: |
+          go tool mygo build -platform darwin/arm64 -skip-notarize -sign Tapescript
+          app=$(ls -d build/*/Tapescript.app | head -1)
+          codesign -d -r- "$app"
+          codesign -d --entitlements - --xml "$app"
+          codesign --verify --deep --strict "$app"
+      - name: Screenshot the app's first run, light and dark
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          pic=$(find "/System/Library/Desktop Pictures" -maxdepth 1 -name '*.heic' | head -1)
+          osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$pic\"" || true
+          app=$(ls -d build/*/Tapescript.app | head -1)
+          open -n "$app" --args -models "$RUNNER_TEMP/empty-models"
+          sleep 15
+          screencapture -x "$RUNNER_TEMP/shots/app.png"
+          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
+          sleep 4
+          screencapture -x "$RUNNER_TEMP/shots/app-dark.png"
+          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
+          pkill -f "$app/Contents/MacOS" || true
+      # Under the hardened runtime macOS loads only the libraries the
+      # entitlements allow: a model file makes the app load transcribe.cpp,
+      # which logs why it can't.
+      - name: Check that the signed app loads transcribe.cpp
+        if: ${{ !cancelled() }}
+        run: |
+          app=$(ls -d build/*/Tapescript.app | head -1)
+          models="$RUNNER_TEMP/one-model"
+          mkdir -p "$models"
+          : > "$models/cohere-transcribe-2.0-nano-Q8_0.gguf"
+          open -n "$app" --args -models "$models"
+          sleep 15
+          pkill -f "$app/Contents/MacOS" || true
+          sleep 2
+          log=$(find ~/Library/Logs -name tapescript.log | head -1)
+          cat "$log"
+          ! grep -q "transcribe.cpp is unusable" "$log"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: tapescript-macos-arm64
+          path: build/**/*.dmg
+          if-no-files-found: ignore

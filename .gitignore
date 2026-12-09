@@ -1,0 +1,7 @@
+/build/
+/.mygo/
+/.local/
+/resources/*/transcribe/
+AGENTS.md
+/.agents/
+/.claude/

@@ -1,0 +1,68 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"tapescript/internal/transcript"
+	"tapescript/locales"
+)
+
+func TestQueueKeptAcrossRuns(t *testing.T) {
+	dir := t.TempDir()
+	queue := filepath.Join(dir, "queue.json")
+	media := filepath.Join(dir, "a.mp3")
+	os.WriteFile(media, []byte("x"), 0o644)
+	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t), Queue: queue})
+	a.add([]string{media})
+	// With no model the file waits.
+	if got := a.jobs.Peek()[0].status.Peek(); got != queued {
+		t.Fatalf("status %d", got)
+	}
+	var paths []string
+	b, _ := os.ReadFile(queue)
+	if json.Unmarshal(b, &paths); len(paths) != 1 || paths[0] != media {
+		t.Fatalf("queue file %s", b)
+	}
+	a.Close()
+
+	b2 := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t), Queue: queue})
+	b2.Resume()
+	if jobs := b2.jobs.Peek(); len(jobs) != 1 || jobs[0].path != media {
+		t.Fatalf("resumed %v", jobs)
+	}
+	b2.cancel(b2.jobs.Peek()[0])
+	if _, err := os.Stat(queue); !os.IsNotExist(err) {
+		t.Errorf("queue file left with nothing waiting: %v", err)
+	}
+}
+
+func TestNotifiesWhenDone(t *testing.T) {
+	var title, body string
+	a := New(Host{Post: func(fn func()) {}, Notify: func(t, b string) { title, body = t, b }},
+		Options{Models: t.TempDir(), Settings: welcomed(t)})
+	finish := func(err error) {
+		j := newJob(a.nextID+1, "a.mp3")
+		a.nextID++
+		j.status.Set(running)
+		a.jobs.Set(append(a.jobs.Peek(), j))
+		a.finish(j, context.Background(), err, transcript.Options{TXT: true})
+	}
+	a.front = true
+	finish(nil)
+	if title != "" {
+		t.Fatal("notified with the window in front")
+	}
+	a.front = false
+	finish(nil)
+	if title != locales.NotifyTitle() || body != locales.NotifyDone(1) {
+		t.Fatalf("%q: %q", title, body)
+	}
+	finish(os.ErrNotExist)
+	if body != locales.NotifyFailed(0, 1) {
+		t.Fatalf("%q", body)
+	}
+}

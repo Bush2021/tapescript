@@ -1,0 +1,99 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOFLAGS: -tags=mygo_nowebview
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Vet Windows code
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: go vet ./...
+
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # The license list and the generated files are compared byte for byte.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+      - run: cargo --version
+      - name: Build the microphone module for the tests
+        run: go tool mygo native build -target host ./internal/mic
+      # The pictures list models by their files' names alone, so empty
+      # files stand in for them.
+      - name: Test, with pictures of the pages in Chinese and English
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          models="$RUNNER_TEMP/models"
+          mkdir -p "$models" "$RUNNER_TEMP/preview/zh-Hans" "$RUNNER_TEMP/preview/en"
+          : > "$models/cohere-transcribe-2.0-nano-Q8_0.gguf"
+          : > "$models/Qwen3-ASR-0.6B-Q8_0.gguf"
+          MYGO_LOCALE=zh-Hans TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/preview/zh-Hans" go test ./...
+          MYGO_LOCALE=en TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/preview/en" go test ./internal/app -run TestPreview
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: preview-windows
+          path: ${{ runner.temp }}/preview
+          if-no-files-found: ignore
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+      - name: Name the build's version
+        id: version
+        shell: bash
+        run: echo "version=$(jq -r .version mygo.json)-alpha.${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+      - name: Check that the third-party licenses are current
+        shell: bash
+        run: |
+          go run ./scripts/licenses
+          git diff --exit-code resources/licenses.txt
+      - name: Fetch transcribe.cpp
+        run: go run ./scripts/runtime -platform windows-amd64
+      - name: Build Tapescript.exe and its installer
+        shell: bash
+        run: |
+          go tool mygo build -platform windows/amd64 -version "${{ steps.version.outputs.version }}"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tapescript-setup-${{ steps.version.outputs.version }}-x64
+          path: build/windows-amd64/tapescript-setup-*.exe
+          if-no-files-found: error

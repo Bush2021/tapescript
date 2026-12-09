@@ -1,0 +1,40 @@
+{
+  "name": "Tapescript",
+  "identifier": "io.github.bush2021.tapescript",
+  "version": "0.1.0",
+  "out": "build",
+  "i18n": {
+    "dir": "locales",
+    "source": "en"
+  },
+  "updates": {
+    "publicKey": "y10RBUC6LMejSa5A1IuoGjwof168w2WnmQffmzBHfpw=",
+    "github": "Bush2021/tapescript"
+  },
+  "fileAssociations": [
+    {
+      "ext": [
+        "mp4",
+        "m4a",
+        "m4v",
+        "mov",
+        "aac",
+        "mp3",
+        "wav",
+        "flac",
+        "ogg"
+      ],
+      "name": "Audio and video",
+      "role": "Viewer"
+    }
+  ],
+  "windows": {
+    "installerInclude": "installer.nsh"
+  },
+  "macos": {
+    "entitlements": "entitlements.plist",
+    "infoPlist": {
+      "NSMicrophoneUsageDescription": "Tapescript listens to the microphone while you dictate."
+    }
+  }
+}

@@ -1,0 +1,38 @@
+; Steps of Tapescript's own in the Windows installer, which mygo build
+; includes (windows.installerInclude in mygo.json).
+!include "nsDialogs.nsh"
+
+LangString TS_UN_TITLE ${LANG_ENGLISH} "Uninstall Tapescript"
+LangString TS_UN_TITLE ${LANG_SIMPCHINESE} "卸载 Tapescript"
+LangString TS_UN_SUBTITLE ${LANG_ENGLISH} "Choose what to remove."
+LangString TS_UN_SUBTITLE ${LANG_SIMPCHINESE} "选择要删除的内容。"
+LangString TS_UN_DATA ${LANG_ENGLISH} "Also remove downloaded models and settings"
+LangString TS_UN_DATA ${LANG_SIMPCHINESE} "同时删除下载的模型和设置"
+
+; NSIS's Chinese pages ask for SimSun, which Windows 11 doesn't always
+; have, and then show boxes. Microsoft YaHei UI comes with Windows.
+SetFont /LANG=${LANG_SIMPCHINESE} "Microsoft YaHei UI" 9
+
+Var RemoveData
+Var RemoveDataBox
+
+; The page that offers to remove what the app keeps outside its folder:
+; the models it downloaded, which take gigabytes, its settings and logs.
+!macro customUnPage
+  !insertmacro MUI_HEADER_TEXT "$(TS_UN_TITLE)" "$(TS_UN_SUBTITLE)"
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateCheckbox} 0 0 100% 12u "$(TS_UN_DATA)"
+  Pop $RemoveDataBox
+  nsDialogs::Show
+!macroend
+
+!macro customUnPageLeave
+  ${NSD_GetState} $RemoveDataBox $RemoveData
+!macroend
+
+!macro customUnInstall
+  ${If} $RemoveData == ${BST_CHECKED}
+    RMDir /r "$APPDATA\Tapescript"
+  ${EndIf}
+!macroend
