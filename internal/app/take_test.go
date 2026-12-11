@@ -157,6 +157,33 @@ func TestFailedRecordingIsKept(t *testing.T) {
 	}
 }
 
+// A recording removed while a player holds it open is not recovered,
+// and goes once the player lets it go.
+func TestRemovedRecordingStaysRemoved(t *testing.T) {
+	a, _, dir := recordingTester(t)
+	s := spoken{Text: "played", At: time.Now(), Audio: "held.wav"}
+	path := filepath.Join(dir, s.Audio)
+	if err := os.WriteFile(path, wavHeader(0), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.remember(s)
+	// Go opens files without FILE_SHARE_DELETE, as players do: on
+	// Windows the removal fails while it is open.
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.forget(s)
+	if len(a.dict.results.Peek()) != 0 || len(a.leftTakes()) != 0 {
+		t.Fatalf("history %+v, left %v", a.dict.results.Peek(), a.leftTakes())
+	}
+	f.Close()
+	a.sweepTakes()
+	if left, _ := os.ReadDir(dir); len(left) != 0 {
+		t.Fatalf("left %v", left)
+	}
+}
+
 // Recordings go after keepAudio; failed dictations go with them.
 func TestRecordingsExpire(t *testing.T) {
 	a, _, dir := recordingTester(t)

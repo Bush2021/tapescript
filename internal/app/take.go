@@ -2,7 +2,9 @@ package app
 
 import (
 	"encoding/binary"
+	"errors"
 	"io"
+	"io/fs"
 	"log"
 	"math"
 	"os"
@@ -102,24 +104,51 @@ func wavHeader(size int64) []byte {
 }
 
 // dropTake removes a recording that was discarded, had no speech or
-// has expired.
+// has expired. One that another program holds open, as a player, is
+// marked instead, for the next start to remove rather than recover.
 func dropTake(path string) {
 	if path == "" {
 		return
 	}
-	if err := os.Remove(path); err != nil {
+	err := os.Remove(path)
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	log.Printf("recording: %v", err)
+	if err := os.WriteFile(dropMark(path), nil, 0o644); err != nil {
 		log.Printf("recording: %v", err)
 	}
 }
 
+// dropMark is the file that marks the recording at path as removed.
+func dropMark(path string) string { return strings.TrimSuffix(path, ".wav") + ".removed" }
+
+// sweepTakes removes the recordings marked as removed that no program
+// holds open any more.
+func (a *App) sweepTakes() {
+	if a.o.Recordings == "" {
+		return
+	}
+	marks, _ := filepath.Glob(filepath.Join(a.o.Recordings, "*.removed"))
+	for _, m := range marks {
+		err := os.Remove(strings.TrimSuffix(m, ".removed") + ".wav")
+		if err == nil || errors.Is(err, fs.ErrNotExist) {
+			os.Remove(m)
+		}
+	}
+}
+
 // leftTakes are the recordings in dir that no dictation in the history
-// has.
+// has and that were not removed.
 func (a *App) leftTakes() []string {
 	if a.o.Recordings == "" {
 		return nil
 	}
 	paths, _ := filepath.Glob(filepath.Join(a.o.Recordings, "*.wav"))
 	return slices.DeleteFunc(paths, func(p string) bool {
+		if _, err := os.Stat(dropMark(p)); err == nil {
+			return true
+		}
 		return slices.ContainsFunc(a.dict.results.Peek(), func(s spoken) bool { return s.Audio == filepath.Base(p) })
 	})
 }
@@ -171,6 +200,7 @@ func takeTime(path string, ended time.Time) time.Time {
 // recoverTakes transcribes into the history the recordings that a quit
 // or a crash left, and tells the user.
 func (a *App) recoverTakes() {
+	a.sweepTakes()
 	paths := a.leftTakes()
 	if len(paths) == 0 {
 		return
