@@ -256,7 +256,8 @@ func TestDictateMicFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := locales.DictateMicFailed()
-	waitFor(t, tt, 5*time.Second, "error", func() bool { return tt.HasText(want) })
+	// What was heard before the failure is transcribed first.
+	waitFor(t, tt, 5*time.Second, "error", func() bool { return tt.HasText(want) && a.dict.phase.Peek() == dictIdle })
 	if !tt.HasText(locales.DictateMicSettings()) || a.dict.phase.Peek() != dictIdle {
 		t.Errorf("phase %v: %q", a.dict.phase.Peek(), tt.Texts())
 	}
