@@ -80,13 +80,14 @@ jobs:
         id: version
         shell: bash
         run: echo "version=$(jq -r .version mygo.json)-alpha.${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+      # The licenses include transcribe.cpp's, which come with it.
+      - name: Fetch transcribe.cpp
+        run: go run ./scripts/runtime -platform windows-amd64
       - name: Check that the third-party licenses are current
         shell: bash
         run: |
           go run ./scripts/licenses
           git diff --exit-code resources/licenses.txt
-      - name: Fetch transcribe.cpp
-        run: go run ./scripts/runtime -platform windows-amd64
       - name: Build Tapescript.exe and its installer
         shell: bash
         run: |
