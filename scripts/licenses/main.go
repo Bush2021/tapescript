@@ -119,8 +119,9 @@ func goModules() []part {
 func rustCrates() []part {
 	type meta struct {
 		Packages []struct {
-			ID, Name, Version, License, ManifestPath string `json:",omitempty"`
-			Source                                   *string
+			ID, Name, Version, License string
+			ManifestPath               string `json:"manifest_path"`
+			Source                     *string
 		}
 		Resolve struct{ Nodes []struct{ ID string } }
 	}
