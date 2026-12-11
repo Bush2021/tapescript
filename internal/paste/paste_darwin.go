@@ -85,11 +85,9 @@ func Text(text string, o Options) error {
 		}
 		return ErrNoAccess
 	}
-	if o.Enter {
-		defer press(keyReturn, 0)
-	}
 	if o.Method == Type {
 		typeText(text)
+		enter(o)
 		return nil
 	}
 	if o.Keep {
@@ -97,6 +95,7 @@ func Text(text string, o Options) error {
 			return err
 		}
 		press(keyV, flagCommand)
+		enter(o)
 		return nil
 	}
 	backup, err := mygo.Clipboard.Read()
@@ -108,10 +107,19 @@ func Text(text string, o Options) error {
 	}
 	press(keyV, flagCommand)
 	time.Sleep(pasteWait)
-	if mygo.Clipboard.ReadText() != text {
-		return nil // the user copied something meanwhile
+	// Unless the user copied something meanwhile.
+	if mygo.Clipboard.ReadText() == text {
+		err = mygo.Clipboard.Write(backup)
 	}
-	return mygo.Clipboard.Write(backup)
+	enter(o)
+	return err
+}
+
+// enter presses Enter if o asks for it, once the text is in.
+func enter(o Options) {
+	if o.Enter {
+		press(keyReturn, 0)
+	}
 }
 
 func press(key uint16, flags uint64) {
