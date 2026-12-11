@@ -1282,6 +1282,18 @@ func (msgs Messages) ErrorSave(reason string) string {
 	return Catalog.Format(msgs.locale, "errorSave", map[string]any{"reason": reason})
 }
 
+// ErrorSameName says "{name} in the queue saves to the same file names"
+// in the language the app shows.
+func ErrorSameName(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrorSameName(name) })
+}
+
+// ErrorSameName says "{name} in the queue saves to the same file names"
+// in the language of msgs.
+func (msgs Messages) ErrorSameName(name string) string {
+	return Catalog.Format(msgs.locale, "errorSameName", map[string]any{"name": name})
+}
+
 // ErrorModel says "the model can't be loaded. Delete it and download it again in Settings"
 // in the language the app shows.
 func ErrorModel() string {

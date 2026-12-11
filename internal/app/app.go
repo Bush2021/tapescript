@@ -765,6 +765,10 @@ func (a *App) add(paths []string) {
 		}
 		a.nextID++
 		j := newJob(a.nextID, f)
+		if o := clash(jobs, j); o != nil {
+			j.status.Set(failed)
+			j.err.Set(locales.ErrorSameName(filepath.Base(o.path)))
+		}
 		jobs = append(jobs, j)
 		go a.probe(j)
 	}
@@ -1058,7 +1062,23 @@ func (a *App) cancelAll() {
 	}
 }
 
+// clash is the job waiting or running whose outputs j's would replace,
+// nil if none: outputs are named for the file without its extension.
+func clash(jobs []*job, j *job) *job {
+	base := strings.TrimSuffix(j.path, filepath.Ext(j.path))
+	for _, o := range jobs {
+		if s := o.status.Peek(); o != j && (s == queued || s == running) && strings.EqualFold(strings.TrimSuffix(o.path, filepath.Ext(o.path)), base) {
+			return o
+		}
+	}
+	return nil
+}
+
 func (a *App) retry(j *job) {
+	if o := clash(a.jobs.Peek(), j); o != nil {
+		j.err.Set(locales.ErrorSameName(filepath.Base(o.path)))
+		return
+	}
 	j.status.Set(queued)
 	j.err.Set("")
 	j.progress.Set(0)

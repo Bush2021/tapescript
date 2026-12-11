@@ -40,6 +40,31 @@ func TestQueueKeptAcrossRuns(t *testing.T) {
 	}
 }
 
+// Two files that differ only in their extension would write the same
+// transcript: the second is refused while the first waits.
+func TestSameNameRefused(t *testing.T) {
+	dir := t.TempDir()
+	mp4, wav := filepath.Join(dir, "lesson.mp4"), filepath.Join(dir, "lesson.wav")
+	os.WriteFile(mp4, []byte("x"), 0o644)
+	os.WriteFile(wav, []byte("x"), 0o644)
+	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t)})
+	defer a.Close()
+	a.add([]string{mp4, wav})
+	jobs := a.jobs.Peek()
+	if len(jobs) != 2 || jobs[0].status.Peek() != queued || jobs[1].status.Peek() != failed || jobs[1].err.Peek() != locales.ErrorSameName("lesson.mp4") {
+		t.Fatalf("jobs %v %v %q", jobs[0].status.Peek(), jobs[1].status.Peek(), jobs[1].err.Peek())
+	}
+	a.retry(jobs[1])
+	if jobs[1].status.Peek() != failed {
+		t.Fatal("retried while the other waits")
+	}
+	a.cancel(jobs[0])
+	a.retry(jobs[1])
+	if jobs[1].status.Peek() != queued {
+		t.Fatalf("status %v after the other was canceled", jobs[1].status.Peek())
+	}
+}
+
 func TestNotifiesWhenDone(t *testing.T) {
 	var title, body string
 	a := New(Host{Post: func(fn func()) {}, Notify: func(_, t, b string) { title, body = t, b }},

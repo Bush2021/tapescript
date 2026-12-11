@@ -104,6 +104,7 @@
   "errorServer": "服务器未返回文件",
   "errorOffline": "无法连接服务器，请检查网络",
   "errorSave": "无法保存到原文件所在文件夹：{reason}",
+  "errorSameName": "队列中的 {name} 会保存为相同的文件名",
   "errorModel": "模型无法加载，请在设置中删除后重新下载",
   "errorRuntime": "语音引擎缺失，请重新安装 Tapescript",
   "dictateFailed": "无法转写：{error}",

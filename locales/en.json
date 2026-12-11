@@ -132,6 +132,7 @@
   "errorServer": "the server didn't send the file",
   "errorOffline": "can't reach the server. Check the internet connection",
   "errorSave": "couldn't save beside the file: {reason}",
+  "errorSameName": "{name} in the queue saves to the same file names",
   "errorModel": "the model can't be loaded. Delete it and download it again in Settings",
   "errorRuntime": "the speech engine is missing. Reinstall Tapescript",
   "dictateFailed": "Couldn't transcribe: {error}",
