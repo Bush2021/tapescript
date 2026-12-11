@@ -122,7 +122,7 @@ func (a *App) filesPage() {
 func (a *App) noModels() {
 	first := offers[0]
 	kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDownload(), func() {
-		ui.PrimaryButton(locales.ModelDownloadButton(first.Label, size(first.Download.Size))).Key("download-first").OnClick(func() {
+		ui.PrimaryButton(locales.ModelDownloadButton(first.Label, kit.Size(first.Download.Size))).Key("download-first").OnClick(func() {
 			a.download(first)
 			a.page.Set(pageSettings)
 		})
@@ -343,6 +343,9 @@ func clock(d time.Duration) string {
 
 func (a *App) settingsPage() {
 	kit.Title(locales.PageSettings())
+	if a.store.Unread() {
+		ui.Text(locales.SettingsUnread()).Style(danger).Selectable()
+	}
 	kit.Heading(locales.SettingsLook())
 	kit.Panel(func() {
 		themes := []string{"", "light", "dark"}
@@ -443,14 +446,26 @@ func (a *App) settingsPage() {
 			kit.SettingRow(locales.AboutVersion(), "", func() {
 				ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
 					kit.Figure(ui.Text(a.o.Version).Selectable())
-					if a.h.CheckUpdates != nil {
-						ui.Button(locales.AboutCheckUpdates()).Key("check-updates").OnClick(a.h.CheckUpdates)
+					if a.h.Updates != nil {
+						a.h.Updates()
 					}
 				})
 			})
 		}
 		kit.SettingRow(locales.AboutLicenses(), "", func() {
 			ui.Button(locales.AboutShow()).Key("licenses").OnClick(func() { a.h.OpenPath(a.o.Licenses) })
+		})
+		kit.SettingRow(locales.AboutDiagnostics(), "", func() {
+			ui.Row().Style(s.Gap(8)).Children(func() {
+				ui.Button(locales.DictateCopy()).Key("copy-diagnostics").OnClick(func() {
+					c := ui.Current()
+					c.WriteClipboard(a.diagnostics())
+					c.Toast(locales.DictateCopied())
+				})
+				if a.o.Logs != "" {
+					ui.Button(locales.AboutLogs()).Key("open-logs").OnClick(func() { a.h.OpenPath(a.o.Logs) })
+				}
+			})
 		})
 	})
 }
@@ -495,7 +510,7 @@ func (a *App) offerRow(o offer, askDelete func()) {
 					if f.active.Get() {
 						return locales.ModelDownloading(f.progress.Get())
 					}
-					return size(o.Download.Size) + " · " + o.Note()
+					return kit.Size(o.Download.Size) + " · " + o.Note()
 				})
 				ui.Show(func() bool { return f.err.Get() != "" }, func() {
 					ui.Text(func() string { return locales.ModelFailed(f.err.Get()) }).Style(s.FontSize(12), danger).Selectable()

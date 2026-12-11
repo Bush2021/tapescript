@@ -15,20 +15,22 @@ import (
 const portableDir = "data"
 
 // usePortableData keeps Tapescript's files in the data folder beside the
-// executable, when there is one, rather than in the user's profile.
-func usePortableData() {
+// executable, when there is one, rather than in the user's profile, and
+// says whether it does.
+func usePortableData() bool {
 	exe, err := os.Executable()
 	if err != nil {
-		return
+		return false
 	}
 	if exe, err = filepath.EvalSymlinks(exe); err != nil {
-		return
+		return false
 	}
 	dir := filepath.Join(filepath.Dir(exe), portableDir)
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		return
+		return false
 	}
 	mygo.App.SetPath(mygo.PathUserData, dir)
 	mygo.App.SetPath(mygo.PathCache, filepath.Join(dir, "cache"))
 	mygo.App.SetPath(mygo.PathLogs, filepath.Join(dir, "logs"))
+	return true
 }

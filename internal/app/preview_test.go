@@ -5,6 +5,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"tapescript/internal/engine"
 	"tapescript/internal/textfix"
 	"tapescript/internal/transcript"
+	"tapescript/locales"
 )
 
 // TestPreview draws the window's pages, light and dark, into the folder
@@ -111,6 +113,16 @@ func TestPreview(t *testing.T) {
 			a.dict.shortcut.Set(k)
 			a.dict.results.Set([]spoken{{Text: "下周二之前把第三章的练习做完。", At: time.Now()}})
 		},
+		"settings-shortcut": func(a *App) {
+			a.page.Set(pageSettings)
+			a.dict.shortcutErr.Set(locales.ShortcutTaken())
+			a.dict.shortcutFailed.Set(true)
+		},
+		"settings-ctrl-space": func(a *App) {
+			a.page.Set(pageSettings)
+			a.dict.shortcut.Set(ui.KeyShortcut{Mods: ui.Ctrl, Key: ui.KeySpace})
+		},
+		"settings-unread": func(a *App) { a.page.Set(pageSettings) },
 		"settings": func(a *App) {
 			a.page.Set(pageSettings)
 			a.devices.Set([]engine.Device{{Key: "gpu", Name: "AMD Radeon 780M Graphics"}, {Key: "CPU", Name: "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics", CPU: true}})
@@ -163,22 +175,27 @@ func TestPreview(t *testing.T) {
 	for name, scene := range scenes {
 		for _, dark := range []bool{false, true} {
 			height := float32(1020)
-			switch name {
-			case "settings":
+			switch {
+			case strings.HasPrefix(name, "settings"):
 				height = 3600
-			case "start", "start-mac", "start-done":
+			case strings.HasPrefix(name, "start"):
 				height = 1800
 			}
 			comp := render.Composition{
 				Width: 1350, Height: int(height), Scale: 1.5, Frames: 1, Dark: dark,
 				View: func(render.Frame) {
+					settings := welcomed(t)
+					if name == "settings-unread" {
+						defer holdFile(t, settings)()
+					}
 					a := New(Host{Post: func(func()) {}, SetTheme: func(string) {}, SetLanguage: func(string) {},
 						OpenAtLogin: func() bool { return false }, SetOpenAtLogin: func(bool) error { return nil },
 						Held: func(string) func() bool { return nil }, Mute: func() (func(), error) { return func() {}, nil },
-						CheckUpdates: func() {}, OpenPath: func(string) {}}, Options{
+						OpenPath: func(string) {}}, Options{
 						Models:   os.Getenv("TAPESCRIPT_MODELS"),
-						Settings: welcomed(t),
+						Settings: settings,
 						Version:  "0.1.0",
+						Logs:     t.TempDir(),
 					})
 					a.info.Set(nano)
 					scene(a)

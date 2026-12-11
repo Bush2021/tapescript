@@ -1930,18 +1930,6 @@ func (msgs Messages) MuteLabel() string {
 	return Catalog.Format(msgs.locale, "muteLabel", nil)
 }
 
-// AboutCheckUpdates says "Check for updates"
-// in the language the app shows.
-func AboutCheckUpdates() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCheckUpdates() })
-}
-
-// AboutCheckUpdates says "Check for updates"
-// in the language of msgs.
-func (msgs Messages) AboutCheckUpdates() string {
-	return Catalog.Format(msgs.locale, "aboutCheckUpdates", nil)
-}
-
 // StatusNoModel says "Waiting for a model"
 // in the language the app shows.
 func StatusNoModel() string {
@@ -2096,4 +2084,136 @@ func QuitDictationKeep() string {
 // in the language of msgs.
 func (msgs Messages) QuitDictationKeep() string {
 	return Catalog.Format(msgs.locale, "quitDictationKeep", nil)
+}
+
+// TrayDictating says "Tapescript: dictating"
+// in the language the app shows.
+func TrayDictating() string {
+	return i18n.Say(func(l string) string { return In(l).TrayDictating() })
+}
+
+// TrayDictating says "Tapescript: dictating"
+// in the language of msgs.
+func (msgs Messages) TrayDictating() string {
+	return Catalog.Format(msgs.locale, "trayDictating", nil)
+}
+
+// AboutDiagnostics says "Diagnostic information"
+// in the language the app shows.
+func AboutDiagnostics() string {
+	return i18n.Say(func(l string) string { return In(l).AboutDiagnostics() })
+}
+
+// AboutDiagnostics says "Diagnostic information"
+// in the language of msgs.
+func (msgs Messages) AboutDiagnostics() string {
+	return Catalog.Format(msgs.locale, "aboutDiagnostics", nil)
+}
+
+// AboutLogs says "Open log folder"
+// in the language the app shows.
+func AboutLogs() string {
+	return i18n.Say(func(l string) string { return In(l).AboutLogs() })
+}
+
+// AboutLogs says "Open log folder"
+// in the language of msgs.
+func (msgs Messages) AboutLogs() string {
+	return Catalog.Format(msgs.locale, "aboutLogs", nil)
+}
+
+// SettingsUnread says "Couldn't read the settings file. This run uses the default settings and keeps no changes. Close the program that is u…"
+// in the language the app shows.
+func SettingsUnread() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsUnread() })
+}
+
+// SettingsUnread says "Couldn't read the settings file. This run uses the default settings and keeps no changes. Close the program that is u…"
+// in the language of msgs.
+func (msgs Messages) SettingsUnread() string {
+	return Catalog.Format(msgs.locale, "settingsUnread", nil)
+}
+
+// ShortcutSwitchesInput says "Ctrl+Space often switches the input method."
+// in the language the app shows.
+func ShortcutSwitchesInput() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutSwitchesInput() })
+}
+
+// ShortcutSwitchesInput says "Ctrl+Space often switches the input method."
+// in the language of msgs.
+func (msgs Messages) ShortcutSwitchesInput() string {
+	return Catalog.Format(msgs.locale, "shortcutSwitchesInput", nil)
+}
+
+// ShortcutNeedsModifier says "Add Ctrl, Alt or Win: alone, the key would stop typing in other apps."
+// in the language the app shows.
+func ShortcutNeedsModifier() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutNeedsModifier() })
+}
+
+// ShortcutNeedsModifier says "Add Ctrl, Alt or Win: alone, the key would stop typing in other apps."
+// in the language of msgs.
+func (msgs Messages) ShortcutNeedsModifier() string {
+	return Catalog.Format(msgs.locale, "shortcutNeedsModifier", nil)
+}
+
+// ShortcutNeedsModifierMac says "Add Control, Option or Command: alone, the key would stop typing in other apps."
+// in the language the app shows.
+func ShortcutNeedsModifierMac() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutNeedsModifierMac() })
+}
+
+// ShortcutNeedsModifierMac says "Add Control, Option or Command: alone, the key would stop typing in other apps."
+// in the language of msgs.
+func (msgs Messages) ShortcutNeedsModifierMac() string {
+	return Catalog.Format(msgs.locale, "shortcutNeedsModifierMac", nil)
+}
+
+// StartStayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
+// in the language the app shows.
+func StartStayTray(shortcut string) string {
+	return i18n.Say(func(l string) string { return In(l).StartStayTray(shortcut) })
+}
+
+// StartStayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
+// in the language of msgs.
+func (msgs Messages) StartStayTray(shortcut string) string {
+	return Catalog.Format(msgs.locale, "startStayTray", map[string]any{"shortcut": shortcut})
+}
+
+// StartStayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
+// in the language the app shows.
+func StartStayTrayNoShortcut() string {
+	return i18n.Say(func(l string) string { return In(l).StartStayTrayNoShortcut() })
+}
+
+// StartStayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
+// in the language of msgs.
+func (msgs Messages) StartStayTrayNoShortcut() string {
+	return Catalog.Format(msgs.locale, "startStayTrayNoShortcut", nil)
+}
+
+// StartStayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
+// in the language the app shows.
+func StartStayMenuBar(shortcut string) string {
+	return i18n.Say(func(l string) string { return In(l).StartStayMenuBar(shortcut) })
+}
+
+// StartStayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
+// in the language of msgs.
+func (msgs Messages) StartStayMenuBar(shortcut string) string {
+	return Catalog.Format(msgs.locale, "startStayMenuBar", map[string]any{"shortcut": shortcut})
+}
+
+// StartStayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
+// in the language the app shows.
+func StartStayMenuBarNoShortcut() string {
+	return i18n.Say(func(l string) string { return In(l).StartStayMenuBarNoShortcut() })
+}
+
+// StartStayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
+// in the language of msgs.
+func (msgs Messages) StartStayMenuBarNoShortcut() string {
+	return Catalog.Format(msgs.locale, "startStayMenuBarNoShortcut", nil)
 }

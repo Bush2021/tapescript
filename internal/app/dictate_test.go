@@ -321,6 +321,42 @@ func TestShortcutChanges(t *testing.T) {
 	}
 }
 
+func TestShortcutRetry(t *testing.T) {
+	held := true
+	var on []string
+	a, tt := plainTester(t, Host{
+		Shortcut: func(acc string, fn func()) (func(), error) {
+			if held {
+				return nil, errors.New("taken")
+			}
+			on = append(on, acc)
+			return func() {}, nil
+		},
+	})
+	a.page.Set(pageSettings)
+	tt.Frame()
+	if !tt.HasText(locales.ShortcutTaken()) || !tt.HasText(locales.ActionRetry()) {
+		t.Fatalf("no taken shortcut to retry: %q", tt.Texts())
+	}
+	held = false
+	tt.Click(locales.ActionRetry())
+	tt.Frame()
+	if tt.HasText(locales.ShortcutTaken()) || len(on) != 1 || on[0] != defaultShortcut() {
+		t.Errorf("registered %q: %q", on, tt.Texts())
+	}
+}
+
+func TestShortcutNeedsModifier(t *testing.T) {
+	k, _ := ui.ParseKeyShortcut("F8")
+	if checkShortcut(k) == nil {
+		t.Error("F8 alone allowed")
+	}
+	k, _ = ui.ParseKeyShortcut("Ctrl+F8")
+	if err := checkShortcut(k); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestEscapeCancelsWithSounds(t *testing.T) {
 	var cues []bool
 	keys := map[string]func(){}

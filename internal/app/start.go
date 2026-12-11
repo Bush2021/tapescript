@@ -1,6 +1,8 @@
 package app
 
 import (
+	"runtime"
+
 	"github.com/Bush2021/mygo-kit"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -40,7 +42,8 @@ func (a *App) startPage() {
 		})
 	})
 	a.results(false)
-	ui.Row().Style(s.Justify(s.End), s.Margin(8, 0, 0)).Children(func() {
+	ui.Row().Style(s.Justify(s.End), s.Align(s.Center), s.Gap(16), s.Margin(8, 0, 0)).Children(func() {
+		kit.Muted(a.stayNote()).Style(s.Grow(1))
 		ui.PrimaryButton(locales.StartDone()).Key("start-done").OnClick(a.finishStart)
 	})
 }
@@ -65,6 +68,22 @@ func (a *App) allowButton(key string, allowed func() bool, allow func(done func(
 		}
 		ui.Button(locales.PasteAllow()).Key(key).OnClick(func() { allow(a.checkAccess) })
 	})
+}
+
+// stayNote says that closing the window leaves the app running, where
+// the shortcut still works.
+func (a *App) stayNote() string {
+	mac := runtime.GOOS == "darwin"
+	if k := a.dict.shortcut.Peek(); !k.IsZero() {
+		if mac {
+			return locales.StartStayMenuBar(k.String())
+		}
+		return locales.StartStayTray(k.String())
+	}
+	if mac {
+		return locales.StartStayMenuBarNoShortcut()
+	}
+	return locales.StartStayTrayNoShortcut()
 }
 
 // finishStart puts the Get started page away for good.

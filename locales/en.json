@@ -206,7 +206,6 @@
   "holdLabel": "Hold to talk",
   "dictateHintHold": "Click to start, or hold {shortcut} in any app",
   "muteLabel": "Mute other sound while dictating",
-  "aboutCheckUpdates": "Check for updates",
   "statusNoModel": "Waiting for a model",
   "dictateDone": "Dictation transcribed",
   "dictateNotPasted": "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history.",
@@ -219,5 +218,32 @@
   "dictateHeardNothing": "No speech in the recording",
   "quitDictationTitle": "Quit while dictating?",
   "quitDictationMessage": "The recording is transcribed the next time Tapescript opens.",
-  "quitDictationKeep": "Keep dictating"
+  "quitDictationKeep": "Keep dictating",
+  "trayDictating": "Tapescript: dictating",
+  "aboutDiagnostics": "Diagnostic information",
+  "aboutLogs": "Open log folder",
+  "settingsUnread": "Couldn't read the settings file. This run uses the default settings and keeps no changes. Close the program that is using the file, then start Tapescript again.",
+  "shortcutSwitchesInput": "Ctrl+Space often switches the input method.",
+  "shortcutNeedsModifier": "Add Ctrl, Alt or Win: alone, the key would stop typing in other apps.",
+  "shortcutNeedsModifierMac": "Add Control, Option or Command: alone, the key would stop typing in other apps.",
+  "startStayTray": "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working.",
+  "startStayTrayNoShortcut": "Closing the window keeps Tapescript in the tray.",
+  "startStayMenuBar": "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working.",
+  "startStayMenuBarNoShortcut": "Closing the window keeps Tapescript in the menu bar.",
+  "@startStayTray": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "Ctrl+Alt+Space"
+      }
+    }
+  },
+  "@startStayMenuBar": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "Ctrl+Alt+Space"
+      }
+    }
+  }
 }

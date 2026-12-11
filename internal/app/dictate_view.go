@@ -1,7 +1,9 @@
 package app
 
 import (
+	"errors"
 	"fmt"
+	"github.com/Bush2021/mygo-kit/desk"
 	"runtime"
 	"slices"
 	"strings"
@@ -312,13 +314,25 @@ func (a *App) dictateSettings() {
 				detail = locales.ShortcutDetailHold()
 			}
 			kit.SettingRow(locales.ShortcutLabel(), detail, func() {
-				ui.ShortcutRecorder(k).Key("shortcut").Label(locales.ShortcutLabel()).OnChange(func() {
+				ui.ShortcutRecorder(k).OnRecording(d.hotkey.Suspend).Validate(checkShortcut).Key("shortcut").Label(locales.ShortcutLabel()).OnChange(func() {
 					a.saveShortcut(k.Peek())
+					// A shortcut another program holds is not taken up.
+					if got := d.shortcut.Peek(); got != k.Peek() {
+						k.Set(got)
+					}
 				})
 			})
 		})
 		ui.Show(func() bool { return d.shortcutErr.Get() != "" }, func() {
-			ui.Text(d.shortcutErr).Style(s.FontSize(12), danger, s.Padding(0, 16, 12, 16))
+			ui.Row().Style(s.Gap(12), s.Align(s.Center), s.Padding(0, 16, 12, 16)).Children(func() {
+				ui.Text(d.shortcutErr).Style(s.FontSize(12), danger, s.Grow(1)).Selectable()
+				ui.Show(d.shortcutFailed.Get, func() {
+					ui.Button(locales.ActionRetry()).Key("retry-shortcut").OnClick(a.RetryShortcut)
+				})
+			})
+		})
+		ui.Show(func() bool { return desk.CheckHotkey(d.shortcut.Get()) == desk.HotkeySwitchesInput }, func() {
+			kit.Muted(locales.ShortcutSwitchesInput()).Style(s.Padding(0, 16, 12, 16))
 		})
 		if a.h.Held != nil {
 			hold := ui.NewSignal(a.settings.Peek().Hold)
@@ -421,4 +435,17 @@ func (a *App) replacements() {
 			ui.Button(locales.ReplaceAdd()).Key("add-replacement").Disabled(func() bool { return strings.TrimSpace(heard.Get()) == "" }).OnClick(add)
 		})
 	})
+}
+
+// checkShortcut refuses a shortcut without Ctrl, Alt or Win (Control,
+// Option or Command on a Mac): alone, its key would stop typing in every
+// program.
+func checkShortcut(k ui.KeyShortcut) error {
+	if desk.CheckHotkey(k) == desk.HotkeyNeedsModifier {
+		if runtime.GOOS == "darwin" {
+			return errors.New(locales.ShortcutNeedsModifierMac())
+		}
+		return errors.New(locales.ShortcutNeedsModifier())
+	}
+	return nil
 }

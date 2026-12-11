@@ -32,7 +32,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-==== github.com/Bush2021/mygo-kit v0.3.1 ====
+==== github.com/Bush2021/mygo-kit v0.4.0 ====
 
 GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/Bush2021/mygo-kit/desk"
 	"io/fs"
 	"log"
 	"math"
@@ -94,7 +95,10 @@ type dictation struct {
 
 	shortcut    *ui.Signal[ui.KeyShortcut]
 	shortcutErr *ui.Signal[string]
-	unregister  func()
+	// shortcutFailed: the shortcut chosen doesn't work, as another
+	// program held it at start, and Retry may make it.
+	shortcutFailed *ui.Signal[bool]
+	hotkey         *desk.Hotkey
 	// escOff stops Escape from canceling, which it does while recording.
 	escOff func()
 	// unmute brings the sound back, while dictation keeps it muted.
@@ -140,11 +144,18 @@ func newDictation() *dictation {
 		allowKey:    ui.NewSignal(false),
 		shortcut:    ui.NewSignal(ui.KeyShortcut{}),
 		shortcutErr: ui.NewSignal(""),
+
+		shortcutFailed: ui.NewSignal(false),
 	}
 }
 
 // listen registers the shortcut the settings name.
 func (a *App) listen() {
+	register := a.h.Shortcut
+	if register == nil {
+		register = func(string, func()) (func(), error) { return func() {}, nil }
+	}
+	a.dict.hotkey = desk.NewHotkey(register, a.shortcutPressed, a.shortcutChanged)
 	set := a.settings.Peek()
 	acc := set.Shortcut
 	if acc == "" && !set.NoShortcut {
@@ -154,32 +165,38 @@ func (a *App) listen() {
 	if err != nil {
 		log.Printf("shortcut %q: %v", acc, err)
 	}
-	a.setShortcut(k)
-}
-
-// setShortcut makes k the shortcut, the zero value for none.
-func (a *App) setShortcut(k ui.KeyShortcut) {
-	d := a.dict
-	if d.unregister != nil {
-		d.unregister()
-		d.unregister = nil
-	}
-	d.shortcut.Set(k)
-	d.shortcutErr.Set("")
-	if k.IsZero() || a.h.Shortcut == nil {
-		return
-	}
-	off, err := a.h.Shortcut(k.Accelerator(), a.shortcutPressed)
-	if err != nil {
+	if err := a.dict.hotkey.Set(k.Accelerator()); err != nil {
 		log.Printf("shortcut %s: %v", k.Accelerator(), err)
-		d.shortcutErr.Set(locales.ShortcutTaken())
-		return
 	}
-	d.unregister = off
 }
 
+// shortcutChanged shows the shortcut the hotkey has, and why it fails.
+func (a *App) shortcutChanged() {
+	d := a.dict
+	k, _ := ui.ParseKeyShortcut(d.hotkey.Keys())
+	d.shortcut.Set(k)
+	d.shortcutFailed.Set(d.hotkey.Err() != nil)
+	if d.hotkey.Err() != nil {
+		d.shortcutErr.Set(locales.ShortcutTaken())
+	} else {
+		d.shortcutErr.Set("")
+	}
+}
+
+// RetryShortcut registers the shortcut again if another program held it:
+// it may have quit since.
+func (a *App) RetryShortcut() { a.dict.hotkey.Retry() }
+
+// saveShortcut makes k the shortcut. When another program holds k, the
+// shortcut before it stays, and the settings with it.
 func (a *App) saveShortcut(k ui.KeyShortcut) {
-	a.setShortcut(k)
+	if err := a.dict.hotkey.Set(k.Accelerator()); err != nil {
+		log.Printf("shortcut %s: %v", k.Accelerator(), err)
+		a.dict.shortcutErr.Set(locales.ShortcutTaken())
+		if a.dict.hotkey.Keys() != k.Accelerator() {
+			return
+		}
+	}
 	a.setSettings(func(set *Settings) {
 		set.Shortcut = k.Accelerator()
 		set.NoShortcut = k.IsZero()

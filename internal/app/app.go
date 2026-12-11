@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	kitset "github.com/Bush2021/mygo-kit/settings"
 	"io"
 	"io/fs"
 	"iter"
@@ -92,8 +93,9 @@ type Host struct {
 	// Mute silences the computer's sound, and returns what brings it
 	// back.
 	Mute func() (restore func(), err error)
-	// CheckUpdates looks for a newer version, in a window of its own.
-	CheckUpdates func()
+	// Updates shows, beside the version, the check for a newer one and
+	// the restart into it.
+	Updates func()
 	// Cue plays the sound of dictation starting, or of it ending.
 	Cue func(start bool)
 	// Dictating tells the tray whether dictation is recording.
@@ -199,6 +201,13 @@ type Options struct {
 	Licenses   string // the licenses of what the app is built with
 	Version    string
 	Client     *http.Client
+	// AtLogin says the app was started at login, when the settings file
+	// is waited for longer.
+	AtLogin bool
+	// Portable says the app keeps its files beside itself; Logs is the
+	// folder of its log.
+	Portable bool
+	Logs     string
 }
 
 type status int
@@ -250,6 +259,7 @@ type App struct {
 	o Options
 
 	settings *ui.Signal[Settings]
+	store    *kitset.Store[Settings]
 	models   *ui.Signal[[]Model]
 	info     *ui.Signal[engine.Info]
 	jobs     *ui.Signal[[]*job]
@@ -303,15 +313,14 @@ const (
 
 // New returns the app, with the settings read from o.Settings.
 func New(h Host, o Options) *App {
-	var set Settings
-	if b, err := os.ReadFile(o.Settings); err == nil {
-		if err := json.Unmarshal(b, &set); err != nil {
-			log.Printf("settings: %v", err)
-		}
+	store, set, err := kitset.Open(o.Settings, Settings{}, kitset.Wait(o.AtLogin))
+	if err != nil {
+		log.Print(err)
 	}
 	a := &App{
 		h:        h,
 		o:        o,
+		store:    store,
 		settings: ui.NewSignalFunc(set, func(x, y Settings) bool { return reflect.DeepEqual(x, y) }),
 		models:   ui.NewSignalFunc[[]Model](nil, slices.Equal),
 		info:     ui.NewSignalFunc(engine.Info{}, func(x, y engine.Info) bool { return x.Detects == y.Detects && slices.Equal(x.Languages, y.Languages) }),
@@ -584,8 +593,7 @@ func (a *App) setSettings(change func(*Settings)) {
 	set := a.settings.Peek()
 	change(&set)
 	a.settings.Set(set)
-	b, _ := json.MarshalIndent(set, "", "  ")
-	if err := writeFile(a.o.Settings, b); err != nil {
+	if err := a.store.Save(set); err != nil {
 		log.Printf("settings: %v", err)
 	}
 }

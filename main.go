@@ -23,11 +23,12 @@ import (
 
 	"github.com/Bush2021/mygo-kit"
 	"github.com/Bush2021/mygo-kit/desk"
+	"github.com/Bush2021/mygo-kit/diag"
+	"github.com/Bush2021/mygo-kit/update"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/audio"
 	"github.com/egoist/mygo/netproxy"
 	"github.com/egoist/mygo/plugins/permissionflow"
-	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"tapescript/internal/app"
@@ -45,7 +46,7 @@ import (
 var trayIcon []byte
 
 func main() {
-	usePortableData()
+	portable := usePortableData()
 	models := flag.String("models", "", "the models folder, instead of the app's")
 	runtime := flag.String("runtime", "", "the folder of transcribe.cpp's library, instead of the app's")
 	toggle := flag.Bool("toggle", false, "start or stop dictating, as the shortcut does")
@@ -55,7 +56,6 @@ func main() {
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
-	mygo.Use(updater.Plugin)
 	logToFile()
 	// Files opened from the file manager or dropped on the Dock icon, the
 	// first ones before the app is there to take them.
@@ -95,6 +95,21 @@ func main() {
 			// pillAt is where the pill was put or moved last.
 			pillAt mygo.Point
 		)
+		var updates *update.Updater
+		updates = update.Start(func(version string) {
+			title, body := updates.Message(locales.AppTitle(), version)
+			desk.Tell(win.Window(), "update", title, body)
+		})
+		updateItem := &mygo.MenuItem{Hidden: true, Click: func(*mygo.MenuItem, *mygo.Window) {
+			if _, click := updates.TrayItem(locales.AppTitle(), updates.Status()); click != nil {
+				click()
+			}
+		}}
+		updates.Watch(func(st update.Status) {
+			label, _ := updates.TrayItem(locales.AppTitle(), st)
+			updateItem.SetLabel(label)
+			updateItem.SetVisible(label != "")
+		})
 		dictate := &mygo.MenuItem{Label: locales.DictateStart(), Click: func(*mygo.MenuItem, *mygo.Window) {
 			post(pill, func() { a.ToggleDictation() })
 		}}
@@ -139,16 +154,11 @@ func main() {
 				}
 				return names
 			},
-			Paste: paste.Text,
-			Shortcut: func(acc string, fn func()) (func(), error) {
-				if err := mygo.GlobalShortcut.Register(acc, fn); err != nil {
-					return nil, err
-				}
-				return func() { mygo.GlobalShortcut.Unregister(acc) }, nil
-			},
-			Held:         keys.Held,
-			CheckUpdates: updater.CheckForUpdates,
-			Mute:         mute.Mute,
+			Paste:    paste.Text,
+			Shortcut: desk.Global,
+			Held:     keys.Held,
+			Updates:  func() { update.Control(updates) },
+			Mute:     mute.Mute,
 			Focused: func() bool {
 				w := win.Window()
 				return w != nil && w.IsFocused()
@@ -176,22 +186,21 @@ func main() {
 				}
 			},
 			Dictating: func(on bool) {
+				tip := locales.AppTitle()
 				if on {
 					dictate.SetLabel(locales.TrayStop())
+					tip = locales.TrayDictating()
 				} else {
 					dictate.SetLabel(locales.DictateStart())
+				}
+				if tray != nil {
+					tray.SetToolTip(tip)
 				}
 			},
 			Traditional: traditional(mygo.App.PreferredLanguages()),
 			Front:       paste.Front,
 			Notify: func(id, title, body string) {
-				n := mygo.NewNotification(mygo.NotificationOptions{ID: id, Title: title, Body: body})
-				// macOS asks the user the first time, and Show waits.
-				go func() {
-					if err := n.Show(); err != nil {
-						log.Printf("notification: %v", err)
-					}
-				}()
+				mygo.RunOnMain(func() { desk.Tell(win.Window(), id, title, body) })
 			},
 		}, app.Options{
 			Runtime:    *runtime,
@@ -203,6 +212,9 @@ func main() {
 			Licenses:   filepath.Join(res, "licenses.txt"),
 			Version:    mygo.App.Version(),
 			Client:     &http.Client{Transport: netproxy.Transport()},
+			AtLogin:    mygo.App.WasOpenedAtLogin(),
+			Portable:   portable,
+			Logs:       logsDir(),
 		})
 		desk.ShowTheme(a.Theme())
 		// The pill shows dictation while another program is in front,
@@ -247,6 +259,7 @@ func main() {
 				Content:   ui.View(a.View),
 			}))
 			shown.Store(w)
+			w.OnFocus(func() { w.Update(a.RetryShortcut) })
 			return w
 		}, func() {
 			shown.Store(nil)
@@ -261,8 +274,8 @@ func main() {
 			Icon:           trayIcon,
 			IconIsTemplate: true,
 			ToolTip:        locales.AppTitle(),
-			Menu:           mygo.NewMenu([]*mygo.MenuItem{dictate, mygo.Separator(), openItem, quit}),
-		}, win.Show)
+			Menu:           mygo.NewMenu([]*mygo.MenuItem{dictate, mygo.Separator(), openItem, updateItem, quit}),
+		}, win.Toggle)
 		if err != nil {
 			log.Printf("tray: %v", err)
 		}
@@ -295,7 +308,7 @@ func main() {
 		// A second instance, a file opened with the app or dropped on the
 		// Dock icon shows the window, with what it brings queued.
 		show := func(args []string, dir string) {
-			if !slices.Contains(args, "--toggle") && !slices.Contains(args, "-toggle") {
+			if desk.WantsWindow(args) && !slices.Contains(args, "--toggle") && !slices.Contains(args, "-toggle") {
 				win.Show()
 			}
 			post(pill, func() { a.Open(args, dir) })
@@ -426,6 +439,12 @@ func record(ctx context.Context, name string) iter.Seq2[mic.Chunk, error] {
 	return m.Record(ctx, name)
 }
 
+// logsDir is the app's log folder, "" when it has none.
+func logsDir() string {
+	dir, _ := mygo.App.Path(mygo.PathLogs)
+	return dir
+}
+
 // logToFile writes the log to the app's log folder as well, where it can
 // be read once the app has run without a console. Each start begins it
 // again.
@@ -449,5 +468,5 @@ func logToFile() {
 	}
 	// The file first: a program without a console has no stderr, and
 	// MultiWriter stops at the first writer that fails.
-	log.SetOutput(io.MultiWriter(f, os.Stderr))
+	log.SetOutput(diag.Scrub(io.MultiWriter(f, os.Stderr)))
 }
