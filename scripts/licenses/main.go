@@ -168,8 +168,10 @@ func licenses(dir string) []string {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		// Some ship with Windows line ends, which would make the list
+		// differ by where it was written.
 		if err == nil {
-			out = append(out, string(b))
+			out = append(out, strings.ReplaceAll(string(b), "\r\n", "\n"))
 		}
 	}
 	return out
