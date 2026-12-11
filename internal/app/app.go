@@ -55,7 +55,7 @@ type Host struct {
 	// when the user cancels.
 	SaveFile func(title, name, filter string, extensions []string) string
 	OpenPath func(path string)
-	ShowItem   func(path string)
+	ShowItem func(path string)
 	// KeepAwake keeps the computer from sleeping until release.
 	KeepAwake func() (release func())
 	// Quit quits the app.
