@@ -66,7 +66,8 @@ const (
 
 // File transcribes the file at path, calling progress with the share
 // done, from 0 to 1, or -1 when the length is unknown. It writes the
-// outputs only once all is done: stopped or failed, it leaves none.
+// outputs only once all is heard: stopped or failed before, it leaves
+// none.
 func File(ctx context.Context, t Transcriber, path string, o Options, progress func(float64)) error {
 	r, err := media.Open(path, rate)
 	if err != nil {
@@ -221,7 +222,9 @@ func cut(buf []float32) int {
 }
 
 // write writes the outputs beside path, each to a temporary file first,
-// and renames them into place only when all are written.
+// and renames them into place only when all are written. A file another
+// program keeps from being replaced, as Word does an open document,
+// stops the renaming there: the outputs renamed before it stay.
 func write(path string, o Options, cs []Cue) error {
 	base := strings.TrimSuffix(path, filepath.Ext(path))
 	title := filepath.Base(base)
