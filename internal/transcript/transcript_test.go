@@ -60,6 +60,37 @@ func TestCuesBreakLongRuns(t *testing.T) {
 	}
 }
 
+// A sentence from a model without word times is split to fit.
+func TestCuesSplitLongSentences(t *testing.T) {
+	en := strings.TrimSpace(strings.Repeat("so the derivative of x squared is two x, ", 4)) + " and that is it."
+	zh := strings.Repeat("我们先看这个函数的导数，", 6) + "然后再算“面积”。"
+	words := []engine.Word{{Start: 0, End: ms(14000), Text: en}, {Start: ms(14000), End: ms(30000), Text: zh}}
+	for _, short := range []bool{false, true} {
+		w, span := maxWidth, maxSpan
+		if short {
+			w, span = shortWidth, shortSpan
+		}
+		var all string
+		for _, c := range cues(words, short) {
+			if width(c.Text) > w || c.End-c.Start > span {
+				t.Errorf("short %v: cue too long: %+v", short, c)
+			}
+			all += c.Text
+		}
+		if strip := func(s string) string { return strings.ReplaceAll(s, " ", "") }; strip(all) != strip(en+zh) {
+			t.Errorf("short %v: text %q", short, all)
+		}
+	}
+}
+
+func TestUnits(t *testing.T) {
+	got := units("我们用 equation 来做，“好的”。Then (x+1), done.")
+	want := []string{"我", "们", "用", "equation", "来", "做，", "“好", "的”。", "Then", "(x+1),", "done."}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestSentences(t *testing.T) {
 	got := sentences("Is it 3.5? Yes. 好的。那就这样")
 	want := []string{"Is it 3.5?", "Yes.", "好的。", "那就这样"}

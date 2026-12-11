@@ -39,7 +39,7 @@ func cues(words []engine.Word, short bool) []Cue {
 	sentence, clause := min(16, maxWidth/2), maxWidth*3/5
 	var out []Cue
 	var c *Cue
-	for _, w := range words {
+	for _, w := range fit(words, maxWidth, maxSpan) {
 		text := strings.TrimSpace(w.Text)
 		if text == "" {
 			continue
@@ -66,6 +66,65 @@ func cues(words []engine.Word, short bool) []Cue {
 		}
 		out[i].End = max(out[i].End, out[i].Start+time.Millisecond)
 	}
+	return out
+}
+
+// fit breaks each word too long or too slow for a cue, as a whole
+// sentence from a model without word times, into its words and CJK
+// characters, each over a share of its time as long as its text.
+func fit(words []engine.Word, maxWidth int, maxSpan time.Duration) []engine.Word {
+	var out []engine.Word
+	for _, w := range words {
+		if width(strings.TrimSpace(w.Text)) <= maxWidth && w.End-w.Start <= maxSpan {
+			out = append(out, w)
+			continue
+		}
+		parts := units(w.Text)
+		total := 0
+		for _, p := range parts {
+			total += width(p)
+		}
+		span, done := w.End-w.Start, 0
+		for _, p := range parts {
+			start := w.Start + span*time.Duration(done)/time.Duration(total)
+			done += width(p)
+			out = append(out, engine.Word{Text: p, Start: start, End: w.Start + span*time.Duration(done)/time.Duration(total)})
+		}
+	}
+	return out
+}
+
+// opening are the marks that belong to the text after them.
+const opening = "(\"'“‘[「『《（【"
+
+// units splits text at spaces and around each CJK character, punctuation
+// staying with the text it follows.
+func units(text string) []string {
+	var out []string
+	var b strings.Builder
+	flush := func() {
+		if b.Len() > 0 {
+			out = append(out, b.String())
+			b.Reset()
+		}
+	}
+	for _, r := range text {
+		switch {
+		case unicode.IsSpace(r):
+			flush()
+		case unicode.IsPunct(r) && b.Len() == 0 && len(out) > 0 && !strings.ContainsRune(opening, r):
+			out[len(out)-1] += string(r)
+		case cjk(r) && !unicode.IsPunct(r):
+			if strings.Trim(b.String(), opening) != "" {
+				flush()
+			}
+			b.WriteRune(r)
+			flush()
+		default:
+			b.WriteRune(r)
+		}
+	}
+	flush()
 	return out
 }
 
