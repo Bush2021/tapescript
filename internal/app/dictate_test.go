@@ -450,6 +450,25 @@ func TestDictationPastesWhereItStarted(t *testing.T) {
 	}
 }
 
+// A window that comes in front as the keys go gets nothing either.
+func TestDictationNotPastedWhenMovedWhilePasting(t *testing.T) {
+	var target uint64
+	var notified []string
+	a, tt := plainTesterIn(t, modelsWithOne(t), Host{
+		Record:  fakeMic(nil, 16000, nil),
+		Focused: func() bool { return false },
+		Front:   func() uint64 { return 1 },
+		Paste:   func(_ string, o paste.Options) error { target = o.Target; return paste.ErrMoved },
+		Notify:  func(id, title, body string) { notified = append(notified, body) },
+	})
+	a.front = false
+	a.deliver(spoken{Text: "hello", At: time.Now()}, time.Second, 1, true, paste.Options{})
+	waitFor(t, tt, 5*time.Second, "notification", func() bool { return len(notified) > 0 })
+	if target != 1 || notified[0] != locales.DictateNotPasted() || a.dict.err.Peek() != "" {
+		t.Fatalf("target %d, notified %q, error %q", target, notified, a.dict.err.Peek())
+	}
+}
+
 // Quitting while dictating asks first.
 func TestQuitAsksWhileDictating(t *testing.T) {
 	quit := 0

@@ -199,6 +199,9 @@ func paste(text string, o Options) error {
 	}
 	const poll = 10 * time.Millisecond
 	held := waitModifiers(keyDown, int(modifierWait/poll), func() { pump(poll) })
+	if o.Target != 0 && uint64(foregroundWindow().hwnd) != o.Target {
+		return ErrMoved
+	}
 	keys := release(held)
 	if o.Method == Type {
 		keys = append(keys, typeKeys(text)...)

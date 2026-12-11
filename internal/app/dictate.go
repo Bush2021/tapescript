@@ -452,6 +452,7 @@ func (a *App) deliver(s spoken, heard time.Duration, target uint64, typeOut bool
 	if a.settings.Peek().After == "space" {
 		text += " "
 	}
+	o.Target = target
 	go a.typeOut(text, o)
 }
 
@@ -775,6 +776,8 @@ func (a *App) typeOut(text string, o paste.Options) {
 	log.Printf("paste: %v", err)
 	a.h.Post(func() {
 		switch {
+		case errors.Is(err, paste.ErrMoved):
+			a.notifyDictation(locales.DictateDone(), locales.DictateNotPasted())
 		case errors.Is(err, paste.ErrElevated):
 			a.problem(locales.PasteElevated())
 		case errors.Is(err, paste.ErrNoAccess):

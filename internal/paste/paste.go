@@ -12,6 +12,10 @@ var ErrElevated = errors.New("paste: the program in front runs as administrator"
 // it needs the Accessibility permission.
 var ErrNoAccess = errors.New("paste: the app may not press keys")
 
+// ErrMoved means another window came in front before the keys went, and
+// nothing was typed.
+var ErrMoved = errors.New("paste: another window is in front")
+
 // Method is how the text gets into the program.
 type Method int
 
@@ -34,4 +38,8 @@ type Options struct {
 	Keep bool
 	// Enter presses Enter after the text.
 	Enter bool
+	// Target, when not 0, is the window that must still be in front as
+	// the keys go. Windows checks it after waiting for the user to lift
+	// the modifiers of the shortcut.
+	Target uint64
 }
