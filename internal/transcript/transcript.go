@@ -117,9 +117,11 @@ func File(ctx context.Context, t Transcriber, path string, o Options, progress f
 }
 
 // Speech returns what is said in x, mono samples at engine.SampleRate,
-// as dictation types it: one text, without times.
-func Speech(ctx context.Context, t Transcriber, x []float32, language string) (string, error) {
+// as dictation types it: one text, without times. progress, if not nil,
+// hears the share of x done after each chunk.
+func Speech(ctx context.Context, t Transcriber, x []float32, language string, progress func(float64)) (string, error) {
 	var text string
+	total := len(x)
 	for len(x) > 0 {
 		n := len(x)
 		if n > samples(maxChunk) {
@@ -135,6 +137,9 @@ func Speech(ctx context.Context, t Transcriber, x []float32, language string) (s
 			}
 		}
 		x = x[n:]
+		if progress != nil {
+			progress(float64(total-len(x)) / float64(total))
+		}
 	}
 	return text, nil
 }

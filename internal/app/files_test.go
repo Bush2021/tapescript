@@ -42,7 +42,7 @@ func TestQueueKeptAcrossRuns(t *testing.T) {
 
 func TestNotifiesWhenDone(t *testing.T) {
 	var title, body string
-	a := New(Host{Post: func(fn func()) {}, Notify: func(t, b string) { title, body = t, b }},
+	a := New(Host{Post: func(fn func()) {}, Notify: func(_, t, b string) { title, body = t, b }},
 		Options{Models: t.TempDir(), Settings: welcomed(t)})
 	finish := func(err error) {
 		j := newJob(a.nextID+1, "a.mp3")

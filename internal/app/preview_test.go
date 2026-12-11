@@ -46,6 +46,12 @@ func TestPreview(t *testing.T) {
 			a.jobs.Set([]*job{j})
 			a.asking.Set(true)
 		},
+		"quit-dictation": func(a *App) {
+			a.page.Set(pageDictate)
+			a.dict.phase.Set(dictRecording)
+			a.dict.heard.Set(31*time.Minute + 4*time.Second)
+			a.askingDictation.Set(true)
+		},
 		"nomodels": func(a *App) { a.o.Models = t.TempDir() },
 		"nomodels-waiting": func(a *App) {
 			a.o.Models = t.TempDir()
@@ -62,10 +68,12 @@ func TestPreview(t *testing.T) {
 			k, _ := ui.ParseKeyShortcut(defaultShortcut())
 			a.dict.shortcut.Set(k)
 			now := time.Date(2026, 12, 9, 16, 20, 0, 0, time.Local)
+			a.o.Recordings = t.TempDir()
 			a.dict.results.Set([]spoken{
-				{"下周二之前把第三章的练习做完，周四上课一起对答案。", now},
-				{"Okay, yep, that makes sense. Great.", now.Add(-12 * time.Minute)},
-				{"Can you write that as an equation?", now.Add(-26 * time.Hour)},
+				{Text: "下周二之前把第三章的练习做完，周四上课一起对答案。", At: now, Audio: "1.wav"},
+				{At: now.Add(-5 * time.Minute), Audio: "2.wav", Failed: true},
+				{Text: "Okay, yep, that makes sense. Great.", At: now.Add(-12 * time.Minute), Audio: "3.wav"},
+				{Text: "Can you write that as an equation?", At: now.Add(-26 * time.Hour)},
 			})
 		},
 		"dictate-recording": func(a *App) {
@@ -73,6 +81,12 @@ func TestPreview(t *testing.T) {
 			a.dict.phase.Set(dictRecording)
 			a.dict.levels.Set(previewLevels)
 			a.dict.heard.Set(7 * time.Second)
+		},
+		"dictate-discard": func(a *App) {
+			a.page.Set(pageDictate)
+			a.dict.phase.Set(dictRecording)
+			a.dict.heard.Set(31*time.Minute + 12*time.Second)
+			a.dict.discard.Set(true)
 		},
 		"start": func(a *App) {
 			a.o.Models = t.TempDir()
@@ -95,7 +109,7 @@ func TestPreview(t *testing.T) {
 			a.page.Set(pageStart)
 			k, _ := ui.ParseKeyShortcut(defaultShortcut())
 			a.dict.shortcut.Set(k)
-			a.dict.results.Set([]spoken{{"下周二之前把第三章的练习做完。", time.Now()}})
+			a.dict.results.Set([]spoken{{Text: "下周二之前把第三章的练习做完。", At: time.Now()}})
 		},
 		"settings": func(a *App) {
 			a.page.Set(pageSettings)
@@ -117,7 +131,21 @@ func TestPreview(t *testing.T) {
 			d.heard.Set(7 * time.Second)
 		},
 		"transcribing": func(d *dictation) { d.phase.Set(dictTranscribing) },
-		"notice":       func(d *dictation) { d.notice.Set("以管理员身份运行的程序收不到输入，文字已复制") },
+		"discard": func(d *dictation) {
+			d.phase.Set(dictRecording)
+			d.heard.Set(31*time.Minute + 12*time.Second)
+			d.discard.Set(true)
+		},
+		"progress": func(d *dictation) {
+			d.phase.Set(dictTranscribing)
+			d.progress.Set(0.45)
+		},
+		"waiting": func(d *dictation) {
+			d.phase.Set(dictTranscribing)
+			d.progress.Set(0.45)
+			d.waiting.Set(true)
+		},
+		"notice": func(d *dictation) { d.notice.Set("以管理员身份运行的程序收不到输入，文字已复制") },
 	}
 	for name, scene := range pills {
 		for _, dark := range []bool{false, true} {
@@ -147,7 +175,7 @@ func TestPreview(t *testing.T) {
 					a := New(Host{Post: func(func()) {}, SetTheme: func(string) {}, SetLanguage: func(string) {},
 						OpenAtLogin: func() bool { return false }, SetOpenAtLogin: func(bool) error { return nil },
 						Held: func(string) func() bool { return nil }, Mute: func() (func(), error) { return func() {}, nil },
-						CheckUpdates: func() {}}, Options{
+						CheckUpdates: func() {}, OpenPath: func(string) {}}, Options{
 						Models:   os.Getenv("TAPESCRIPT_MODELS"),
 						Settings: welcomed(t),
 						Version:  "0.1.0",

@@ -37,8 +37,8 @@ func TestHistoryKept(t *testing.T) {
 	history := filepath.Join(t.TempDir(), "history.json")
 	o := Options{Models: t.TempDir(), Settings: welcomed(t), History: history}
 	a := New(Host{Post: func(fn func()) {}}, o)
-	a.remember("one")
-	a.remember("two")
+	a.remember(spoken{Text: "two", At: time.Now()})
+	a.remember(spoken{Text: "one", At: time.Now().Add(-time.Minute)})
 	b := New(Host{Post: func(fn func()) {}}, o)
 	h := b.dict.results.Peek()
 	if len(h) != 2 || h[0].Text != "two" || h[1].Text != "one" {

@@ -874,6 +874,30 @@ func (msgs Messages) DictateTranscribing() string {
 	return Catalog.Format(msgs.locale, "dictateTranscribing", nil)
 }
 
+// DictateDiscardAgain says "Press again to discard"
+// in the language the app shows.
+func DictateDiscardAgain() string {
+	return i18n.Say(func(l string) string { return In(l).DictateDiscardAgain() })
+}
+
+// DictateDiscardAgain says "Press again to discard"
+// in the language of msgs.
+func (msgs Messages) DictateDiscardAgain() string {
+	return Catalog.Format(msgs.locale, "dictateDiscardAgain", nil)
+}
+
+// DictateRecovered says "Recovered an unfinished dictation"
+// in the language the app shows.
+func DictateRecovered() string {
+	return i18n.Say(func(l string) string { return In(l).DictateRecovered() })
+}
+
+// DictateRecovered says "Recovered an unfinished dictation"
+// in the language of msgs.
+func (msgs Messages) DictateRecovered() string {
+	return Catalog.Format(msgs.locale, "dictateRecovered", nil)
+}
+
 // DictateCopy says "Copy"
 // in the language the app shows.
 func DictateCopy() string {
@@ -1928,4 +1952,148 @@ func StatusNoModel() string {
 // in the language of msgs.
 func (msgs Messages) StatusNoModel() string {
 	return Catalog.Format(msgs.locale, "statusNoModel", nil)
+}
+
+// DictateDone says "Dictation transcribed"
+// in the language the app shows.
+func DictateDone() string {
+	return i18n.Say(func(l string) string { return In(l).DictateDone() })
+}
+
+// DictateDone says "Dictation transcribed"
+// in the language of msgs.
+func (msgs Messages) DictateDone() string {
+	return Catalog.Format(msgs.locale, "dictateDone", nil)
+}
+
+// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history."
+// in the language the app shows.
+func DictateNotPasted() string {
+	return i18n.Say(func(l string) string { return In(l).DictateNotPasted() })
+}
+
+// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history."
+// in the language of msgs.
+func (msgs Messages) DictateNotPasted() string {
+	return Catalog.Format(msgs.locale, "dictateNotPasted", nil)
+}
+
+// DictateFailedTitle says "Couldn't transcribe the dictation"
+// in the language the app shows.
+func DictateFailedTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DictateFailedTitle() })
+}
+
+// DictateFailedTitle says "Couldn't transcribe the dictation"
+// in the language of msgs.
+func (msgs Messages) DictateFailedTitle() string {
+	return Catalog.Format(msgs.locale, "dictateFailedTitle", nil)
+}
+
+// DictateFailedBody says "The recording is saved. You can retry it in the history."
+// in the language the app shows.
+func DictateFailedBody() string {
+	return i18n.Say(func(l string) string { return In(l).DictateFailedBody() })
+}
+
+// DictateFailedBody says "The recording is saved. You can retry it in the history."
+// in the language of msgs.
+func (msgs Messages) DictateFailedBody() string {
+	return Catalog.Format(msgs.locale, "dictateFailedBody", nil)
+}
+
+// DictateFailedEntry says "Transcription failed"
+// in the language the app shows.
+func DictateFailedEntry() string {
+	return i18n.Say(func(l string) string { return In(l).DictateFailedEntry() })
+}
+
+// DictateFailedEntry says "Transcription failed"
+// in the language of msgs.
+func (msgs Messages) DictateFailedEntry() string {
+	return Catalog.Format(msgs.locale, "dictateFailedEntry", nil)
+}
+
+// DictateRetry says "Retry"
+// in the language the app shows.
+func DictateRetry() string {
+	return i18n.Say(func(l string) string { return In(l).DictateRetry() })
+}
+
+// DictateRetry says "Retry"
+// in the language of msgs.
+func (msgs Messages) DictateRetry() string {
+	return Catalog.Format(msgs.locale, "dictateRetry", nil)
+}
+
+// DictatePlay says "Play recording"
+// in the language the app shows.
+func DictatePlay() string {
+	return i18n.Say(func(l string) string { return In(l).DictatePlay() })
+}
+
+// DictatePlay says "Play recording"
+// in the language of msgs.
+func (msgs Messages) DictatePlay() string {
+	return Catalog.Format(msgs.locale, "dictatePlay", nil)
+}
+
+// DictateStillTranscribing says "Still transcribing the last one"
+// in the language the app shows.
+func DictateStillTranscribing() string {
+	return i18n.Say(func(l string) string { return In(l).DictateStillTranscribing() })
+}
+
+// DictateStillTranscribing says "Still transcribing the last one"
+// in the language of msgs.
+func (msgs Messages) DictateStillTranscribing() string {
+	return Catalog.Format(msgs.locale, "dictateStillTranscribing", nil)
+}
+
+// DictateHeardNothing says "No speech in the recording"
+// in the language the app shows.
+func DictateHeardNothing() string {
+	return i18n.Say(func(l string) string { return In(l).DictateHeardNothing() })
+}
+
+// DictateHeardNothing says "No speech in the recording"
+// in the language of msgs.
+func (msgs Messages) DictateHeardNothing() string {
+	return Catalog.Format(msgs.locale, "dictateHeardNothing", nil)
+}
+
+// QuitDictationTitle says "Quit while dictating?"
+// in the language the app shows.
+func QuitDictationTitle() string {
+	return i18n.Say(func(l string) string { return In(l).QuitDictationTitle() })
+}
+
+// QuitDictationTitle says "Quit while dictating?"
+// in the language of msgs.
+func (msgs Messages) QuitDictationTitle() string {
+	return Catalog.Format(msgs.locale, "quitDictationTitle", nil)
+}
+
+// QuitDictationMessage says "The recording is transcribed the next time Tapescript opens."
+// in the language the app shows.
+func QuitDictationMessage() string {
+	return i18n.Say(func(l string) string { return In(l).QuitDictationMessage() })
+}
+
+// QuitDictationMessage says "The recording is transcribed the next time Tapescript opens."
+// in the language of msgs.
+func (msgs Messages) QuitDictationMessage() string {
+	return Catalog.Format(msgs.locale, "quitDictationMessage", nil)
+}
+
+// QuitDictationKeep says "Keep dictating"
+// in the language the app shows.
+func QuitDictationKeep() string {
+	return i18n.Say(func(l string) string { return In(l).QuitDictationKeep() })
+}
+
+// QuitDictationKeep says "Keep dictating"
+// in the language of msgs.
+func (msgs Messages) QuitDictationKeep() string {
+	return Catalog.Format(msgs.locale, "quitDictationKeep", nil)
 }

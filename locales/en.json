@@ -98,6 +98,8 @@
   "dictateHintNoShortcut": "Click to start",
   "dictateListening": "Listening {time}",
   "dictateTranscribing": "Transcribing…",
+  "dictateDiscardAgain": "Press again to discard",
+  "dictateRecovered": "Recovered an unfinished dictation",
   "dictateCopy": "Copy",
   "dictateCopied": "Copied",
   "dictateNoModel": "Download a model first",
@@ -205,5 +207,17 @@
   "dictateHintHold": "Click to start, or hold {shortcut} in any app",
   "muteLabel": "Mute other sound while dictating",
   "aboutCheckUpdates": "Check for updates",
-  "statusNoModel": "Waiting for a model"
+  "statusNoModel": "Waiting for a model",
+  "dictateDone": "Dictation transcribed",
+  "dictateNotPasted": "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history.",
+  "dictateFailedTitle": "Couldn't transcribe the dictation",
+  "dictateFailedBody": "The recording is saved. You can retry it in the history.",
+  "dictateFailedEntry": "Transcription failed",
+  "dictateRetry": "Retry",
+  "dictatePlay": "Play recording",
+  "dictateStillTranscribing": "Still transcribing the last one",
+  "dictateHeardNothing": "No speech in the recording",
+  "quitDictationTitle": "Quit while dictating?",
+  "quitDictationMessage": "The recording is transcribed the next time Tapescript opens.",
+  "quitDictationKeep": "Keep dictating"
 }

@@ -19,6 +19,7 @@ var (
 	micIcon  = kit.Icon(`<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>`)
 	stopIcon = kit.Icon(`<rect x="6" y="6" width="12" height="12" rx="2"/>`)
 	copyIcon = kit.Icon(`<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	playIcon = kit.Icon(`<path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5Z"/>`)
 )
 
 const (
@@ -90,9 +91,12 @@ func (a *App) recorder() {
 			kit.Muted(func() string {
 				switch d.phase.Get() {
 				case dictRecording:
+					if d.discard.Get() {
+						return locales.DictateDiscardAgain()
+					}
 					return locales.DictateListening(minutes(d.heard.Get()))
 				case dictTranscribing:
-					return locales.DictateTranscribing()
+					return a.transcribingText()
 				}
 				if k := d.shortcut.Get(); !k.IsZero() {
 					if a.settings.Get().Hold && a.h.Held != nil {
@@ -138,19 +142,38 @@ func (a *App) results(history bool) {
 			})
 		}
 		kit.Panel(func() {
-			ui.For(d.results.Get, func(r spoken) int64 { return r.At.UnixNano() }, func(r spoken) {
+			// A retry changes the dictation, and so its row.
+			ui.For(d.results.Get, func(r spoken) spoken { return r }, func(r spoken) {
 				ui.Row().Style(rowStyle).Children(func() {
 					ui.Column().Style(rowText).Children(func() {
-						ui.Text(r.Text).Selectable()
+						if r.Failed {
+							ui.Text(locales.DictateFailedEntry()).Style(danger)
+						} else {
+							ui.Text(r.Text).Selectable()
+						}
 						if history {
 							kit.Muted(when(r.At, time.Now()))
 						}
 					})
-					kit.IconButton("copy", copyIcon, locales.DictateCopy(), locales.DictateCopy()).OnClick(func() {
-						c := ui.Current()
-						c.WriteClipboard(r.Text)
-						c.Toast(locales.DictateCopied())
-					})
+					if r.Failed && history {
+						retrying := func() bool { return d.retrying.Get().Equal(r.At) }
+						ui.Show(retrying, func() {
+							ui.Spinner().Label(locales.DictateTranscribing())
+						})
+						ui.Button(locales.DictateRetry()).Key("retry").
+							Disabled(func() bool { return !d.retrying.Get().IsZero() }).
+							OnClick(func() { a.retryDictation(r) })
+					}
+					if !r.Failed {
+						kit.IconButton("copy", copyIcon, locales.DictateCopy(), locales.DictateCopy()).OnClick(func() {
+							c := ui.Current()
+							c.WriteClipboard(r.Text)
+							c.Toast(locales.DictateCopied())
+						})
+					}
+					if path := a.audioPath(r); history && path != "" && a.h.OpenPath != nil {
+						kit.IconButton("play", playIcon, locales.DictatePlay(), locales.DictatePlay()).OnClick(func() { a.h.OpenPath(path) })
+					}
 					if history {
 						kit.IconButton("forget", removeIcon, locales.ActionRemove(), locales.ActionRemove()).OnClick(func() { a.forget(r) })
 					}
@@ -181,6 +204,18 @@ func (a *App) levelBars(color s.Color) {
 	})
 }
 
+// transcribingText says that dictation transcribes, and how far it is
+// with a long recording.
+func (a *App) transcribingText() string {
+	if a.dict.waiting.Get() {
+		return locales.DictateStillTranscribing()
+	}
+	if p := a.dict.progress.Get(); p >= 0 {
+		return locales.StatusRunning(p)
+	}
+	return locales.DictateTranscribing()
+}
+
 // minutes writes d as m:ss.
 func minutes(d time.Duration) string {
 	sec := int(d / time.Second)
@@ -193,7 +228,8 @@ func (a *App) PillView() {
 	kit.Apply()
 	d := a.dict
 	ui.Current().Root().Style(s.Background(s.Transparent), s.Align(s.Center), s.Justify(s.Center))
-	ui.Row().Style(pillStyle).Children(func() {
+	// Dragging the pill anywhere but its buttons moves it.
+	ui.Row().Style(pillStyle).DragWindow().OnWindowDoubleClick(func() {}).Children(func() {
 		ui.DynamicOn(func() dictPhase {
 			if d.notice.Get() != "" && d.phase.Get() == dictIdle {
 				return -1
@@ -203,8 +239,14 @@ func (a *App) PillView() {
 			switch p {
 			case dictRecording:
 				ui.Box().Style(recordDot)
-				a.levelBars(s.Palette.InverseText)
-				ui.Text(func() string { return minutes(d.heard.Get()) }).Style(s.FontSize(13), s.FontFeatures("tnum"))
+				ui.DynamicOn(d.discard.Get, func(asking bool) {
+					if asking {
+						ui.Text(locales.DictateDiscardAgain()).Style(s.FontSize(13))
+						return
+					}
+					a.levelBars(s.Palette.InverseText)
+					ui.Text(func() string { return minutes(d.heard.Get()) }).Style(s.FontSize(13), s.FontFeatures("tnum"))
+				})
 				ui.ButtonBase().Key("pill-stop").Label(locales.DictateStop()).OnClick(a.stopDictation).Style(pillButton).Children(func() {
 					ui.Icon(stopIcon).Style(s.Width(16), s.Height(16))
 				})
@@ -213,7 +255,7 @@ func (a *App) PillView() {
 				})
 			case dictTranscribing:
 				ui.Spinner().Label(locales.DictateTranscribing()).Style(s.TextColor(s.Palette.InverseText))
-				ui.Text(locales.DictateTranscribing()).Style(s.FontSize(13), s.Padding(0, 8, 0, 0))
+				ui.Text(a.transcribingText).Style(s.FontSize(13), s.FontFeatures("tnum"), s.Padding(0, 8, 0, 0))
 			default:
 				ui.Text(d.notice).Style(s.FontSize(13), s.MaxLines(2), s.Padding(0, 8, 0, 0))
 			}

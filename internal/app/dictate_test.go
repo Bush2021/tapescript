@@ -120,7 +120,7 @@ func TestDictateRealMicrophone(t *testing.T) {
 	if e := a.dict.err.Peek(); e != "" {
 		t.Fatal(e)
 	}
-	t.Logf("levels %v, results %q", a.dict.levels.Peek(), a.dict.results.Peek())
+	t.Logf("levels %v, results %+v", a.dict.levels.Peek(), a.dict.results.Peek())
 }
 
 func TestDictateShowsOnPage(t *testing.T) {
@@ -138,7 +138,7 @@ func TestDictateShowsOnPage(t *testing.T) {
 	dictate(t, a, tt, time.Duration(len(x))*time.Second/48000)
 	res := a.dict.results.Peek()
 	if len(res) != 1 || len(pasted) != 0 {
-		t.Fatalf("results %q, pasted %q, %q", res, pasted, a.dict.err.Peek())
+		t.Fatalf("results %+v, pasted %+v, %+v", res, pasted, a.dict.err.Peek())
 	}
 	t.Logf("heard %q", res[0].Text)
 	if !tt.HasText(res[0].Text) {
@@ -172,7 +172,7 @@ func TestDictateTypesIntoTheProgramInFront(t *testing.T) {
 	select {
 	case s := <-pasted:
 		if s != a.dict.results.Peek()[0].Text || strings.TrimSpace(s) == "" || !kept {
-			t.Errorf("pasted %q (keep %v), results %q", s, kept, a.dict.results.Peek())
+			t.Errorf("pasted %+v (keep %v), results %+v", s, kept, a.dict.results.Peek())
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("nothing pasted")
@@ -238,7 +238,7 @@ func TestDictateCancelKeepsNothing(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	tt.Frame()
 	if a.dict.phase.Peek() != dictIdle || len(a.dict.results.Peek()) != 0 || len(pasted) != 0 {
-		t.Errorf("phase %v, results %q, pasted %q", a.dict.phase.Peek(), a.dict.results.Peek(), pasted)
+		t.Errorf("phase %v, results %+v, pasted %+v", a.dict.phase.Peek(), a.dict.results.Peek(), pasted)
 	}
 	if !tt.HasText(locales.DictateStart()) {
 		t.Errorf("no record button: %q", tt.Texts())
@@ -353,5 +353,93 @@ func TestEscapeCancelsWithSounds(t *testing.T) {
 	esc()
 	if len(cues) != 2 {
 		t.Errorf("sounds off, cues %v", cues)
+	}
+}
+
+// Escape cancels a short recording only: after discardAsk other apps
+// get it back.
+func TestEscapeLetGoOfLongRecording(t *testing.T) {
+	keys := map[string]func(){}
+	a, tt := plainTesterIn(t, modelsWithOne(t), Host{
+		Record: fakeMic(tone(discardAsk+2*time.Second, 16000), 16000, nil),
+		Shortcut: func(acc string, fn func()) (func(), error) {
+			keys[acc] = fn
+			return func() { delete(keys, acc) }, nil
+		},
+	})
+	keys[defaultShortcut()]()
+	tt.Frame()
+	if keys["Escape"] == nil {
+		t.Fatal("Escape not taken")
+	}
+	waitFor(t, tt, 30*time.Second, "long recording", func() bool { return a.dict.heard.Peek() >= discardAsk })
+	tt.Frame()
+	if keys["Escape"] != nil || a.dict.phase.Peek() != dictRecording {
+		t.Fatalf("phase %v, keys %v", a.dict.phase.Peek(), keys)
+	}
+}
+
+// The text of a dictation goes to the window it was started in only;
+// another in front gets a notification instead.
+func TestDictationPastesWhereItStarted(t *testing.T) {
+	for _, moved := range []bool{false, true} {
+		var pasted, notified []string
+		front := uint64(1)
+		a, tt := plainTesterIn(t, modelsWithOne(t), Host{
+			Record:  fakeMic(nil, 16000, nil),
+			Focused: func() bool { return false },
+			Front:   func() uint64 { return front },
+			Paste:   func(s string, _ paste.Options) error { pasted = append(pasted, s); return nil },
+			Notify:  func(id, title, body string) { notified = append(notified, id, title, body) },
+		})
+		a.startDictation()
+		if moved {
+			front = 2
+		}
+		a.dict.phase.Set(dictTranscribing)
+		a.dict.done = nil
+		// What stopDictation does once the text is back, with the window
+		// behind.
+		a.front = false
+		a.deliver(spoken{Text: "hello", At: time.Now()}, time.Second, 1, true, paste.Options{})
+		time.Sleep(50 * time.Millisecond)
+		tt.Frame()
+		if moved != (len(pasted) == 0) || moved != (len(notified) == 3) || len(a.dict.results.Peek()) != 1 {
+			t.Errorf("moved %v: pasted %q, notified %q", moved, pasted, notified)
+		}
+		if moved && notified[2] != locales.DictateNotPasted() {
+			t.Errorf("notified %q", notified)
+		}
+	}
+}
+
+// Quitting while dictating asks first.
+func TestQuitAsksWhileDictating(t *testing.T) {
+	quit := 0
+	a, tt := plainTesterIn(t, modelsWithOne(t), Host{Record: fakeMic(nil, 16000, nil), Quit: func() { quit++ }})
+	a.startDictation()
+	a.RequestQuit()
+	tt.Frame()
+	if quit != 0 || !tt.HasText(locales.QuitDictationTitle()) {
+		t.Fatalf("quit %d: %q", quit, tt.Texts())
+	}
+	if err := tt.Click(locales.QuitDictationKeep()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if quit != 0 || a.dict.phase.Peek() != dictRecording {
+		t.Fatalf("kept: quit %d, phase %v", quit, a.dict.phase.Peek())
+	}
+}
+
+// The shortcut pressed while the last recording transcribes says so.
+func TestShortcutWhileTranscribing(t *testing.T) {
+	a, tt := plainTesterIn(t, modelsWithOne(t), Host{})
+	a.page.Set(pageDictate)
+	a.dict.phase.Set(dictTranscribing)
+	a.toggleDictation()
+	tt.Frame()
+	if !tt.HasText(locales.DictateStillTranscribing()) {
+		t.Fatalf("%q", tt.Texts())
 	}
 }

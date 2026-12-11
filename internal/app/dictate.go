@@ -42,8 +42,14 @@ const (
 	levelEvery = 33 * time.Millisecond
 	// How long a notice stays on the pill.
 	noticeTime = 4 * time.Second
-	// How many results the history keeps.
-	keptResults = 50
+	// How long a dictation's recording is kept after it.
+	keepAudio = 14 * 24 * time.Hour
+	// Canceling a recording longer than this takes a second press within
+	// discardWait, and Escape no longer cancels it: other apps need it.
+	discardAsk  = 10 * time.Second
+	discardWait = 3 * time.Second
+	// Transcribing a recording longer than this shows how far it is.
+	showProgress = 30 * time.Second
 )
 
 // defaultShortcut starts and stops dictation unless the user chose
@@ -65,9 +71,24 @@ type dictation struct {
 	// results are what was said, newest first.
 	results *ui.Signal[[]spoken]
 	// err is a problem shown on the page; notice one shown on the pill.
-	err      *ui.Signal[string]
-	notice   *ui.Signal[string]
-	noticeN  int
+	err     *ui.Signal[string]
+	notice  *ui.Signal[string]
+	noticeN int
+	// discard is true while a second cancel discards the recording.
+	discard  *ui.Signal[bool]
+	discardN int
+	// progress is how much of the recording is transcribed, -1 when it
+	// does not show.
+	progress *ui.Signal[float64]
+	// waiting is true a while after the shortcut was pressed while the
+	// last recording is still transcribed.
+	waiting  *ui.Signal[bool]
+	waitingN int
+	// retrying is when the dictation being transcribed again was said.
+	retrying *ui.Signal[time.Time]
+	// target is the window in front as the recording started, which
+	// alone gets its text.
+	target   uint64
 	allowMic *ui.Signal[bool]
 	allowKey *ui.Signal[bool]
 
@@ -87,12 +108,20 @@ type dictation struct {
 type recording struct {
 	pcm []float32
 	err error
+	// path is the recording's file, "" if it could not be written.
+	path string
+	at   time.Time
 }
 
 // spoken is a dictation's text, and when it was said.
 type spoken struct {
 	Text string    `json:"text"`
 	At   time.Time `json:"at"`
+	// Audio is the recording's file in the recordings folder, until
+	// keepAudio has passed.
+	Audio string `json:"audio,omitempty"`
+	// Failed is set while the recording has no text, for a retry.
+	Failed bool `json:"failed,omitempty"`
 }
 
 func newDictation() *dictation {
@@ -103,6 +132,10 @@ func newDictation() *dictation {
 		results:     ui.NewSignalFunc([]spoken(nil), slices.Equal),
 		err:         ui.NewSignal(""),
 		notice:      ui.NewSignal(""),
+		discard:     ui.NewSignal(false),
+		progress:    ui.NewSignal(-1.0),
+		waiting:     ui.NewSignal(false),
+		retrying:    ui.NewSignal(time.Time{}),
 		allowMic:    ui.NewSignal(false),
 		allowKey:    ui.NewSignal(false),
 		shortcut:    ui.NewSignal(ui.KeyShortcut{}),
@@ -193,6 +226,18 @@ func (a *App) toggleDictation() {
 		a.startDictation()
 	case dictRecording:
 		a.stopDictation()
+	case dictTranscribing:
+		d := a.dict
+		d.waiting.Set(true)
+		d.waitingN++
+		n := d.waitingN
+		time.AfterFunc(noticeTime, func() {
+			a.h.Post(func() {
+				if d.waitingN == n {
+					d.waiting.Set(false)
+				}
+			})
+		})
 	}
 }
 
@@ -216,14 +261,36 @@ func (a *App) startDictation() {
 	d.levels.Set([bars]float64{})
 	d.heard.Set(0)
 	d.notice.Set("")
+	d.discard.Set(false)
+	d.progress.Set(-1)
+	d.target = 0
+	if a.h.Front != nil {
+		d.target = a.h.Front()
+	}
+	start := time.Now()
+	var tk *take
+	if a.o.Recordings != "" {
+		var err error
+		if tk, err = newTake(a.o.Recordings, start); err != nil {
+			log.Printf("recording: %v", err)
+		}
+	}
+	log.Print("dictation started")
 	a.cue(true)
 	a.setPhase(dictRecording)
 	go func() {
 		var (
-			r    recording
+			r    = recording{at: start}
 			rs   *pcm.Resampler
 			last time.Time
 		)
+		defer func() {
+			if tk != nil {
+				tk.close()
+				r.path = tk.path
+			}
+			done <- r
+		}()
 		for c, err := range a.h.Record(ctx, name) {
 			if err != nil {
 				// Stopping ends the stream with the context's error.
@@ -235,7 +302,9 @@ func (a *App) startDictation() {
 			if rs == nil {
 				rs = pcm.NewResampler(c.Rate, engine.SampleRate)
 			}
+			n := len(r.pcm)
 			r.pcm = rs.Write(r.pcm, c.Samples)
+			tk.write(r.pcm[n:])
 			if now := time.Now(); now.Sub(last) >= levelEvery {
 				last = now
 				l, heard := level(c.Samples), time.Duration(len(r.pcm))*time.Second/engine.SampleRate
@@ -246,6 +315,9 @@ func (a *App) startDictation() {
 						r[bars-1] = l
 						d.levels.Set(r)
 						d.heard.Set(heard)
+						if heard >= discardAsk {
+							a.escapeOff()
+						}
 					}
 				})
 			}
@@ -254,19 +326,26 @@ func (a *App) startDictation() {
 			}
 		}
 		if rs != nil {
+			n := len(r.pcm)
 			r.pcm = rs.Flush(r.pcm)
+			tk.write(r.pcm[n:])
 		}
 		if r.err != nil {
 			a.h.Post(func() {
 				if d.done == done && d.phase.Peek() == dictRecording {
-					d.stop()
-					a.setPhase(dictIdle)
 					a.micFailed(r.err)
+					// What was heard before the microphone failed is
+					// transcribed all the same.
+					a.stopDictation()
 				}
 			})
 		}
-		done <- r
 	}()
+}
+
+// heardFor is how long x sounds.
+func heardFor(x []float32) time.Duration {
+	return time.Duration(len(x)) * time.Second / engine.SampleRate
 }
 
 // stopDictation ends the recording and types what was said: into the
@@ -276,68 +355,152 @@ func (a *App) stopDictation() {
 	a.soundBack()
 	d.stop()
 	a.cue(false)
+	d.discard.Set(false)
 	a.setPhase(dictTranscribing)
 	done := d.done
-	file := a.dictationModel()
-	model := a.share(filepath.Join(a.modelsDir(), file))
-	language := a.language()
-	// Another model than the files' may not hear the language chosen.
-	other := file != a.chosenModel()
-	chosen := a.settings.Peek().Language
+	sp := a.speaker()
 	typeOut := a.h.Focused == nil || !a.h.Focused()
+	target := d.target
 	o := a.pasteOptions()
 	go func() {
 		r := <-done
-		if r.err != nil {
-			return // micFailed told the user
-		}
-		if other {
-			info, err := engine.ReadInfo(a.o.Runtime, model.path)
-			if err != nil {
-				log.Print(err)
-			}
-			language = chooseLanguage(info, chosen)
-		}
-		var text string
+		heard := heardFor(r.pcm)
+		log.Printf("dictation stopped after %v", heard.Round(time.Second))
+		var text, language string
 		var err error
-		if time.Duration(len(r.pcm))*time.Second/engine.SampleRate >= minSpeech {
-			start := time.Now()
-			text, err = transcript.Speech(context.Background(), model, r.pcm, language)
-			log.Printf("dictated %v in %v", time.Duration(len(r.pcm))*time.Second/engine.SampleRate, time.Since(start).Round(time.Millisecond))
+		if heard >= minSpeech {
+			var progress func(float64)
+			if heard >= showProgress {
+				progress = func(p float64) {
+					a.h.Post(func() {
+						if d.done == done {
+							d.progress.Set(p)
+						}
+					})
+				}
+				progress(0)
+			}
+			text, language, err = sp.transcribe(r.pcm, progress)
 		}
 		a.h.Post(func() {
 			if d.done != done {
 				return
 			}
+			d.progress.Set(-1)
 			a.setPhase(dictIdle)
 			if err != nil {
-				log.Printf("dictation: %v", err)
+				log.Printf("dictation: %v; the recording stays in %s", err, r.path)
+				if r.path != "" {
+					a.remember(spoken{At: r.at, Audio: filepath.Base(r.path), Failed: true})
+				}
 				a.problem(locales.DictateFailed(errorText(err)))
+				a.notifyDictation(locales.DictateFailedTitle(), locales.DictateFailedBody())
 				return
 			}
 			text = a.polish(text, language)
 			if text == "" {
+				dropTake(r.path)
 				return
 			}
-			a.remember(text)
-			if typeOut {
-				if a.settings.Peek().After == "space" {
-					text += " "
-				}
-				go a.typeOut(text, o)
+			s := spoken{Text: text, At: r.at}
+			if r.path != "" {
+				s.Audio = filepath.Base(r.path)
 			}
+			a.deliver(s, heard, target, typeOut, o)
 		})
 	}()
 }
 
+// deliver keeps the text of a recording heard long in the history, and
+// types it into the window target, which was in front as it started,
+// unless typeOut is false: the page shows it.
+func (a *App) deliver(s spoken, heard time.Duration, target uint64, typeOut bool, o paste.Options) {
+	a.remember(s)
+	if !typeOut {
+		return
+	}
+	// Text that took long may find another window in front, where it
+	// would not belong.
+	if target != 0 && a.h.Front != nil && a.h.Front() != target {
+		a.notifyDictation(locales.DictateDone(), locales.DictateNotPasted())
+		return
+	}
+	if heard >= showProgress {
+		a.notifyDictation(locales.DictateDone(), excerpt(s.Text, 120))
+	}
+	text := s.Text
+	if a.settings.Peek().After == "space" {
+		text += " "
+	}
+	go a.typeOut(text, o)
+}
+
+// speaker transcribes dictation with the model and language the
+// settings named when it was made.
+type speaker struct {
+	a                *App
+	model            shared
+	language, chosen string
+	// other is set when dictation has a model of its own, which may not
+	// hear the language chosen for files.
+	other bool
+}
+
+func (a *App) speaker() speaker {
+	file := a.dictationModel()
+	return speaker{
+		a:        a,
+		model:    a.share(filepath.Join(a.modelsDir(), file)),
+		language: a.language(),
+		chosen:   a.settings.Peek().Language,
+		other:    file != a.chosenModel(),
+	}
+}
+
+// transcribe returns what x says and the language it was told, from any
+// goroutine. progress, if not nil, hears how much is done.
+func (s speaker) transcribe(x []float32, progress func(float64)) (string, string, error) {
+	language := s.language
+	if s.other {
+		info, err := engine.ReadInfo(s.a.o.Runtime, s.model.path)
+		if err != nil {
+			log.Print(err)
+		}
+		language = chooseLanguage(info, s.chosen)
+	}
+	start := time.Now()
+	text, err := transcript.Speech(context.Background(), s.model, x, language, progress)
+	log.Printf("dictated %v in %v", heardFor(x), time.Since(start).Round(time.Millisecond))
+	return text, language, err
+}
+
+// cancelDictation discards the recording; one longer than discardAsk
+// only on a second cancel.
 func (a *App) cancelDictation() {
 	d := a.dict
 	if d.phase.Peek() != dictRecording {
 		return
 	}
+	done := d.done
+	if d.heard.Peek() >= discardAsk && !d.discard.Peek() {
+		d.discard.Set(true)
+		d.discardN++
+		n := d.discardN
+		time.AfterFunc(discardWait, func() {
+			a.h.Post(func() {
+				if d.discardN == n && d.done == done {
+					d.discard.Set(false)
+				}
+			})
+		})
+		return
+	}
+	log.Printf("dictation discarded after %v", d.heard.Peek().Round(time.Second))
 	a.soundBack()
 	d.stop()
+	go func() { dropTake((<-done).path) }()
 	d.done = nil
+	d.discard.Set(false)
 	a.cue(false)
 	a.setPhase(dictIdle)
 }
@@ -347,15 +510,13 @@ func (a *App) setPhase(p dictPhase) {
 	d := a.dict
 	was := d.phase.Peek()
 	d.phase.Set(p)
+	a.recordingNow.Store(p == dictRecording)
 	if (was == dictRecording) != (p == dictRecording) {
 		if p == dictRecording {
 			a.listenEscape()
 			a.muteSound()
 		} else {
-			if d.escOff != nil {
-				d.escOff()
-				d.escOff = nil
-			}
+			a.escapeOff()
 			a.soundBack()
 		}
 		if a.h.Dictating != nil {
@@ -365,7 +526,16 @@ func (a *App) setPhase(p dictPhase) {
 	a.syncPill()
 }
 
-// listenEscape makes Escape cancel the recording, in any app.
+// escapeOff gives Escape back to the other apps.
+func (a *App) escapeOff() {
+	if d := a.dict; d.escOff != nil {
+		d.escOff()
+		d.escOff = nil
+	}
+}
+
+// listenEscape makes Escape cancel the recording, in any app, until it
+// is longer than discardAsk.
 func (a *App) listenEscape() {
 	if a.h.Shortcut == nil {
 		return
@@ -434,22 +604,114 @@ func (a *App) pasteOptions() paste.Options {
 	return o
 }
 
-// remember puts text first in the history.
-func (a *App) remember(text string) {
-	d := a.dict
-	old := d.results.Peek()
-	d.results.Set(append([]spoken{{Text: text, At: time.Now()}}, old[:min(len(old), keptResults-1)]...))
+// remember puts a dictation into the history, which is newest first.
+func (a *App) remember(s spoken) {
+	h := slices.Clone(a.dict.results.Peek())
+	i := slices.IndexFunc(h, func(x spoken) bool { return x.At.Before(s.At) })
+	if i < 0 {
+		i = len(h)
+	}
+	a.dict.results.Set(slices.Insert(h, i, s))
+	a.expire(time.Now())
 	a.saveHistory()
 }
 
+// replace puts s where the dictation said at the same time is.
+func (a *App) replace(s spoken) {
+	h := slices.Clone(a.dict.results.Peek())
+	i := slices.IndexFunc(h, func(x spoken) bool { return x.At.Equal(s.At) })
+	if i < 0 {
+		return
+	}
+	h[i] = s
+	a.dict.results.Set(h)
+	a.saveHistory()
+}
+
+// expire removes the recordings older than keepAudio, and the failed
+// dictations that had only them.
+func (a *App) expire(now time.Time) {
+	h := slices.Clone(a.dict.results.Peek())
+	changed := false
+	for i, s := range h {
+		if s.Audio != "" && now.Sub(s.At) > keepAudio {
+			dropTake(a.audioPath(s))
+			h[i].Audio = ""
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	a.dict.results.Set(slices.DeleteFunc(h, func(s spoken) bool { return s.Failed && s.Audio == "" }))
+	a.saveHistory()
+}
+
+// audioPath is where the recording of s is, "" if it has none.
+func (a *App) audioPath(s spoken) string {
+	if s.Audio == "" || a.o.Recordings == "" {
+		return ""
+	}
+	return filepath.Join(a.o.Recordings, s.Audio)
+}
+
 func (a *App) forget(s spoken) {
+	dropTake(a.audioPath(s))
 	a.dict.results.Set(slices.DeleteFunc(slices.Clone(a.dict.results.Peek()), func(x spoken) bool { return x == s }))
 	a.saveHistory()
 }
 
 func (a *App) clearHistory() {
+	for _, s := range a.dict.results.Peek() {
+		dropTake(a.audioPath(s))
+	}
 	a.dict.results.Set(nil)
 	a.saveHistory()
+}
+
+// retryDictation transcribes again the recording of a dictation that
+// failed.
+func (a *App) retryDictation(s spoken) {
+	d := a.dict
+	path := a.audioPath(s)
+	if path == "" || !d.retrying.Peek().IsZero() {
+		return
+	}
+	if a.dictationModel() == "" {
+		a.problem(locales.DictateNoModel())
+		return
+	}
+	d.err.Set("")
+	d.retrying.Set(s.At)
+	sp := a.speaker()
+	go func() {
+		x, _, err := readTake(path)
+		var text, language string
+		if err == nil {
+			text, language, err = sp.transcribe(x, nil)
+		}
+		a.h.Post(func() {
+			d.retrying.Set(time.Time{})
+			if err != nil {
+				log.Printf("recording %s: %v", path, err)
+				a.problem(locales.DictateFailed(errorText(err)))
+				return
+			}
+			if text = a.polish(text, language); text == "" {
+				a.problem(locales.DictateHeardNothing())
+				return
+			}
+			a.replace(spoken{Text: text, At: s.At, Audio: s.Audio})
+		})
+	}()
+}
+
+// notifyDictation tells about a dictation with a notification, unless
+// the window shows it.
+func (a *App) notifyDictation(title, body string) {
+	if !a.front && a.h.Notify != nil {
+		a.h.Notify(NoticeDictation, title, body)
+	}
 }
 
 func (a *App) loadHistory() {

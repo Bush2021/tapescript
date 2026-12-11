@@ -1,0 +1,267 @@
+package app
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"tapescript/internal/engine"
+	"tapescript/internal/paste"
+	"tapescript/locales"
+)
+
+func tone(d time.Duration, rate int) []float32 {
+	x := make([]float32, int(d*time.Duration(rate)/time.Second))
+	for i := range x {
+		x[i] = float32(0.3 * math.Sin(2*math.Pi*440*float64(i)/float64(rate)))
+	}
+	return x
+}
+
+// A recording whose run ended without closing it reads back whole.
+func TestTakeLeftOpenReads(t *testing.T) {
+	dir := t.TempDir()
+	tk, err := newTake(dir, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := tone(3*time.Second, engine.SampleRate)
+	tk.write(x[:1000])
+	tk.write(x[1000:])
+	// As a crash leaves it: the header still says no samples.
+	tk.f.Close()
+	paths, _ := filepath.Glob(filepath.Join(dir, "*.wav"))
+	if len(paths) != 1 {
+		t.Fatalf("left %v", paths)
+	}
+	y, _, err := readTake(paths[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(y) != len(x) {
+		t.Fatalf("read %d samples of %d", len(y), len(x))
+	}
+	if got, want := level(y), level(x); math.Abs(got-want) > 0.01 {
+		t.Fatalf("level %v, want %v", got, want)
+	}
+}
+
+// recordingTester shows an app whose model cannot load, with a
+// microphone that hears silence, and returns the recordings folder.
+func recordingTester(t *testing.T) (*App, *ui.Tester, string) {
+	t.Helper()
+	models, recordings := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(models, "broken-Q8_0.gguf"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var post func(func())
+	h := Host{
+		Post:     func(fn func()) { post(fn) },
+		SetTheme: func(string) {},
+		// A tone: silence is not transcribed.
+		Record:  fakeMic(tone(time.Minute, 48000), 48000, nil),
+		Focused: func() bool { return true },
+		Paste:   func(string, paste.Options) error { t.Error("pasted"); return nil },
+	}
+	a := New(h, Options{Models: models, Settings: welcomed(t), Recordings: recordings})
+	tt := ui.NewTester(func() {
+		post = ui.Current().Post
+		a.View()
+	}, 900, 680)
+	t.Cleanup(func() {
+		a.Close()
+		tt.Close()
+	})
+	a.page.Set(pageDictate)
+	tt.Frame()
+	return a, tt, recordings
+}
+
+func record(t *testing.T, a *App, tt *ui.Tester, heard time.Duration) {
+	t.Helper()
+	if err := tt.Click(locales.DictateStart()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, 5*time.Minute, "recording", func() bool { return a.dict.heard.Peek() >= heard })
+}
+
+func TestShortRecordingCancelsAtOnce(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	record(t, a, tt, time.Second)
+	a.cancelDictation()
+	waitFor(t, tt, 5*time.Second, "file removed", func() bool { return len(wavs(dir)) == 0 })
+	if a.dict.phase.Peek() != dictIdle {
+		t.Fatal("still recording")
+	}
+}
+
+func wavs(dir string) []string {
+	paths, _ := filepath.Glob(filepath.Join(dir, "*.wav"))
+	return paths
+}
+
+func TestLongRecordingCancelsOnSecondPress(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	record(t, a, tt, discardAsk)
+	a.cancelDictation()
+	tt.Frame()
+	if a.dict.phase.Peek() != dictRecording || !tt.HasText(locales.DictateDiscardAgain()) {
+		t.Fatalf("first press: phase %v, %q", a.dict.phase.Peek(), tt.Texts())
+	}
+	// Unanswered, the question goes and the recording goes on.
+	waitFor(t, tt, discardWait+2*time.Second, "question gone", func() bool { return !a.dict.discard.Peek() })
+	a.cancelDictation()
+	a.cancelDictation()
+	waitFor(t, tt, 5*time.Second, "file removed", func() bool { return len(wavs(dir)) == 0 })
+	if a.dict.phase.Peek() != dictIdle {
+		t.Fatal("still recording")
+	}
+}
+
+// A recording that fails to transcribe stays in the history, whole, to
+// retry.
+func TestFailedRecordingIsKept(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	record(t, a, tt, 2*time.Second)
+	if err := tt.Click(locales.DictateStop()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, 30*time.Second, "error", func() bool { return a.dict.err.Peek() != "" })
+	h := a.dict.results.Peek()
+	if len(h) != 1 || !h[0].Failed || len(wavs(dir)) != 1 || len(a.leftTakes()) != 0 || !tt.HasText(locales.DictateFailedEntry()) {
+		t.Fatalf("history %+v, files %v: %q", h, wavs(dir), tt.Texts())
+	}
+	x, _, err := readTake(a.audioPath(h[0]))
+	if err != nil || heardFor(x) < 2*time.Second {
+		t.Fatalf("read %v: %v", heardFor(x), err)
+	}
+	// The model still cannot load: the retry fails, and the recording
+	// stays.
+	a.dict.err.Set("")
+	if err := tt.Click(locales.DictateRetry()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, 30*time.Second, "retry", func() bool { return a.dict.err.Peek() != "" && a.dict.retrying.Peek().IsZero() })
+	if h := a.dict.results.Peek(); len(h) != 1 || !h[0].Failed || len(wavs(dir)) != 1 {
+		t.Fatalf("after retry: history %+v, files %v", h, wavs(dir))
+	}
+	a.forget(a.dict.results.Peek()[0])
+	if len(wavs(dir)) != 0 {
+		t.Errorf("removed dictation left %v", wavs(dir))
+	}
+}
+
+// Recordings go after keepAudio; failed dictations go with them.
+func TestRecordingsExpire(t *testing.T) {
+	a, _, dir := recordingTester(t)
+	now := time.Now()
+	for i, s := range []spoken{
+		{Text: "old", At: now.Add(-keepAudio - time.Hour)},
+		{At: now.Add(-keepAudio - 2*time.Hour), Failed: true},
+		{Text: "new", At: now.Add(-time.Hour)},
+	} {
+		s.Audio = fmt.Sprintf("%d.wav", i)
+		if err := os.WriteFile(filepath.Join(dir, s.Audio), wavHeader(0), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		a.remember(s)
+	}
+	h := a.dict.results.Peek()
+	if len(h) != 2 || h[0].Text != "new" || h[0].Audio == "" || h[1].Text != "old" || h[1].Audio != "" {
+		t.Fatalf("history %+v", h)
+	}
+	if left := wavs(dir); len(left) != 1 || filepath.Base(left[0]) != h[0].Audio {
+		t.Fatalf("files %v", left)
+	}
+}
+
+// Quitting while recording leaves the recording for the next start.
+func TestQuitKeepsRecording(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	record(t, a, tt, 2*time.Second)
+	done := a.dict.done
+	a.Close()
+	r := <-done
+	done <- r
+	x, _, err := readTake(r.path)
+	if err != nil || heardFor(x) < 2*time.Second || len(a.leftTakes()) != 1 || len(wavs(dir)) != 1 {
+		t.Fatalf("read %v: %v", heardFor(x), err)
+	}
+}
+
+// A recording left by a run is transcribed into the history at the next
+// start, which keeps it.
+func TestRecoverTakes(t *testing.T) {
+	wav, models, lib := os.Getenv("TRANSCRIBE_WAV"), os.Getenv("TAPESCRIPT_MODELS"), os.Getenv("TRANSCRIBE_LIB")
+	if wav == "" || models == "" || lib == "" {
+		t.Skip("TRANSCRIBE_WAV, TAPESCRIPT_MODELS and TRANSCRIBE_LIB are not set")
+	}
+	dir := t.TempDir()
+	tk, err := newTake(dir, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tk.write(readSound(t, wav, engine.SampleRate))
+	tk.f.Close()
+	var post func(func())
+	var notified []string
+	a := New(Host{
+		Post:     func(fn func()) { post(fn) },
+		SetTheme: func(string) {},
+		Notify:   func(id, title, body string) { notified = append(notified, id, title, body) },
+	}, Options{Runtime: lib, Models: models, Settings: welcomed(t), Recordings: dir})
+	tt := ui.NewTester(func() {
+		post = ui.Current().Post
+		a.View()
+	}, 900, 680)
+	t.Cleanup(func() {
+		a.Close()
+		tt.Close()
+	})
+	a.Resume()
+	waitFor(t, tt, 120*time.Second, "history", func() bool { return len(a.dict.results.Peek()) == 1 })
+	text := a.dict.results.Peek()[0].Text
+	if strings.TrimSpace(text) == "" || len(a.leftTakes()) != 0 || len(wavs(dir)) != 1 || len(notified) != 3 || notified[0] != NoticeDictation || a.page.Peek() != pageDictate {
+		t.Fatalf("text %q, files %v, notified %q, page %s", text, wavs(dir), notified, a.page.Peek())
+	}
+	t.Logf("recovered %q", text)
+}
+
+// A long dictation shows how far its transcription is, and its
+// recording stays with its text in the history.
+func TestLongDictationShowsProgress(t *testing.T) {
+	long := os.Getenv("TAPESCRIPT_LONG")
+	if long == "" {
+		t.Skip("TAPESCRIPT_LONG is not set")
+	}
+	x := readSound(t, long, 48000)
+	dir := t.TempDir()
+	a, tt := newTester(t, func(h *Host) {
+		h.Record = fakeMic(x, 48000, nil)
+		h.Focused = func() bool { return true }
+		h.Paste = func(string, paste.Options) error { t.Error("pasted"); return nil }
+	})
+	a.o.Recordings = dir
+	a.page.Set(pageDictate)
+	tt.Frame()
+	record(t, a, tt, time.Duration(len(x))*time.Second/48000)
+	if err := tt.Click(locales.DictateStop()); err != nil {
+		t.Fatal(err)
+	}
+	var shown bool
+	waitFor(t, tt, 5*time.Minute, "result", func() bool {
+		if p := a.dict.progress.Peek(); p > 0 && p < 1 && tt.HasText(locales.StatusRunning(p)) {
+			shown = true
+		}
+		return a.dict.phase.Peek() == dictIdle
+	})
+	if !shown || len(a.dict.results.Peek()) != 1 || len(a.leftTakes()) != 0 || len(wavs(dir)) != 1 {
+		t.Fatalf("progress shown %v, results %d, files %v", shown, len(a.dict.results.Peek()), wavs(dir))
+	}
+}

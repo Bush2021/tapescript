@@ -5,8 +5,10 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"flag"
 	"io"
+	"io/fs"
 	"iter"
 	"log"
 	"math"
@@ -90,6 +92,8 @@ func main() {
 			win  *desk.Main
 			pill *mygo.Window
 			tray *mygo.Tray
+			// pillAt is where the pill was put or moved last.
+			pillAt mygo.Point
 		)
 		dictate := &mygo.MenuItem{Label: locales.DictateStart(), Click: func(*mygo.MenuItem, *mygo.Window) {
 			post(pill, func() { a.ToggleDictation() })
@@ -155,9 +159,8 @@ func main() {
 					return
 				}
 				if !pill.IsVisible() {
-					// At the bottom of the display the pointer is on.
-					wa := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint()).WorkArea
-					pill.SetPosition(wa.X+(wa.Width-pillWidth)/2, wa.Y+wa.Height-pillHeight-pillLift)
+					pillAt = pillPlace(a)
+					pill.SetPosition(pillAt.X, pillAt.Y)
 					pill.ShowInactive()
 				}
 			},
@@ -180,8 +183,9 @@ func main() {
 				}
 			},
 			Traditional: traditional(mygo.App.PreferredLanguages()),
-			Notify: func(title, body string) {
-				n := mygo.NewNotification(mygo.NotificationOptions{ID: finishedID, Title: title, Body: body})
+			Front:       paste.Front,
+			Notify: func(id, title, body string) {
+				n := mygo.NewNotification(mygo.NotificationOptions{ID: id, Title: title, Body: body})
 				// macOS asks the user the first time, and Show waits.
 				go func() {
 					if err := n.Show(); err != nil {
@@ -190,14 +194,15 @@ func main() {
 				}()
 			},
 		}, app.Options{
-			Runtime:  *runtime,
-			Models:   *models,
-			Settings: filepath.Join(data, "settings.json"),
-			Queue:    filepath.Join(data, "queue.json"),
-			History:  filepath.Join(data, "history.json"),
-			Licenses: filepath.Join(res, "licenses.txt"),
-			Version:  mygo.App.Version(),
-			Client:   &http.Client{Transport: netproxy.Transport()},
+			Runtime:    *runtime,
+			Models:     *models,
+			Settings:   filepath.Join(data, "settings.json"),
+			Queue:      filepath.Join(data, "queue.json"),
+			History:    filepath.Join(data, "history.json"),
+			Recordings: filepath.Join(data, "recordings"),
+			Licenses:   filepath.Join(res, "licenses.txt"),
+			Version:    mygo.App.Version(),
+			Client:     &http.Client{Transport: netproxy.Transport()},
 		})
 		desk.ShowTheme(a.Theme())
 		// The pill shows dictation while another program is in front,
@@ -215,6 +220,21 @@ func main() {
 			DisableResize: true,
 			DisableShadow: true,
 			Content:       ui.View(a.PillView),
+		})
+		// Where the user drags the pill is kept, once the drag settles.
+		var keepPill *time.Timer
+		pill.OnMove(func() {
+			x, y := pill.Position()
+			if (mygo.Point{X: x, Y: y}) == pillAt {
+				return
+			}
+			pillAt = mygo.Point{X: x, Y: y}
+			if keepPill != nil {
+				keepPill.Stop()
+			}
+			keepPill = time.AfterFunc(500*time.Millisecond, func() {
+				post(pill, func() { a.PillMoved(app.Point{X: x, Y: y}) })
+			})
 		})
 		win = desk.NewMain(func() *mygo.Window {
 			w := mygo.NewWindow(kit.Window(mygo.WindowOptions{
@@ -256,8 +276,9 @@ func main() {
 		})
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { a.Close() })
 		mygo.App.OnNotificationClick(func(id string) {
-			if id == finishedID {
+			if id == app.NoticeFiles || id == app.NoticeDictation {
 				win.Show()
+				post(pill, func() { a.NoticeClicked(id) })
 			}
 		})
 		// At login it starts in the tray, for the dictation shortcut, and
@@ -305,8 +326,18 @@ func post(pill *mygo.Window, fn func()) {
 	}
 }
 
-// finishedID is the notification that the files are transcribed.
-const finishedID = "finished"
+// pillPlace is where the pill shows: where the user moved it, while that
+// is on a screen, else at the bottom of the display the pointer is on.
+func pillPlace(a *app.App) mygo.Point {
+	if p, ok := a.PillPosition(); ok {
+		wa := mygo.Screen.DisplayNearestPoint(mygo.Point{X: p.X, Y: p.Y}).WorkArea
+		if p.X >= wa.X && p.Y >= wa.Y && p.X+pillWidth <= wa.X+wa.Width && p.Y+pillHeight <= wa.Y+wa.Height {
+			return mygo.Point{X: p.X, Y: p.Y}
+		}
+	}
+	wa := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint()).WorkArea
+	return mygo.Point{X: wa.X + (wa.Width-pillWidth)/2, Y: wa.Y + wa.Height - pillHeight - pillLift}
+}
 
 const (
 	pillWidth  = 360
@@ -406,7 +437,13 @@ func logToFile() {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return
 	}
-	f, err := os.Create(filepath.Join(dir, "tapescript.log"))
+	path := filepath.Join(dir, "tapescript.log")
+	// The run before's log tells what happened when the app quit or
+	// crashed.
+	if err := os.Rename(path, filepath.Join(dir, "tapescript.old.log")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Print(err)
+	}
+	f, err := os.Create(path)
 	if err != nil {
 		return
 	}

@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -97,9 +98,12 @@ type Host struct {
 	Cue func(start bool)
 	// Dictating tells the tray whether dictation is recording.
 	Dictating func(on bool)
-	// Notify shows a system notification, which brings the window
-	// forward when clicked.
-	Notify func(title, body string)
+	// Notify shows a system notification of an ID, NoticeFiles or
+	// NoticeDictation, which brings the window forward when clicked:
+	// then NoticeClicked hears the ID.
+	Notify func(id, title, body string)
+	// Front tells the window in front, which has the keyboard.
+	Front func() uint64
 	// Traditional says the user reads Chinese in Traditional characters,
 	// as their languages tell.
 	Traditional bool
@@ -151,6 +155,26 @@ type Settings struct {
 	Device string `json:"device,omitempty"`
 	// Welcomed is set once the user has finished the Get started page.
 	Welcomed bool `json:"welcomed,omitempty"`
+	// Pill is where the user moved the pill, nil for the bottom of the
+	// screen.
+	Pill *Point `json:"pill,omitempty"`
+}
+
+// Point is a place on the screen.
+type Point struct{ X, Y int }
+
+// PillPosition is where the user last moved the pill, if they did.
+func (a *App) PillPosition() (Point, bool) {
+	p := a.settings.Peek().Pill
+	if p == nil {
+		return Point{}, false
+	}
+	return *p, true
+}
+
+// PillMoved keeps where the user moved the pill.
+func (a *App) PillMoved(p Point) {
+	a.setSettings(func(set *Settings) { set.Pill = &p })
 }
 
 func (s Settings) formats() []transcript.Format {
@@ -167,11 +191,14 @@ type Options struct {
 	Settings string // the settings file
 	// Queue is the file that keeps the files waiting across runs, and
 	// History the one that keeps what was dictated.
-	Queue    string
-	History  string
-	Licenses string // the licenses of what the app is built with
-	Version  string
-	Client   *http.Client
+	Queue   string
+	History string
+	// Recordings is the folder that keeps dictation's sound until its
+	// text is in the history.
+	Recordings string
+	Licenses   string // the licenses of what the app is built with
+	Version    string
+	Client     *http.Client
 }
 
 type status int
@@ -231,8 +258,9 @@ type App struct {
 	sendTo   *ui.Signal[bool]
 	login    *ui.Signal[bool]
 	access   *ui.Signal[access]
-	// asking is true while the window asks whether to quit mid-job.
-	asking *ui.Signal[bool]
+	// asking is true while the window asks whether to quit mid-job,
+	// askingDictation mid-dictation.
+	asking, askingDictation *ui.Signal[bool]
 	// front is true while the window is in front.
 	front   bool
 	nextID  int
@@ -258,6 +286,9 @@ type App struct {
 	mu     sync.Mutex
 	loaded map[string]*loadedModel
 	idle   *time.Timer
+	// recordingNow keeps the models loaded while dictation records, for
+	// the transcription that follows.
+	recordingNow atomic.Bool
 }
 
 // access is what the system lets the app do.
@@ -291,9 +322,11 @@ func New(h Host, o Options) *App {
 		login:    ui.NewSignal(false),
 		access:   ui.NewSignal(access{}),
 		asking:   ui.NewSignal(false),
-		dict:     newDictation(),
-		devices:  ui.NewSignalFunc[[]engine.Device](nil, slices.Equal),
-		mics:     ui.NewSignalFunc[[]string](nil, slices.Equal),
+
+		askingDictation: ui.NewSignal(false),
+		dict:            newDictation(),
+		devices:         ui.NewSignalFunc[[]engine.Device](nil, slices.Equal),
+		mics:            ui.NewSignalFunc[[]string](nil, slices.Equal),
 	}
 	a.loadHistory()
 	if !set.Welcomed {
@@ -360,8 +393,10 @@ func (a *App) Open(args []string, dir string) {
 }
 
 // Resume queues again the files that were waiting when the app last
-// quit.
+// quit, and transcribes the recordings it left.
 func (a *App) Resume() {
+	a.expire(time.Now())
+	a.recoverTakes()
 	if a.o.Queue == "" {
 		return
 	}
@@ -413,17 +448,38 @@ func writeFile(path string, b []byte) error {
 	return os.Rename(tmp, path)
 }
 
-// RequestQuit quits, unless a job runs or waits: then the window asks
-// first.
+// RequestQuit quits, unless dictation or a job runs or waits: then the
+// window asks first.
 func (a *App) RequestQuit() {
-	if a.leaving || !ui.Untrack(a.busy) {
+	ask := a.asking
+	switch {
+	case a.leaving:
+		a.quit()
+		return
+	case a.dict.phase.Peek() != dictIdle:
+		ask = a.askingDictation
+	case ui.Untrack(a.busy):
+	default:
 		a.quit()
 		return
 	}
 	if a.h.Show != nil {
 		a.h.Show()
 	}
-	a.asking.Set(true)
+	ask.Set(true)
+}
+
+// The notifications Host.Notify shows.
+const (
+	NoticeFiles     = "finished"
+	NoticeDictation = "dictation"
+)
+
+// NoticeClicked shows what the notification of the ID told about.
+func (a *App) NoticeClicked(id string) {
+	if id == NoticeDictation {
+		a.page.Set(pageDictate)
+	}
 }
 
 // WindowClosed is told that the window has closed; the app runs on.
@@ -754,7 +810,7 @@ func (a *App) notifyFinished() {
 	if failures > 0 {
 		body = locales.NotifyFailed(n-failures, failures)
 	}
-	a.h.Notify(locales.NotifyTitle(), body)
+	a.h.Notify(NoticeFiles, locales.NotifyTitle(), body)
 }
 
 func (a *App) start(j *job) {
@@ -901,6 +957,10 @@ func (a *App) used(lm *loadedModel) {
 func (a *App) unloadIdle() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.recordingNow.Load() {
+		a.idle.Reset(idleUnload)
+		return
+	}
 	for p, lm := range a.loaded {
 		if time.Since(lm.used) >= idleUnload {
 			log.Printf("model %s freed after %v idle", filepath.Base(p), idleUnload)

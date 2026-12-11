@@ -56,6 +56,9 @@ func (a *App) View() {
 	ui.AlertDialog(a.asking, locales.QuitTitle(), locales.QuitMessage(),
 		ui.AlertButton{Label: locales.QuitKeep()},
 		ui.AlertButton{Label: locales.QuitButton(), Destructive: true, OnClick: a.quit})
+	ui.AlertDialog(a.askingDictation, locales.QuitDictationTitle(), locales.QuitDictationMessage(),
+		ui.AlertButton{Label: locales.QuitDictationKeep()},
+		ui.AlertButton{Label: locales.QuitButton(), Destructive: true, OnClick: a.quit})
 	kit.Shell(a.sidebar, func() {
 		ui.DynamicOn(a.page.Get, func(page string) {
 			ui.Column().Style(s.Grow(1), s.MinHeight(0), kit.PageEnter).Children(func() {

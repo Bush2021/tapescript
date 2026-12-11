@@ -6,6 +6,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/ebitengine/purego"
+	"github.com/ebitengine/purego/objc"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 )
@@ -58,6 +59,16 @@ func load() error {
 		purego.RegisterLibFunc(&cfRelease, cf, "CFRelease")
 	})
 	return loadErr
+}
+
+// Front is the process of the app in front, which has the keyboard.
+func Front() uint64 {
+	ws := objc.ID(objc.GetClass("NSWorkspace")).Send(objc.RegisterName("sharedWorkspace"))
+	app := ws.Send(objc.RegisterName("frontmostApplication"))
+	if app == 0 {
+		return 0
+	}
+	return uint64(objc.Send[int32](app, objc.RegisterName("processIdentifier")))
 }
 
 // Text types text into the program in front: it puts the text on the

@@ -70,6 +70,8 @@
   "dictateHintNoShortcut": "点按钮开始",
   "dictateListening": "正在听 {time}",
   "dictateTranscribing": "正在识别…",
+  "dictateDiscardAgain": "再按一次放弃录音",
+  "dictateRecovered": "找回了一段没转写完的听写",
   "dictateCopy": "复制",
   "dictateCopied": "已复制",
   "dictateNoModel": "先下载一个模型",
@@ -157,5 +159,17 @@
   "dictateHintHold": "点按钮开始，或在任何程序里按住 {shortcut}",
   "muteLabel": "听写时静音其他声音",
   "aboutCheckUpdates": "检查更新",
-  "statusNoModel": "等待下载模型"
+  "statusNoModel": "等待下载模型",
+  "dictateDone": "听写已转写",
+  "dictateNotPasted": "原来的窗口已经不在最前面，所以没有粘贴。文字在历史记录里。",
+  "dictateFailedTitle": "听写没能转写",
+  "dictateFailedBody": "录音已保存，可以在历史记录里重试。",
+  "dictateFailedEntry": "转写失败",
+  "dictateRetry": "重试",
+  "dictatePlay": "播放录音",
+  "dictateStillTranscribing": "上一段还在转写",
+  "dictateHeardNothing": "录音里没有听到说话",
+  "quitDictationTitle": "正在听写，要退出吗？",
+  "quitDictationMessage": "这段录音会在下次打开 Tapescript 时转写。",
+  "quitDictationKeep": "继续听写"
 }

@@ -47,6 +47,9 @@ func foregroundWindow() foreground {
 	return fg
 }
 
+// Front is the window that has the keyboard.
+func Front() uint64 { return uint64(foregroundWindow().hwnd) }
+
 // elevated reports whether a process runs elevated. A process the app may
 // not query counts as elevated: Windows guards it as well.
 func elevated(pid uint32) bool {
