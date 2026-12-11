@@ -314,3 +314,42 @@ func TestLongDictationShowsProgress(t *testing.T) {
 		t.Fatalf("progress shown %v, results %d, files %v", shown, len(a.dict.results.Peek()), wavs(dir))
 	}
 }
+
+// Saving a recording copies it where the user chose.
+func TestSaveRecording(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	to := filepath.Join(t.TempDir(), "saved.wav")
+	var offered string
+	a.h.SaveFile = func(_, name, _ string, _ []string) string { offered = name; return to }
+	want := append(wavHeader(4), 1, 2, 3, 4)
+	if err := os.WriteFile(filepath.Join(dir, "a.wav"), want, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now()
+	a.remember(spoken{Text: "hi", At: at, Audio: "a.wav"})
+	tt.Frame()
+	if err := tt.Click(locales.DictateSave()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, 5*time.Second, "saved", func() bool {
+		got, _ := os.ReadFile(to)
+		return string(got) == string(want)
+	})
+	if offered != "Tapescript "+at.Format("2006-01-02 15-04")+".wav" {
+		t.Errorf("offered %q", offered)
+	}
+}
+
+// Saving over the recording itself keeps it.
+func TestSaveRecordingOverItself(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.wav")
+	if err := os.WriteFile(path, []byte("sound"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyRecording(path, path); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "sound" {
+		t.Fatalf("left %q", got)
+	}
+}

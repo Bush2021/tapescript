@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/Bush2021/mygo-kit/desk"
+	"io"
 	"io/fs"
 	"log"
 	"math"
@@ -674,6 +675,48 @@ func (a *App) audioPath(s spoken) string {
 		return ""
 	}
 	return filepath.Join(a.o.Recordings, s.Audio)
+}
+
+// saveRecording copies the recording at path, made at, where the user
+// chooses.
+func (a *App) saveRecording(path string, at time.Time) {
+	to := a.h.SaveFile(locales.DictateSave(), "Tapescript "+at.Format("2006-01-02 15-04")+".wav", locales.AudioWav(), []string{"wav"})
+	if to == "" {
+		return
+	}
+	c := ui.Current()
+	go func() {
+		if err := copyRecording(path, to); err != nil {
+			log.Printf("save recording: %v", err)
+			c.Post(func() { c.Toast(locales.DictateSaveFailed(explain(err))) })
+		}
+	}()
+}
+
+func copyRecording(from, to string) error {
+	src, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	// Saving over the recording itself would empty it before reading.
+	if a, err := src.Stat(); err == nil {
+		if b, err := os.Stat(to); err == nil && os.SameFile(a, b) {
+			return nil
+		}
+	}
+	dst, err := os.Create(to)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(dst, src)
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(to)
+	}
+	return err
 }
 
 func (a *App) forget(s spoken) {

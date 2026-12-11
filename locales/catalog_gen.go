@@ -2038,6 +2038,42 @@ func (msgs Messages) DictatePlay() string {
 	return Catalog.Format(msgs.locale, "dictatePlay", nil)
 }
 
+// DictateSave says "Save recording"
+// in the language the app shows.
+func DictateSave() string {
+	return i18n.Say(func(l string) string { return In(l).DictateSave() })
+}
+
+// DictateSave says "Save recording"
+// in the language of msgs.
+func (msgs Messages) DictateSave() string {
+	return Catalog.Format(msgs.locale, "dictateSave", nil)
+}
+
+// DictateSaveFailed says "Couldn't save the recording: {error}"
+// in the language the app shows.
+func DictateSaveFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).DictateSaveFailed(error) })
+}
+
+// DictateSaveFailed says "Couldn't save the recording: {error}"
+// in the language of msgs.
+func (msgs Messages) DictateSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "dictateSaveFailed", map[string]any{"error": error})
+}
+
+// AudioWav says "WAV audio"
+// in the language the app shows.
+func AudioWav() string {
+	return i18n.Say(func(l string) string { return In(l).AudioWav() })
+}
+
+// AudioWav says "WAV audio"
+// in the language of msgs.
+func (msgs Messages) AudioWav() string {
+	return Catalog.Format(msgs.locale, "audioWav", nil)
+}
+
 // DictateStillTranscribing says "Still transcribing the last one"
 // in the language the app shows.
 func DictateStillTranscribing() string {

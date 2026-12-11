@@ -51,7 +51,10 @@ type Host struct {
 	// return nothing when the user cancels.
 	PickFiles  func(title, filter string, extensions []string) []string
 	PickFolder func(title, start string) string
-	OpenPath   func(path string)
+	// SaveFile asks where to save a file, offering name; it returns ""
+	// when the user cancels.
+	SaveFile func(title, name, filter string, extensions []string) string
+	OpenPath func(path string)
 	ShowItem   func(path string)
 	// KeepAwake keeps the computer from sleeping until release.
 	KeepAwake func() (release func())

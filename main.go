@@ -131,6 +131,11 @@ func main() {
 				}
 				return dirs[0]
 			},
+			SaveFile: func(title, name, filter string, extensions []string) string {
+				path, _ := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: parent(), Title: title, DefaultPath: name,
+					Filters: []mygo.FileFilter{{Name: filter, Extensions: extensions}}})
+				return path
+			},
 			OpenPath: func(path string) {
 				if err := mygo.Shell.OpenPath(path); err != nil {
 					log.Print(err)
