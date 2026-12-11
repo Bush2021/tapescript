@@ -184,6 +184,28 @@ func TestRemovedRecordingStaysRemoved(t *testing.T) {
 	}
 }
 
+// A failed dictation whose recording could not be saved does not offer
+// a retry.
+func TestFailedDictationWithoutRecording(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	blocked := filepath.Join(dir, "file")
+	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.o.Recordings = blocked
+	var notified []string
+	a.h.Notify = func(id, title, body string) { notified = append(notified, body) }
+	a.front = false
+	record(t, a, tt, 2*time.Second)
+	if err := tt.Click(locales.DictateStop()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, 30*time.Second, "error", func() bool { return a.dict.err.Peek() != "" })
+	if len(a.dict.results.Peek()) != 0 || len(notified) != 1 || notified[0] == locales.DictateFailedBody() {
+		t.Fatalf("history %+v, notified %q", a.dict.results.Peek(), notified)
+	}
+}
+
 // Recordings go after keepAudio; failed dictations go with them.
 func TestRecordingsExpire(t *testing.T) {
 	a, _, dir := recordingTester(t)

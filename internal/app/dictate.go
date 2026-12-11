@@ -407,10 +407,13 @@ func (a *App) stopDictation() {
 			a.setPhase(dictIdle)
 			if err != nil {
 				log.Printf("dictation: %v; the recording stays in %s", err, r.path)
-				if r.path != "" {
-					a.remember(spoken{At: r.at, Audio: filepath.Base(r.path), Failed: true})
-				}
 				a.problem(locales.DictateFailed(errorText(err)))
+				if r.path == "" {
+					// The recording could not be saved: there is nothing to retry.
+					a.notifyDictation(locales.DictateFailedTitle(), locales.DictateFailed(errorText(err)))
+					return
+				}
+				a.remember(spoken{At: r.at, Audio: filepath.Base(r.path), Failed: true})
 				a.notifyDictation(locales.DictateFailedTitle(), locales.DictateFailedBody())
 				return
 			}
