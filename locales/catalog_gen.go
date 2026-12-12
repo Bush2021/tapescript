@@ -214,16 +214,40 @@ func (msgs Messages) NoModelsTitle() string {
 	return Catalog.Format(msgs.locale, "noModelsTitle", nil)
 }
 
-// OpenModelsFolder says "Open models folder"
+// NoModelsDetailFirst says "The first file needs a speech model, downloaded once."
 // in the language the app shows.
-func OpenModelsFolder() string {
-	return i18n.Say(func(l string) string { return In(l).OpenModelsFolder() })
+func NoModelsDetailFirst() string {
+	return i18n.Say(func(l string) string { return In(l).NoModelsDetailFirst() })
 }
 
-// OpenModelsFolder says "Open models folder"
+// NoModelsDetailFirst says "The first file needs a speech model, downloaded once."
 // in the language of msgs.
-func (msgs Messages) OpenModelsFolder() string {
-	return Catalog.Format(msgs.locale, "openModelsFolder", nil)
+func (msgs Messages) NoModelsDetailFirst() string {
+	return Catalog.Format(msgs.locale, "noModelsDetailFirst", nil)
+}
+
+// NoModelsDetailDictate says "Download a model to start dictating."
+// in the language the app shows.
+func NoModelsDetailDictate() string {
+	return i18n.Say(func(l string) string { return In(l).NoModelsDetailDictate() })
+}
+
+// NoModelsDetailDictate says "Download a model to start dictating."
+// in the language of msgs.
+func (msgs Messages) NoModelsDetailDictate() string {
+	return Catalog.Format(msgs.locale, "noModelsDetailDictate", nil)
+}
+
+// ModelsOther says "Other models…"
+// in the language the app shows.
+func ModelsOther() string {
+	return i18n.Say(func(l string) string { return In(l).ModelsOther() })
+}
+
+// ModelsOther says "Other models…"
+// in the language of msgs.
+func (msgs Messages) ModelsOther() string {
+	return Catalog.Format(msgs.locale, "modelsOther", nil)
 }
 
 // StatusQueued says "Waiting"
@@ -1330,124 +1354,52 @@ func (msgs Messages) DictateFailed(error string) string {
 	return Catalog.Format(msgs.locale, "dictateFailed", map[string]any{"error": error})
 }
 
-// PageStart says "Get started"
+// AccessMic says "Microphone"
 // in the language the app shows.
-func PageStart() string {
-	return i18n.Say(func(l string) string { return In(l).PageStart() })
+func AccessMic() string {
+	return i18n.Say(func(l string) string { return In(l).AccessMic() })
 }
 
-// PageStart says "Get started"
+// AccessMic says "Microphone"
 // in the language of msgs.
-func (msgs Messages) PageStart() string {
-	return Catalog.Format(msgs.locale, "pageStart", nil)
+func (msgs Messages) AccessMic() string {
+	return Catalog.Format(msgs.locale, "accessMic", nil)
 }
 
-// StartModel says "Download a model"
+// AccessMicDetail says "Used only while you dictate"
 // in the language the app shows.
-func StartModel() string {
-	return i18n.Say(func(l string) string { return In(l).StartModel() })
+func AccessMicDetail() string {
+	return i18n.Say(func(l string) string { return In(l).AccessMicDetail() })
 }
 
-// StartModel says "Download a model"
+// AccessMicDetail says "Used only while you dictate"
 // in the language of msgs.
-func (msgs Messages) StartModel() string {
-	return Catalog.Format(msgs.locale, "startModel", nil)
+func (msgs Messages) AccessMicDetail() string {
+	return Catalog.Format(msgs.locale, "accessMicDetail", nil)
 }
 
-// StartAllow says "Allow access"
+// AccessKeys says "Accessibility"
 // in the language the app shows.
-func StartAllow() string {
-	return i18n.Say(func(l string) string { return In(l).StartAllow() })
+func AccessKeys() string {
+	return i18n.Say(func(l string) string { return In(l).AccessKeys() })
 }
 
-// StartAllow says "Allow access"
+// AccessKeys says "Accessibility"
 // in the language of msgs.
-func (msgs Messages) StartAllow() string {
-	return Catalog.Format(msgs.locale, "startAllow", nil)
+func (msgs Messages) AccessKeys() string {
+	return Catalog.Format(msgs.locale, "accessKeys", nil)
 }
 
-// StartMic says "Microphone"
+// AccessKeysDetail says "Types what you dictate into other apps"
 // in the language the app shows.
-func StartMic() string {
-	return i18n.Say(func(l string) string { return In(l).StartMic() })
+func AccessKeysDetail() string {
+	return i18n.Say(func(l string) string { return In(l).AccessKeysDetail() })
 }
 
-// StartMic says "Microphone"
+// AccessKeysDetail says "Types what you dictate into other apps"
 // in the language of msgs.
-func (msgs Messages) StartMic() string {
-	return Catalog.Format(msgs.locale, "startMic", nil)
-}
-
-// StartMicDetail says "Used only while you dictate"
-// in the language the app shows.
-func StartMicDetail() string {
-	return i18n.Say(func(l string) string { return In(l).StartMicDetail() })
-}
-
-// StartMicDetail says "Used only while you dictate"
-// in the language of msgs.
-func (msgs Messages) StartMicDetail() string {
-	return Catalog.Format(msgs.locale, "startMicDetail", nil)
-}
-
-// StartKeys says "Accessibility"
-// in the language the app shows.
-func StartKeys() string {
-	return i18n.Say(func(l string) string { return In(l).StartKeys() })
-}
-
-// StartKeys says "Accessibility"
-// in the language of msgs.
-func (msgs Messages) StartKeys() string {
-	return Catalog.Format(msgs.locale, "startKeys", nil)
-}
-
-// StartKeysDetail says "Types what you dictate into other apps"
-// in the language the app shows.
-func StartKeysDetail() string {
-	return i18n.Say(func(l string) string { return In(l).StartKeysDetail() })
-}
-
-// StartKeysDetail says "Types what you dictate into other apps"
-// in the language of msgs.
-func (msgs Messages) StartKeysDetail() string {
-	return Catalog.Format(msgs.locale, "startKeysDetail", nil)
-}
-
-// StartAllowed says "Allowed"
-// in the language the app shows.
-func StartAllowed() string {
-	return i18n.Say(func(l string) string { return In(l).StartAllowed() })
-}
-
-// StartAllowed says "Allowed"
-// in the language of msgs.
-func (msgs Messages) StartAllowed() string {
-	return Catalog.Format(msgs.locale, "startAllowed", nil)
-}
-
-// StartTry says "Try dictation"
-// in the language the app shows.
-func StartTry() string {
-	return i18n.Say(func(l string) string { return In(l).StartTry() })
-}
-
-// StartTry says "Try dictation"
-// in the language of msgs.
-func (msgs Messages) StartTry() string {
-	return Catalog.Format(msgs.locale, "startTry", nil)
-}
-
-// StartDone says "Done"
-// in the language the app shows.
-func StartDone() string {
-	return i18n.Say(func(l string) string { return In(l).StartDone() })
-}
-
-// StartDone says "Done"
-// in the language of msgs.
-func (msgs Messages) StartDone() string {
-	return Catalog.Format(msgs.locale, "startDone", nil)
+func (msgs Messages) AccessKeysDetail() string {
+	return Catalog.Format(msgs.locale, "accessKeysDetail", nil)
 }
 
 // NotifyTitle says "Transcription finished"
@@ -2218,50 +2170,50 @@ func (msgs Messages) ShortcutNeedsModifierMac() string {
 	return Catalog.Format(msgs.locale, "shortcutNeedsModifierMac", nil)
 }
 
-// StartStayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
+// StayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
 // in the language the app shows.
-func StartStayTray(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).StartStayTray(shortcut) })
+func StayTray(shortcut string) string {
+	return i18n.Say(func(l string) string { return In(l).StayTray(shortcut) })
 }
 
-// StartStayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
+// StayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
 // in the language of msgs.
-func (msgs Messages) StartStayTray(shortcut string) string {
-	return Catalog.Format(msgs.locale, "startStayTray", map[string]any{"shortcut": shortcut})
+func (msgs Messages) StayTray(shortcut string) string {
+	return Catalog.Format(msgs.locale, "stayTray", map[string]any{"shortcut": shortcut})
 }
 
-// StartStayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
+// StayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
 // in the language the app shows.
-func StartStayTrayNoShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).StartStayTrayNoShortcut() })
+func StayTrayNoShortcut() string {
+	return i18n.Say(func(l string) string { return In(l).StayTrayNoShortcut() })
 }
 
-// StartStayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
+// StayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
 // in the language of msgs.
-func (msgs Messages) StartStayTrayNoShortcut() string {
-	return Catalog.Format(msgs.locale, "startStayTrayNoShortcut", nil)
+func (msgs Messages) StayTrayNoShortcut() string {
+	return Catalog.Format(msgs.locale, "stayTrayNoShortcut", nil)
 }
 
-// StartStayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
+// StayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
 // in the language the app shows.
-func StartStayMenuBar(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).StartStayMenuBar(shortcut) })
+func StayMenuBar(shortcut string) string {
+	return i18n.Say(func(l string) string { return In(l).StayMenuBar(shortcut) })
 }
 
-// StartStayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
+// StayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
 // in the language of msgs.
-func (msgs Messages) StartStayMenuBar(shortcut string) string {
-	return Catalog.Format(msgs.locale, "startStayMenuBar", map[string]any{"shortcut": shortcut})
+func (msgs Messages) StayMenuBar(shortcut string) string {
+	return Catalog.Format(msgs.locale, "stayMenuBar", map[string]any{"shortcut": shortcut})
 }
 
-// StartStayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
+// StayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
 // in the language the app shows.
-func StartStayMenuBarNoShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).StartStayMenuBarNoShortcut() })
+func StayMenuBarNoShortcut() string {
+	return i18n.Say(func(l string) string { return In(l).StayMenuBarNoShortcut() })
 }
 
-// StartStayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
+// StayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
 // in the language of msgs.
-func (msgs Messages) StartStayMenuBarNoShortcut() string {
-	return Catalog.Format(msgs.locale, "startStayMenuBarNoShortcut", nil)
+func (msgs Messages) StayMenuBarNoShortcut() string {
+	return Catalog.Format(msgs.locale, "stayMenuBarNoShortcut", nil)
 }

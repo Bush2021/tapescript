@@ -10,7 +10,7 @@ import (
 )
 
 func TestPolish(t *testing.T) {
-	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t)})
+	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: returning(t)})
 	a.setSettings(func(set *Settings) {
 		set.RemoveFillers = true
 		set.Replacements = []textfix.Replacement{{Heard: "cloud code", Typed: "Claude Code"}}
@@ -35,7 +35,7 @@ func TestPolish(t *testing.T) {
 
 func TestHistoryKept(t *testing.T) {
 	history := filepath.Join(t.TempDir(), "history.json")
-	o := Options{Models: t.TempDir(), Settings: welcomed(t), History: history}
+	o := Options{Models: t.TempDir(), Settings: returning(t), History: history}
 	a := New(Host{Post: func(fn func()) {}}, o)
 	a.remember(spoken{Text: "two", At: time.Now()})
 	a.remember(spoken{Text: "one", At: time.Now().Add(-time.Minute)})

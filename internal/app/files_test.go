@@ -16,7 +16,7 @@ func TestQueueKeptAcrossRuns(t *testing.T) {
 	queue := filepath.Join(dir, "queue.json")
 	media := filepath.Join(dir, "a.mp3")
 	os.WriteFile(media, []byte("x"), 0o644)
-	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t), Queue: queue})
+	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: returning(t), Queue: queue})
 	a.add([]string{media})
 	// With no model the file waits.
 	if got := a.jobs.Peek()[0].status.Peek(); got != queued {
@@ -29,7 +29,7 @@ func TestQueueKeptAcrossRuns(t *testing.T) {
 	}
 	a.Close()
 
-	b2 := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t), Queue: queue})
+	b2 := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: returning(t), Queue: queue})
 	b2.Resume()
 	if jobs := b2.jobs.Peek(); len(jobs) != 1 || jobs[0].path != media {
 		t.Fatalf("resumed %v", jobs)
@@ -47,7 +47,7 @@ func TestSameNameRefused(t *testing.T) {
 	mp4, wav := filepath.Join(dir, "lesson.mp4"), filepath.Join(dir, "lesson.wav")
 	os.WriteFile(mp4, []byte("x"), 0o644)
 	os.WriteFile(wav, []byte("x"), 0o644)
-	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: welcomed(t)})
+	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: returning(t)})
 	defer a.Close()
 	a.add([]string{mp4, wav})
 	jobs := a.jobs.Peek()
@@ -68,7 +68,7 @@ func TestSameNameRefused(t *testing.T) {
 func TestNotifiesWhenDone(t *testing.T) {
 	var title, body string
 	a := New(Host{Post: func(fn func()) {}, Notify: func(_, t, b string) { title, body = t, b }},
-		Options{Models: t.TempDir(), Settings: welcomed(t)})
+		Options{Models: t.TempDir(), Settings: returning(t)})
 	finish := func(err error) {
 		j := newJob(a.nextID+1, "a.mp3")
 		a.nextID++

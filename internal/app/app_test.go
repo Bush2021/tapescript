@@ -28,7 +28,7 @@ func newTester(t *testing.T, change ...func(*Host)) (*App, *ui.Tester) {
 	for _, c := range change {
 		c(&h)
 	}
-	a = New(h, Options{Runtime: lib, Models: models, Settings: welcomed(t)})
+	a = New(h, Options{Runtime: lib, Models: models, Settings: returning(t)})
 	tt := ui.NewTester(func() {
 		post = ui.Current().Post
 		a.View()

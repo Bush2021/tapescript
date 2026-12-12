@@ -44,6 +44,13 @@ var (
 func (a *App) View() {
 	kit.Apply()
 	a.refreshModels()
+	if !a.settings.Peek().TrayTold {
+		// Once, on the first run: closing the window leaves the app
+		// running, where the shortcut still works.
+		c := ui.Current()
+		c.AddToast(ui.Toast{Title: a.stayNote(), Timeout: 10 * time.Second})
+		c.Post(func() { a.setSettings(func(set *Settings) { set.TrayTold = true }) })
+	}
 	active := ui.Current().WindowActive()
 	ui.Watch(active.Get, func(now, _ bool) {
 		a.front = now
@@ -63,8 +70,6 @@ func (a *App) View() {
 		ui.DynamicOn(a.page.Get, func(page string) {
 			ui.Column().Style(s.Grow(1), s.MinHeight(0), kit.PageEnter).Children(func() {
 				switch page {
-				case pageStart:
-					kit.NarrowPage(a.startPage)
 				case pageSettings:
 					kit.NarrowPage(a.settingsPage)
 				case pageDictate:
@@ -80,9 +85,6 @@ func (a *App) View() {
 func (a *App) sidebar() {
 	kit.SidebarHeader(locales.AppTitle(), "")
 	ui.Sidebar(a.page, func() {
-		ui.Show(func() bool { return !a.settings.Get().Welcomed }, func() {
-			kit.NavItem(a.page, pageStart, startIcon, locales.PageStart(), nil)
-		})
 		kit.NavItem(a.page, pageFiles, filesIcon, locales.PageFiles(), nil)
 		kit.NavItem(a.page, pageDictate, micIcon, locales.PageDictate(), nil)
 		kit.NavItem(a.page, pageSettings, settingsIcon, locales.PageSettings(), nil)
@@ -106,9 +108,13 @@ func (a *App) filesPage() {
 				ui.PrimaryButton(locales.FilesAdd()).Key("add").OnClick(a.pickFiles)
 			})
 			ui.Show(func() bool { return len(a.models.Get()) == 0 }, func() {
-				a.noModels()
-				// Files added meanwhile wait for the model.
-				ui.Show(func() bool { return len(a.jobs.Get()) > 0 }, a.queue)
+				// Files dropped before there is a model wait for it.
+				ui.Show(func() bool { return len(a.jobs.Get()) == 0 }, func() {
+					kit.Empty(dropIcon, locales.EmptyTitle(), locales.NoModelsDetailFirst(), a.modelActions)
+				}, func() {
+					kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDownload(), a.modelActions)
+					a.queue()
+				})
 			}, func() {
 				a.options()
 				ui.Show(func() bool { return len(a.jobs.Get()) == 0 }, func() {
@@ -119,15 +125,55 @@ func (a *App) filesPage() {
 	})
 }
 
-func (a *App) noModels() {
-	first := offers[0]
-	kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDownload(), func() {
-		ui.PrimaryButton(locales.ModelDownloadButton(first.Label, kit.Size(first.Download.Size))).Key("download-first").OnClick(func() {
-			a.download(first)
-			a.page.Set(pageSettings)
+// modelActions offer the model the app suggests, and show its download,
+// or another's started in Settings, where it is.
+func (a *App) modelActions() {
+	ui.Dynamic(func() {
+		o := offers[0]
+		for _, x := range offers {
+			if a.fetches[x.Name].active.Get() {
+				o = x
+				break
+			}
+		}
+		f := a.fetches[o.Name]
+		if f.active.Peek() {
+			ui.Column().Style(s.Gap(8), s.Width(360), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+					ui.Text(o.Label).Style(s.Grow(1))
+					kit.Figure(kit.Muted(func() string { return locales.ModelDownloading(f.progress.Get()) }))
+				})
+				ui.ProgressBar(f.progress).Label(o.Label).Style(s.Width(s.Fill))
+				ui.Button(locales.ActionCancelDownload()).Key("cancel-download").Style(s.Margin(4, 0, 0)).OnClick(func() { a.cancelDownload(o) })
+			})
+			return
+		}
+		ui.Column().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
+			ui.Show(func() bool { return f.err.Get() != "" }, func() {
+				ui.Text(func() string { return locales.ModelFailed(f.err.Get()) }).Style(s.FontSize(12), s.TextAlign(s.Center), danger).Selectable()
+			})
+			ui.Row().Style(s.Gap(8)).Children(func() {
+				ui.PrimaryButton(locales.ModelDownloadButton(o.Label, kit.Size(o.Download.Size))).Key("download-first").OnClick(func() { a.download(o) })
+				ui.Button(locales.ModelsOther()).Key("other-models").OnClick(func() { a.page.Set(pageSettings) })
+			})
 		})
-		ui.Button(locales.OpenModelsFolder()).Key("open-models").OnClick(a.openModels)
 	})
+}
+
+// stayNote says that closing the window leaves the app running, where
+// the shortcut still works.
+func (a *App) stayNote() string {
+	mac := runtime.GOOS == "darwin"
+	if k := a.dict.shortcut.Peek(); !k.IsZero() {
+		if mac {
+			return locales.StayMenuBar(k.String())
+		}
+		return locales.StayTray(k.String())
+	}
+	if mac {
+		return locales.StayMenuBarNoShortcut()
+	}
+	return locales.StayTrayNoShortcut()
 }
 
 func (a *App) openModels() {

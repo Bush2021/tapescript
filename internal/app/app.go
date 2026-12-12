@@ -158,8 +158,9 @@ type Settings struct {
 	DictateModel string `json:"dictateModel,omitempty"`
 	// Device is the key of the device models run on, "" for the best.
 	Device string `json:"device,omitempty"`
-	// Welcomed is set once the user has finished the Get started page.
-	Welcomed bool `json:"welcomed,omitempty"`
+	// TrayTold is set once the window has said that closing it leaves
+	// the app running.
+	TrayTold bool `json:"trayTold,omitempty"`
 	// Pill is where the user moved the pill, nil for the bottom of the
 	// screen.
 	Pill *Point `json:"pill,omitempty"`
@@ -308,7 +309,6 @@ type App struct {
 type access struct{ mic, keys bool }
 
 const (
-	pageStart    = "start"
 	pageFiles    = "files"
 	pageDictate  = "dictate"
 	pageSettings = "settings"
@@ -341,9 +341,6 @@ func New(h Host, o Options) *App {
 		mics:            ui.NewSignalFunc[[]string](nil, slices.Equal),
 	}
 	a.loadHistory()
-	if !set.Welcomed {
-		a.page.Set(pageStart)
-	}
 	a.checkAccess()
 	for _, o := range offers {
 		a.fetches[o.Name] = &fetch{active: ui.NewSignal(false), progress: ui.NewSignal(0.0), err: ui.NewSignal("")}

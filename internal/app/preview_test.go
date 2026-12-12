@@ -90,28 +90,27 @@ func TestPreview(t *testing.T) {
 			a.dict.heard.Set(31*time.Minute + 12*time.Second)
 			a.dict.discard.Set(true)
 		},
-		"start": func(a *App) {
+		"first-run": func(a *App) {
 			a.o.Models = t.TempDir()
-			a.settings.Set(Settings{})
-			a.page.Set(pageStart)
-			a.h.MicAllowed = func() bool { return false }
+		},
+		"first-run-downloading": func(a *App) {
+			a.o.Models = t.TempDir()
 			f := a.fetches[offers[0].Name]
 			f.active.Set(true)
 			f.progress.Set(0.37)
 		},
-		"start-mac": func(a *App) {
+		"first-run-dictate": func(a *App) {
 			a.o.Models = t.TempDir()
-			a.settings.Set(Settings{})
-			a.page.Set(pageStart)
+			a.page.Set(pageDictate)
+			a.h.MicAllowed = func() bool { return false }
+			a.checkAccess()
+		},
+		"first-run-dictate-mac": func(a *App) {
+			a.o.Models = t.TempDir()
+			a.page.Set(pageDictate)
 			a.h.MicAllowed = func() bool { return false }
 			a.h.KeysAllowed = func() bool { return false }
-		},
-		"start-done": func(a *App) {
-			a.settings.Set(Settings{})
-			a.page.Set(pageStart)
-			k, _ := ui.ParseKeyShortcut(defaultShortcut())
-			a.dict.shortcut.Set(k)
-			a.dict.results.Set([]spoken{{Text: "下周二之前把第三章的练习做完。", At: time.Now()}})
+			a.checkAccess()
 		},
 		"settings-shortcut": func(a *App) {
 			a.page.Set(pageSettings)
@@ -178,13 +177,11 @@ func TestPreview(t *testing.T) {
 			switch {
 			case strings.HasPrefix(name, "settings"):
 				height = 3600
-			case strings.HasPrefix(name, "start"):
-				height = 1800
 			}
 			comp := render.Composition{
 				Width: 1350, Height: int(height), Scale: 1.5, Frames: 1, Dark: dark,
 				View: func(render.Frame) {
-					settings := welcomed(t)
+					settings := returning(t)
 					if name == "settings-unread" {
 						defer holdFile(t, settings)()
 					}

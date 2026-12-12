@@ -15,7 +15,9 @@
   "emptyTitle": "Drop audio or video here",
   "emptyDetail": "Folders are searched for audio and video too.",
   "noModelsTitle": "No models",
-  "openModelsFolder": "Open models folder",
+  "noModelsDetailFirst": "The first file needs a speech model, downloaded once.",
+  "noModelsDetailDictate": "Download a model to start dictating.",
+  "modelsOther": "Other models…",
   "statusQueued": "Waiting",
   "statusRunning": "Transcribing {percent, number, percent}",
   "@statusRunning": {
@@ -136,16 +138,10 @@
   "errorModel": "the model can't be loaded. Delete it and download it again in Settings",
   "errorRuntime": "the speech engine is missing. Reinstall Tapescript",
   "dictateFailed": "Couldn't transcribe: {error}",
-  "pageStart": "Get started",
-  "startModel": "Download a model",
-  "startAllow": "Allow access",
-  "startMic": "Microphone",
-  "startMicDetail": "Used only while you dictate",
-  "startKeys": "Accessibility",
-  "startKeysDetail": "Types what you dictate into other apps",
-  "startAllowed": "Allowed",
-  "startTry": "Try dictation",
-  "startDone": "Done",
+  "accessMic": "Microphone",
+  "accessMicDetail": "Used only while you dictate",
+  "accessKeys": "Accessibility",
+  "accessKeysDetail": "Types what you dictate into other apps",
   "notifyTitle": "Transcription finished",
   "notifyDone": "{count, plural, one {# file} other {# files}} transcribed",
   "@notifyDone": {
@@ -230,11 +226,11 @@
   "shortcutSwitchesInput": "Ctrl+Space often switches the input method.",
   "shortcutNeedsModifier": "Add Ctrl, Alt or Win: alone, the key would stop typing in other apps.",
   "shortcutNeedsModifierMac": "Add Control, Option or Command: alone, the key would stop typing in other apps.",
-  "startStayTray": "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working.",
-  "startStayTrayNoShortcut": "Closing the window keeps Tapescript in the tray.",
-  "startStayMenuBar": "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working.",
-  "startStayMenuBarNoShortcut": "Closing the window keeps Tapescript in the menu bar.",
-  "@startStayTray": {
+  "stayTray": "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working.",
+  "stayTrayNoShortcut": "Closing the window keeps Tapescript in the tray.",
+  "stayMenuBar": "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working.",
+  "stayMenuBarNoShortcut": "Closing the window keeps Tapescript in the menu bar.",
+  "@stayTray": {
     "placeholders": {
       "shortcut": {
         "type": "String",
@@ -242,7 +238,7 @@
       }
     }
   },
-  "@startStayMenuBar": {
+  "@stayMenuBar": {
     "placeholders": {
       "shortcut": {
         "type": "String",

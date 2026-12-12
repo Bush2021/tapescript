@@ -69,7 +69,7 @@ func recordingTester(t *testing.T) (*App, *ui.Tester, string) {
 		Focused: func() bool { return true },
 		Paste:   func(string, paste.Options) error { t.Error("pasted"); return nil },
 	}
-	a := New(h, Options{Models: models, Settings: welcomed(t), Recordings: recordings})
+	a := New(h, Options{Models: models, Settings: returning(t), Recordings: recordings})
 	tt := ui.NewTester(func() {
 		post = ui.Current().Post
 		a.View()
@@ -264,7 +264,7 @@ func TestRecoverTakes(t *testing.T) {
 		Post:     func(fn func()) { post(fn) },
 		SetTheme: func(string) {},
 		Notify:   func(id, title, body string) { notified = append(notified, id, title, body) },
-	}, Options{Runtime: lib, Models: models, Settings: welcomed(t), Recordings: dir})
+	}, Options{Runtime: lib, Models: models, Settings: returning(t), Recordings: dir})
 	tt := ui.NewTester(func() {
 		post = ui.Current().Post
 		a.View()

@@ -27,7 +27,7 @@ func plainTesterIn(t *testing.T, dir string, h Host) (*App, *ui.Tester) {
 	if h.SetTheme == nil {
 		h.SetTheme = func(string) {}
 	}
-	a := New(h, Options{Models: dir, Settings: welcomed(t)})
+	a := New(h, Options{Models: dir, Settings: returning(t)})
 	tt := ui.NewTester(func() {
 		post = ui.Current().Post
 		a.View()
@@ -36,10 +36,10 @@ func plainTesterIn(t *testing.T, dir string, h Host) (*App, *ui.Tester) {
 	return a, tt
 }
 
-// welcomed returns a settings file of a user past the Get started page.
-func welcomed(t *testing.T) string {
+// returning returns a settings file of a user who has run the app before.
+func returning(t *testing.T) string {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	if err := os.WriteFile(path, []byte(`{"welcomed": true}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"trayTold": true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return path

@@ -47,10 +47,32 @@ var (
 func (a *App) dictatePage() {
 	kit.Page(func() {
 		kit.Title(locales.PageDictate())
-		ui.Show(func() bool { return len(a.models.Get()) == 0 }, a.noModels, func() {
+		a.accessPanel()
+		ui.Show(func() bool { return len(a.models.Get()) == 0 }, func() {
+			kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDictate(), a.modelActions)
+		}, func() {
 			a.recorder()
 			a.results(true)
 		})
+	})
+}
+
+// accessPanel asks for what dictation needs of the system while the app
+// lacks it: the microphone, and on macOS Accessibility to type.
+func (a *App) accessPanel() {
+	ui.Show(func() bool { acc := a.access.Get(); return !acc.mic || !acc.keys }, func() {
+		kit.Panel(func() {
+			ui.Show(func() bool { return !a.access.Get().mic }, func() {
+				kit.SettingRow(locales.AccessMic(), locales.AccessMicDetail(), func() {
+					ui.Button(locales.PasteAllow()).Key("allow-mic").OnClick(func() { a.h.AllowMic(a.checkAccess) })
+				})
+			})
+			ui.Show(func() bool { return !a.access.Get().keys }, func() {
+				kit.SettingRow(locales.AccessKeys(), locales.AccessKeysDetail(), func() {
+					ui.Button(locales.PasteAllow()).Key("allow-keys").OnClick(func() { a.h.AllowKeys(a.checkAccess) })
+				})
+			})
+		}).Style(s.Margin(0, 0, 8))
 	})
 }
 
