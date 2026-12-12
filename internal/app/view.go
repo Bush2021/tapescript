@@ -279,11 +279,7 @@ func (a *App) outputRows() {
 	ui.Column().Style(s.Padding(12, 16), s.Gap(10), kit.RowMotion).Children(func() {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			ui.Text(locales.OptionOutput())
-			if runtime.GOOS == "darwin" {
-				kit.Muted(locales.OptionOutputDetailMac())
-			} else {
-				kit.Muted(locales.OptionOutputDetail())
-			}
+			kit.Muted(outputDetail())
 		})
 		ui.Row().Style(s.Gap(20), s.Wrap(true)).Children(func() {
 			for i, f := range transcript.Formats {
@@ -384,6 +380,14 @@ func (a *App) statusText(j *job) string {
 		return locales.StatusNoModel()
 	}
 	return locales.StatusQueued()
+}
+
+// outputDetail says where outputs go and where a file they replace goes.
+func outputDetail() string {
+	if runtime.GOOS == "darwin" {
+		return locales.OptionOutputDetailMac()
+	}
+	return locales.OptionOutputDetail()
 }
 
 // index is the place of the second of two choices when on, of the first

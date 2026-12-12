@@ -74,7 +74,7 @@ func TestFirstRunOpensOnFiles(t *testing.T) {
 	os.WriteFile(media, []byte("x"), 0o644)
 	a.add([]string{media})
 	tt.Frame()
-	if !tt.HasText("lesson.mp4") || !tt.HasText(locales.StatusNoModel()) || !tt.HasText(locales.NoModelsTitle()) || !tt.HasText(locales.OptionOutputDetail()) {
+	if !tt.HasText("lesson.mp4") || !tt.HasText(locales.StatusNoModel()) || !tt.HasText(locales.NoModelsTitle()) || !tt.HasText(outputDetail()) {
 		t.Errorf("a waiting file: %q", tt.Texts())
 	}
 	if err := tt.Click(locales.ModelsOther()); err != nil {
