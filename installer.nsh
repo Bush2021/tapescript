@@ -6,8 +6,8 @@ LangString TS_UN_TITLE ${LANG_ENGLISH} "Uninstall Tapescript"
 LangString TS_UN_TITLE ${LANG_SIMPCHINESE} "卸载 Tapescript"
 LangString TS_UN_SUBTITLE ${LANG_ENGLISH} "Choose what to remove."
 LangString TS_UN_SUBTITLE ${LANG_SIMPCHINESE} "选择要删除的内容。"
-LangString TS_UN_DATA ${LANG_ENGLISH} "Also remove downloaded models and settings"
-LangString TS_UN_DATA ${LANG_SIMPCHINESE} "同时删除下载的模型和设置"
+LangString TS_UN_DATA ${LANG_ENGLISH} "Also remove the downloaded models, settings, dictation history and recordings"
+LangString TS_UN_DATA ${LANG_SIMPCHINESE} "同时删除下载的模型、设置、听写历史和录音"
 
 ; NSIS's Chinese pages ask for SimSun, which Windows 11 doesn't always
 ; have, and then show boxes. Microsoft YaHei UI comes with Windows.
@@ -17,7 +17,9 @@ Var RemoveData
 Var RemoveDataBox
 
 ; The page that offers to remove what the app keeps outside its folder:
-; the models it downloaded, which take gigabytes, its settings and logs.
+; the models it downloaded, which take gigabytes, its settings, logs,
+; dictation history and recordings. Models in a folder the user chose
+; stay, as other programs may use them.
 !macro customUnPage
   !insertmacro MUI_HEADER_TEXT "$(TS_UN_TITLE)" "$(TS_UN_SUBTITLE)"
   nsDialogs::Create 1018
