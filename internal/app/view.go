@@ -113,6 +113,7 @@ func (a *App) filesPage() {
 					kit.Empty(dropIcon, locales.EmptyTitle(), locales.NoModelsDetailFirst(), a.modelActions)
 				}, func() {
 					kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDownload(), a.modelActions)
+					kit.Panel(a.outputRows)
 					a.queue()
 				})
 			}, func() {
@@ -255,43 +256,49 @@ func (a *App) options() {
 				})
 			})
 		})
-		chosen := a.settings.Peek().formats()
-		on := make([]*ui.Signal[bool], len(transcript.Formats))
-		for i, f := range transcript.Formats {
-			on[i] = ui.NewSignal(slices.Contains(chosen, f))
-		}
-		subtitles := func() bool { return on[0].Get() || on[1].Get() }
-		// Seven boxes take the row's width, so they go under the label.
-		ui.Column().Style(s.Padding(12, 16), s.Gap(10), kit.RowMotion).Children(func() {
-			ui.Column().Style(s.Gap(2)).Children(func() {
-				ui.Text(locales.OptionOutput())
-				kit.Muted(locales.OptionOutputDetail())
-			})
-			ui.Row().Style(s.Gap(20), s.Wrap(true)).Children(func() {
-				for i, f := range transcript.Formats {
-					// One format at least stays chosen.
-					only := func() bool {
-						return on[i].Get() && !slices.ContainsFunc(on, func(o *ui.Signal[bool]) bool { return o != on[i] && o.Get() })
-					}
-					kit.Checkbox(on[i], strings.ToUpper(string(f))).Key(string(f)).Disabled(only).OnChange(func() {
-						var fs []transcript.Format
-						for i, f := range transcript.Formats {
-							if on[i].Peek() {
-								fs = append(fs, f)
-							}
-						}
-						a.setSettings(func(set *Settings) { set.Formats = fs })
-					})
-				}
-			})
+		a.outputRows()
+	})
+}
+
+// outputRows choose the files each transcription writes. Files waiting
+// for a model show them too: they start once it is downloaded.
+func (a *App) outputRows() {
+	chosen := a.settings.Peek().formats()
+	on := make([]*ui.Signal[bool], len(transcript.Formats))
+	for i, f := range transcript.Formats {
+		on[i] = ui.NewSignal(slices.Contains(chosen, f))
+	}
+	subtitles := func() bool { return on[0].Get() || on[1].Get() }
+	// Seven boxes take the row's width, so they go under the label.
+	ui.Column().Style(s.Padding(12, 16), s.Gap(10), kit.RowMotion).Children(func() {
+		ui.Column().Style(s.Gap(2)).Children(func() {
+			ui.Text(locales.OptionOutput())
+			kit.Muted(locales.OptionOutputDetail())
 		})
-		ui.Show(subtitles, func() {
-			short := ui.NewSignal(index(a.settings.Peek().ShortCues))
-			kit.SettingRow(locales.OptionCues(), locales.OptionCuesDetail(), func() {
-				kit.Segmented("cues", short, locales.OptionCuesStandard(), locales.OptionCuesShort()).Label(locales.OptionCues()).OnChange(func() {
-					on := short.Peek() == 1
-					a.setSettings(func(set *Settings) { set.ShortCues = on })
+		ui.Row().Style(s.Gap(20), s.Wrap(true)).Children(func() {
+			for i, f := range transcript.Formats {
+				// One format at least stays chosen.
+				only := func() bool {
+					return on[i].Get() && !slices.ContainsFunc(on, func(o *ui.Signal[bool]) bool { return o != on[i] && o.Get() })
+				}
+				kit.Checkbox(on[i], strings.ToUpper(string(f))).Key(string(f)).Disabled(only).OnChange(func() {
+					var fs []transcript.Format
+					for i, f := range transcript.Formats {
+						if on[i].Peek() {
+							fs = append(fs, f)
+						}
+					}
+					a.setSettings(func(set *Settings) { set.Formats = fs })
 				})
+			}
+		})
+	})
+	ui.Show(subtitles, func() {
+		short := ui.NewSignal(index(a.settings.Peek().ShortCues))
+		kit.SettingRow(locales.OptionCues(), locales.OptionCuesDetail(), func() {
+			kit.Segmented("cues", short, locales.OptionCuesStandard(), locales.OptionCuesShort()).Label(locales.OptionCues()).OnChange(func() {
+				on := short.Peek() == 1
+				a.setSettings(func(set *Settings) { set.ShortCues = on })
 			})
 		})
 	})
