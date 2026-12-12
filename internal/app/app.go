@@ -781,6 +781,9 @@ func (a *App) add(paths []string) {
 
 // probe reads how long a job's file is.
 func (a *App) probe(j *job) {
+	if transcript.IsSubtitles(j.path) {
+		return
+	}
 	r, err := media.Open(j.path, engine.SampleRate)
 	if err != nil {
 		return
@@ -807,7 +810,11 @@ func (a *App) pump() {
 		return
 	}
 	if pickModel(listModels(a.modelsDir()), a.settings.Peek().Model) == "" {
-		return
+		// Subtitles to convert need no model.
+		i = slices.IndexFunc(jobs, func(j *job) bool { return j.status.Peek() == queued && transcript.IsSubtitles(j.path) })
+		if i < 0 {
+			return
+		}
 	}
 	a.start(jobs[i])
 }
@@ -871,6 +878,9 @@ var (
 )
 
 func (a *App) run(ctx context.Context, file, model string, opts transcript.Options, progress func(float64)) error {
+	if transcript.IsSubtitles(file) {
+		return transcript.Convert(file, opts)
+	}
 	if model == "" {
 		return errNoModel
 	}
@@ -1029,7 +1039,7 @@ func (a *App) finish(j *job, ctx context.Context, err error, opts transcript.Opt
 		// Open opens the first: a file to read before one to play or to
 		// feed to a program.
 		for _, f := range []transcript.Format{transcript.TXT, transcript.DOCX, transcript.HTML, transcript.SRT, transcript.VTT, transcript.CSV, transcript.JSON} {
-			if slices.Contains(opts.Formats, f) {
+			if slices.Contains(opts.Formats, f) && base+"."+string(f) != j.path {
 				j.outputs = append(j.outputs, base+"."+string(f))
 			}
 		}
@@ -1054,6 +1064,8 @@ func errorText(err error) string {
 		return locales.ErrorRuntime()
 	case errors.Is(err, transcript.ErrWrite):
 		return locales.ErrorSave(explain(err))
+	case errors.Is(err, transcript.ErrOwnFormat):
+		return locales.ErrorOwnFormat()
 	}
 	return explain(err)
 }

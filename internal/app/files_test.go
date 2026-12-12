@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 
 	"tapescript/internal/transcript"
 	"tapescript/locales"
@@ -62,6 +64,43 @@ func TestSameNameRefused(t *testing.T) {
 	a.retry(jobs[1])
 	if jobs[1].status.Peek() != queued {
 		t.Fatalf("status %v after the other was canceled", jobs[1].status.Peek())
+	}
+}
+
+// Subtitles convert into the other formats chosen with no model, and a
+// file of the same name goes to the trash.
+func TestConvertSubtitles(t *testing.T) {
+	dir := t.TempDir()
+	srt := filepath.Join(dir, "talk.srt")
+	os.WriteFile(srt, []byte("1\n00:00:00,000 --> 00:00:02,000\nOne.\n\n"), 0o644)
+	txt := filepath.Join(dir, "talk.txt")
+	os.WriteFile(txt, []byte("old"), 0o644)
+	posted := make(chan func(), 16)
+	var trashed []string
+	a := New(Host{Post: func(fn func()) { posted <- fn }, Trash: func(p string) error {
+		trashed = append(trashed, p)
+		return os.Remove(p)
+	}}, Options{Models: t.TempDir(), Settings: returning(t)})
+	defer a.Close()
+	a.setSettings(func(set *Settings) { set.Formats = []transcript.Format{transcript.SRT, transcript.TXT} })
+	a.add([]string{srt})
+	j := a.jobs.Peek()[0]
+	for j.status.Peek() == running {
+		select {
+		case fn := <-posted:
+			fn()
+		case <-time.After(5 * time.Second):
+			t.Fatal("still running")
+		}
+	}
+	if j.status.Peek() != done || !slices.Equal(j.outputs, []string{txt}) {
+		t.Fatalf("status %v %q, outputs %v", j.status.Peek(), j.err.Peek(), j.outputs)
+	}
+	if b, _ := os.ReadFile(txt); string(b) != "One.\n" {
+		t.Errorf("txt %q", b)
+	}
+	if !slices.Equal(trashed, []string{txt}) {
+		t.Errorf("trashed %v", trashed)
 	}
 }
 

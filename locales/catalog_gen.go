@@ -106,13 +106,13 @@ func (msgs Messages) FilesPickTitle() string {
 	return Catalog.Format(msgs.locale, "filesPickTitle", nil)
 }
 
-// FilesMedia says "Audio and video"
+// FilesMedia says "Audio, video and subtitles"
 // in the language the app shows.
 func FilesMedia() string {
 	return i18n.Say(func(l string) string { return In(l).FilesMedia() })
 }
 
-// FilesMedia says "Audio and video"
+// FilesMedia says "Audio, video and subtitles"
 // in the language of msgs.
 func (msgs Messages) FilesMedia() string {
 	return Catalog.Format(msgs.locale, "filesMedia", nil)
@@ -344,6 +344,18 @@ func ErrorUnsupported() string {
 // in the language of msgs.
 func (msgs Messages) ErrorUnsupported() string {
 	return Catalog.Format(msgs.locale, "errorUnsupported", nil)
+}
+
+// ErrorOwnFormat says "choose another format under Save as"
+// in the language the app shows.
+func ErrorOwnFormat() string {
+	return i18n.Say(func(l string) string { return In(l).ErrorOwnFormat() })
+}
+
+// ErrorOwnFormat says "choose another format under Save as"
+// in the language of msgs.
+func (msgs Messages) ErrorOwnFormat() string {
+	return Catalog.Format(msgs.locale, "errorOwnFormat", nil)
 }
 
 // ActionCancel says "Cancel"

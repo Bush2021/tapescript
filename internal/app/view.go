@@ -193,6 +193,7 @@ func (a *App) pickFiles() {
 	for _, e := range media.Extensions {
 		exts = append(exts, e[1:])
 	}
+	exts = append(exts, "srt", "vtt")
 	if files := a.h.PickFiles(locales.FilesPickTitle(), locales.FilesMedia(), exts); len(files) > 0 {
 		a.add(files)
 	}
@@ -378,7 +379,7 @@ func (a *App) statusText(j *job) string {
 	case canceled:
 		return locales.StatusCanceled()
 	}
-	if len(a.models.Get()) == 0 {
+	if len(a.models.Get()) == 0 && !transcript.IsSubtitles(j.path) {
 		return locales.StatusNoModel()
 	}
 	return locales.StatusQueued()
