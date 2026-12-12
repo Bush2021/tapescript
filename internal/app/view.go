@@ -43,13 +43,17 @@ var (
 // View is the window's view.
 func (a *App) View() {
 	kit.Apply()
-	a.refreshModels()
+	// After the view is made, which shows the list as it was until then.
+	ui.Current().Post(a.refreshModels)
 	if !a.settings.Peek().TrayTold {
 		// Once, on the first run: closing the window leaves the app
 		// running, where the shortcut still works.
+		// After the view is made: the toast is a signal.
 		c := ui.Current()
-		c.AddToast(ui.Toast{Title: a.stayNote(), Timeout: 10 * time.Second})
-		c.Post(func() { a.setSettings(func(set *Settings) { set.TrayTold = true }) })
+		c.Post(func() {
+			c.AddToast(ui.Toast{Title: a.stayNote(), Timeout: 10 * time.Second})
+			a.setSettings(func(set *Settings) { set.TrayTold = true })
+		})
 	}
 	active := ui.Current().WindowActive()
 	ui.Watch(active.Get, func(now, _ bool) {
