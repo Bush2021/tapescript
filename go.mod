@@ -5,9 +5,9 @@ go 1.27.4
 tool github.com/egoist/mygo/cmd/mygo
 
 require (
-	github.com/Bush2021/mygo-kit v0.4.0
+	github.com/Bush2021/mygo-kit v0.4.1-0.20261212015710-e4f7d4de8b1c
 	github.com/ebitengine/purego v0.11.3
-	github.com/egoist/mygo v1.0.0-beta.10
+	github.com/egoist/mygo v1.0.0-beta.11.0.20261212014528-bf9c0d77cf49
 	golang.org/x/sys v0.50.0
 )
 
