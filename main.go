@@ -142,6 +142,7 @@ func main() {
 				}
 			},
 			ShowItem:       mygo.Shell.ShowItemInFolder,
+			Trash:          mygo.Shell.TrashItem,
 			KeepAwake:      func() func() { return mygo.Power.KeepAwake(locales.StatusStarting(), false) },
 			Quit:           mygo.App.Quit,
 			Show:           func() { win.Show() },

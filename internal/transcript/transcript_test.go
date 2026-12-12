@@ -189,6 +189,38 @@ func TestFile(t *testing.T) {
 	}
 }
 
+func TestFileDiscardsReplaced(t *testing.T) {
+	path := wav(t, 20*time.Second)
+	txt := strings.TrimSuffix(path, ".wav") + ".txt"
+	os.WriteFile(txt, []byte("old"), 0o644)
+	trash := filepath.Join(t.TempDir(), "trashed.txt")
+	var discarded []string
+	o := Options{Formats: []Format{SRT, TXT}, Discard: func(p string) {
+		discarded = append(discarded, p)
+		if err := os.Rename(p, trash); err != nil {
+			t.Error(err)
+		}
+	}}
+	if err := File(context.Background(), &fake{}, path, o, func(float64) {}); err != nil {
+		t.Fatal(err)
+	}
+	if len(discarded) != 1 || discarded[0] != txt {
+		t.Errorf("discarded %v", discarded)
+	}
+	if b, _ := os.ReadFile(trash); string(b) != "old" {
+		t.Errorf("trash has %q", b)
+	}
+	if b, _ := os.ReadFile(txt); !strings.Contains(string(b), "One.") {
+		t.Errorf("txt: %q", b)
+	}
+
+	// A file the trash does not take is replaced all the same.
+	o.Discard = func(string) {}
+	if err := File(context.Background(), &fake{}, path, o, func(float64) {}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestFileStoppedLeavesNothing(t *testing.T) {
 	path := wav(t, 40*time.Second)
 	ctx, cancel := context.WithCancel(context.Background())

@@ -56,6 +56,8 @@ type Host struct {
 	SaveFile func(title, name, filter string, extensions []string) string
 	OpenPath func(path string)
 	ShowItem func(path string)
+	// Trash moves a file to the trash.
+	Trash func(path string) error
 	// KeepAwake keeps the computer from sleeping until release.
 	KeepAwake func() (release func())
 	// Quit quits the app.
@@ -830,6 +832,7 @@ func (a *App) start(j *job) {
 	set := a.settings.Peek()
 	opts := transcript.Options{Language: a.language(), Formats: set.formats(), Short: set.ShortCues}
 	opts.Text = a.script(opts.Language)
+	opts.Discard = a.discard
 	ctx, cancel := context.WithCancel(context.Background())
 	j.cancel = cancel
 	j.started = time.Now()
@@ -849,6 +852,17 @@ func (a *App) start(j *job) {
 		})
 		a.h.Post(func() { a.finish(j, ctx, err, opts) })
 	}()
+}
+
+// discard moves a file an output replaces to the trash. Where there is
+// none, as on a network drive, the output replaces it as before.
+func (a *App) discard(path string) {
+	if a.h.Trash == nil {
+		return
+	}
+	if err := a.h.Trash(path); err != nil {
+		log.Printf("replacing %s: %v", filepath.Base(path), err)
+	}
 }
 
 var (

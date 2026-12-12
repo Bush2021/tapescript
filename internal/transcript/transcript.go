@@ -52,6 +52,10 @@ type Options struct {
 	// Text, when there is one, changes the text of each subtitle, as
 	// writing Chinese in other characters.
 	Text func(string) string
+	// Discard, when there is one, is given each file an output is about
+	// to replace, to move it to the trash. An output replaces a file
+	// Discard leaves in place.
+	Discard func(path string)
 }
 
 const rate = engine.SampleRate
@@ -273,6 +277,9 @@ func write(path string, o Options, cs []Cue) error {
 		}
 	}
 	for i, out := range outs {
+		if _, err := os.Lstat(out.name); err == nil && o.Discard != nil {
+			o.Discard(out.name)
+		}
 		if err := os.Rename(temps[i], out.name); err != nil {
 			return fmt.Errorf("writing %s: %w", filepath.Base(out.name), err)
 		}

@@ -277,7 +277,11 @@ func (a *App) outputRows() {
 	ui.Column().Style(s.Padding(12, 16), s.Gap(10), kit.RowMotion).Children(func() {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			ui.Text(locales.OptionOutput())
-			kit.Muted(locales.OptionOutputDetail())
+			if runtime.GOOS == "darwin" {
+				kit.Muted(locales.OptionOutputDetailMac())
+			} else {
+				kit.Muted(locales.OptionOutputDetail())
+			}
 		})
 		ui.Row().Style(s.Gap(20), s.Wrap(true)).Children(func() {
 			for i, f := range transcript.Formats {

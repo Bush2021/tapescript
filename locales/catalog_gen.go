@@ -166,16 +166,28 @@ func (msgs Messages) OptionOutput() string {
 	return Catalog.Format(msgs.locale, "optionOutput", nil)
 }
 
-// OptionOutputDetail says "Beside each file, replacing files of the same name"
+// OptionOutputDetail says "Beside each file. Files of the same name go to the Recycle Bin."
 // in the language the app shows.
 func OptionOutputDetail() string {
 	return i18n.Say(func(l string) string { return In(l).OptionOutputDetail() })
 }
 
-// OptionOutputDetail says "Beside each file, replacing files of the same name"
+// OptionOutputDetail says "Beside each file. Files of the same name go to the Recycle Bin."
 // in the language of msgs.
 func (msgs Messages) OptionOutputDetail() string {
 	return Catalog.Format(msgs.locale, "optionOutputDetail", nil)
+}
+
+// OptionOutputDetailMac says "Beside each file. Files of the same name go to the Trash."
+// in the language the app shows.
+func OptionOutputDetailMac() string {
+	return i18n.Say(func(l string) string { return In(l).OptionOutputDetailMac() })
+}
+
+// OptionOutputDetailMac says "Beside each file. Files of the same name go to the Trash."
+// in the language of msgs.
+func (msgs Messages) OptionOutputDetailMac() string {
+	return Catalog.Format(msgs.locale, "optionOutputDetailMac", nil)
 }
 
 // EmptyTitle says "Drop audio or video here"
