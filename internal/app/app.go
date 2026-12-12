@@ -704,6 +704,18 @@ func (a *App) dictationModel() string {
 	return pickModel(models, set.Model)
 }
 
+// dictationModelLabel is what the app calls the model dictation uses,
+// "" for none.
+func (a *App) dictationModelLabel() string {
+	file := a.dictationModel()
+	for _, m := range listModels(a.modelsDir()) {
+		if m.File == file {
+			return m.Label
+		}
+	}
+	return ""
+}
+
 // listDevices lists what models can run on, once.
 func (a *App) listDevices() {
 	if a.listing {

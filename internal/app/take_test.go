@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -203,6 +204,79 @@ func TestFailedDictationWithoutRecording(t *testing.T) {
 	waitFor(t, tt, 30*time.Second, "error", func() bool { return a.dict.err.Peek() != "" })
 	if len(a.dict.results.Peek()) != 0 || len(notified) != 1 || notified[0] == locales.DictateFailedBody() {
 		t.Fatalf("history %+v, notified %q", a.dict.results.Peek(), notified)
+	}
+}
+
+// The history finds dictations by their words, deletes a recording
+// apart from its text, and says when a recording is about to go.
+func TestHistorySearchAndRecordings(t *testing.T) {
+	a, tt, dir := recordingTester(t)
+	now := time.Now()
+	old := spoken{Text: "buy milk", At: now.Add(-keepAudio + 2*24*time.Hour), Audio: "old.wav"}
+	if err := os.WriteFile(filepath.Join(dir, old.Audio), wavHeader(0), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.remember(old)
+	a.remember(spoken{Text: "call Ann", At: now.Add(-time.Hour)})
+	tt.Frame()
+	until := locales.DictateAudioUntil(when(old.At.Add(keepAudio), now))
+	if !tt.HasText("buy milk") || !tt.HasText(until) {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	if err := tt.Focus(locales.HistorySearch()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("ANN")
+	tt.Frame()
+	if tt.HasText("buy milk") || !tt.HasText("call Ann") {
+		t.Fatalf("search: %q", tt.Texts())
+	}
+	tt.Type("x")
+	tt.Frame()
+	if !tt.HasText(locales.HistoryNoMatch()) {
+		t.Fatalf("no match: %q", tt.Texts())
+	}
+	for range 4 {
+		tt.Key(0, ui.KeyBackspace)
+	}
+	tt.Type("milk")
+	tt.Frame()
+	// Its menu offers to transcribe again, with the model dictation uses,
+	// and to delete the recording only.
+	if err := tt.Click(locales.DictateMore()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Menu(); !slices.Equal(got, []string{locales.DictateTranscribeAgain(), locales.DictateForgetAudio(), "-", locales.ActionRemove()}) {
+		t.Fatalf("menu %q", got)
+	}
+	if err := tt.ChooseMenuItem(locales.DictateForgetAudio()); err != nil {
+		t.Fatal(err)
+	}
+	h := a.dict.results.Peek()
+	if len(h) != 2 || h[1].Text != "buy milk" || h[1].Audio != "" {
+		t.Fatalf("history %+v", h)
+	}
+	if left := wavs(dir); len(left) != 0 {
+		t.Fatalf("files %v", left)
+	}
+	if got := a.audioLeft(h[1], now); got != "" {
+		t.Errorf("left %q without a recording", got)
+	}
+	if got := a.audioLeft(spoken{At: now, Audio: "x.wav"}, now); got != "" {
+		t.Errorf("left %q for a new recording", got)
+	}
+	if bad := tt.Untracked(); len(bad) > 0 {
+		t.Errorf("untracked %v", bad)
+	}
+}
+
+// A dictation's time shows in the zone of now, whatever zone it was
+// kept in.
+func TestWhenInLocalTime(t *testing.T) {
+	zone := time.FixedZone("EST", -5*3600)
+	now := time.Date(2026, 12, 11, 23, 0, 0, 0, zone)
+	if got := when(now.Add(-time.Hour).UTC(), now); got != "22:00" {
+		t.Errorf("when = %q", got)
 	}
 }
 

@@ -154,6 +154,16 @@ func (a *App) recorder() {
 func (a *App) results(history bool) {
 	d := a.dict
 	clearing := ui.NewSignal(false)
+	query := ui.NewSignal("")
+	shown := ui.NewMemoFunc(func() []spoken {
+		q := strings.ToLower(strings.TrimSpace(query.Get()))
+		if q == "" {
+			return d.results.Get()
+		}
+		return slices.DeleteFunc(slices.Clone(d.results.Get()), func(r spoken) bool {
+			return !strings.Contains(strings.ToLower(r.Text), q)
+		})
+	}, slices.Equal)
 	if history {
 		ui.AlertDialog(clearing, locales.HistoryClearTitle(), "",
 			ui.AlertButton{Label: locales.ActionCancel()},
@@ -163,57 +173,92 @@ func (a *App) results(history bool) {
 		if history {
 			ui.Row().Style(titleRow, s.Margin(16, 0, 0)).Children(func() {
 				kit.Heading(locales.HistoryTitle()).Style(s.Grow(1), s.Margin(0))
+				kit.SearchField(query).Placeholder(locales.HistorySearch()).Key("search-history").Label(locales.HistorySearch()).Style(s.Width(200))
 				ui.Button(locales.HistoryClear()).Key("clear-history").OnClick(func() { clearing.Set(true) })
 			})
 		}
-		kit.Panel(func() {
-			// A retry changes the dictation, and so its row.
-			ui.For(d.results.Get, func(r spoken) spoken { return r }, func(r spoken) {
-				ui.Row().Style(rowStyle).Children(func() {
-					ui.Column().Style(rowText).Children(func() {
-						if r.Failed {
-							ui.Text(locales.DictateFailedEntry()).Style(danger)
-						} else {
-							ui.Text(r.Text).Selectable()
-						}
-						if history {
-							kit.Muted(when(r.At, time.Now()))
-						}
-					})
-					if r.Failed && history {
-						retrying := func() bool { return d.retrying.Get().Equal(r.At) }
-						ui.Show(retrying, func() {
-							ui.Spinner().Label(locales.DictateTranscribing())
-						})
-						ui.Button(locales.DictateRetry()).Key("retry").
-							Disabled(func() bool { return !d.retrying.Get().IsZero() }).
-							OnClick(func() { a.retryDictation(r) })
-					}
-					if !r.Failed {
-						kit.IconButton("copy", copyIcon, locales.DictateCopy(), locales.DictateCopy()).OnClick(func() {
-							c := ui.Current()
-							c.WriteClipboard(r.Text)
-							c.Toast(locales.DictateCopied())
-						})
-					}
-					if path := a.audioPath(r); history && path != "" && a.h.OpenPath != nil {
-						kit.IconButton("play", playIcon, locales.DictatePlay(), locales.DictatePlay()).OnClick(func() { a.h.OpenPath(path) })
-					}
-					if path := a.audioPath(r); history && path != "" && a.h.SaveFile != nil {
-						kit.IconButton("save", saveIcon, locales.DictateSave(), locales.DictateSave()).OnClick(func() { a.saveRecording(path, r.At) })
-					}
-					if history {
-						kit.IconButton("forget", removeIcon, locales.ActionRemove(), locales.ActionRemove()).OnClick(func() { a.forget(r) })
-					}
+		ui.Show(func() bool { return len(shown.Get()) == 0 }, func() {
+			kit.Muted(locales.HistoryNoMatch()).Style(s.Margin(8, 0, 0))
+		})
+		ui.Show(func() bool { return len(shown.Get()) > 0 }, func() {
+			kit.Panel(func() {
+				// A retry changes the dictation, and so its row.
+				ui.For(shown.Get, func(r spoken) spoken { return r }, func(r spoken) {
+					a.resultRow(r, history)
 				})
 			})
 		})
 	})
 }
 
+func (a *App) resultRow(r spoken, history bool) {
+	d := a.dict
+	path := a.audioPath(r)
+	ui.Row().Style(rowStyle).Children(func() {
+		ui.Column().Style(rowText).Children(func() {
+			if r.Failed {
+				ui.Text(locales.DictateFailedEntry()).Style(danger)
+			} else {
+				ui.Text(r.Text).Selectable()
+			}
+			if history {
+				kit.Muted(when(r.At, time.Now()) + a.audioLeft(r, time.Now()))
+			}
+		})
+		if history {
+			retrying := func() bool { return d.retrying.Get().Equal(r.At) }
+			ui.Show(retrying, func() {
+				ui.Spinner().Label(locales.DictateTranscribing())
+			})
+		}
+		if r.Failed && history {
+			ui.Button(locales.DictateRetry()).Key("retry").
+				Disabled(func() bool { return !d.retrying.Get().IsZero() }).
+				OnClick(func() { a.retryDictation(r) })
+		}
+		if !r.Failed {
+			kit.IconButton("copy", copyIcon, locales.DictateCopy(), locales.DictateCopy()).OnClick(func() {
+				c := ui.Current()
+				c.WriteClipboard(r.Text)
+				c.Toast(locales.DictateCopied())
+			})
+		}
+		if history && path != "" && a.h.OpenPath != nil {
+			kit.IconButton("play", playIcon, locales.DictatePlay(), locales.DictatePlay()).OnClick(func() { a.h.OpenPath(path) })
+		}
+		if history && path != "" && a.h.SaveFile != nil {
+			kit.IconButton("save", saveIcon, locales.DictateSave(), locales.DictateSave()).OnClick(func() { a.saveRecording(path, r.At) })
+		}
+		if history {
+			kit.IconButton("more", moreIcon, locales.DictateMore(), locales.DictateMore()).Menu(func(m *ui.Menu) {
+				if path != "" && !r.Failed {
+					again := m.Item(locales.DictateTranscribeAgain()).Disabled(!d.retrying.Peek().IsZero()).OnClick(func() { a.retryDictation(r) })
+					if label := a.dictationModelLabel(); label != "" {
+						again.Subtitle(label)
+					}
+					m.Item(locales.DictateForgetAudio()).OnClick(func() { a.forgetAudio(r) })
+					m.Separator()
+				}
+				m.Item(locales.ActionRemove()).Danger().OnClick(func() { a.forget(r) })
+			})
+		}
+	})
+}
+
+// audioLeft says when the recording of r goes, once that is close
+// enough for the user to save it first.
+func (a *App) audioLeft(r spoken, now time.Time) string {
+	end := r.At.Add(keepAudio)
+	if r.Audio == "" || end.Sub(now) > 3*24*time.Hour {
+		return ""
+	}
+	return " · " + locales.DictateAudioUntil(when(end, now))
+}
+
 // when writes the time t of a dictation: the time of day if today, else
 // the date too.
 func when(t, now time.Time) string {
+	t = t.In(now.Location())
 	if y, m, d := t.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
 		return t.Format("15:04")
 	}

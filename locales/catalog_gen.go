@@ -1522,13 +1522,85 @@ func (msgs Messages) HistoryTitle() string {
 	return Catalog.Format(msgs.locale, "historyTitle", nil)
 }
 
-// HistoryClear says "Clear"
+// HistorySearch says "Search"
+// in the language the app shows.
+func HistorySearch() string {
+	return i18n.Say(func(l string) string { return In(l).HistorySearch() })
+}
+
+// HistorySearch says "Search"
+// in the language of msgs.
+func (msgs Messages) HistorySearch() string {
+	return Catalog.Format(msgs.locale, "historySearch", nil)
+}
+
+// HistoryNoMatch says "No dictation matches"
+// in the language the app shows.
+func HistoryNoMatch() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryNoMatch() })
+}
+
+// HistoryNoMatch says "No dictation matches"
+// in the language of msgs.
+func (msgs Messages) HistoryNoMatch() string {
+	return Catalog.Format(msgs.locale, "historyNoMatch", nil)
+}
+
+// DictateMore says "More"
+// in the language the app shows.
+func DictateMore() string {
+	return i18n.Say(func(l string) string { return In(l).DictateMore() })
+}
+
+// DictateMore says "More"
+// in the language of msgs.
+func (msgs Messages) DictateMore() string {
+	return Catalog.Format(msgs.locale, "dictateMore", nil)
+}
+
+// DictateTranscribeAgain says "Transcribe again"
+// in the language the app shows.
+func DictateTranscribeAgain() string {
+	return i18n.Say(func(l string) string { return In(l).DictateTranscribeAgain() })
+}
+
+// DictateTranscribeAgain says "Transcribe again"
+// in the language of msgs.
+func (msgs Messages) DictateTranscribeAgain() string {
+	return Catalog.Format(msgs.locale, "dictateTranscribeAgain", nil)
+}
+
+// DictateForgetAudio says "Delete recording"
+// in the language the app shows.
+func DictateForgetAudio() string {
+	return i18n.Say(func(l string) string { return In(l).DictateForgetAudio() })
+}
+
+// DictateForgetAudio says "Delete recording"
+// in the language of msgs.
+func (msgs Messages) DictateForgetAudio() string {
+	return Catalog.Format(msgs.locale, "dictateForgetAudio", nil)
+}
+
+// DictateAudioUntil says "recording kept until {when}"
+// in the language the app shows.
+func DictateAudioUntil(when string) string {
+	return i18n.Say(func(l string) string { return In(l).DictateAudioUntil(when) })
+}
+
+// DictateAudioUntil says "recording kept until {when}"
+// in the language of msgs.
+func (msgs Messages) DictateAudioUntil(when string) string {
+	return Catalog.Format(msgs.locale, "dictateAudioUntil", map[string]any{"when": when})
+}
+
+// HistoryClear says "Clear history"
 // in the language the app shows.
 func HistoryClear() string {
 	return i18n.Say(func(l string) string { return In(l).HistoryClear() })
 }
 
-// HistoryClear says "Clear"
+// HistoryClear says "Clear history"
 // in the language of msgs.
 func (msgs Messages) HistoryClear() string {
 	return Catalog.Format(msgs.locale, "historyClear", nil)

@@ -725,6 +725,14 @@ func (a *App) forget(s spoken) {
 	a.saveHistory()
 }
 
+// forgetAudio deletes the recording of s and keeps its text.
+func (a *App) forgetAudio(s spoken) {
+	dropTake(a.audioPath(s))
+	s2 := s
+	s2.Audio = ""
+	a.replace(s2)
+}
+
 func (a *App) clearHistory() {
 	for _, s := range a.dict.results.Peek() {
 		dropTake(a.audioPath(s))
