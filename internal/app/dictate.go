@@ -339,9 +339,6 @@ func (a *App) startDictation() {
 					}
 				})
 			}
-			if ctx.Err() != nil {
-				break
-			}
 		}
 		if rs != nil {
 			n := len(r.pcm)

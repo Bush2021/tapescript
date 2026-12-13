@@ -150,11 +150,7 @@ func main() {
 			SetOpenAtLogin: mygo.App.SetOpenAtLogin,
 			Record:         record,
 			Microphones: func() []string {
-				m, err := mic.NewMicrophone()
-				if err != nil {
-					return nil
-				}
-				names, err := m.Devices()
+				names, err := mic.Devices()
 				if err != nil {
 					log.Printf("microphones: %v", err)
 				}
@@ -438,11 +434,7 @@ func record(ctx context.Context, name string) iter.Seq2[mic.Chunk, error] {
 			return func(yield func(mic.Chunk, error) bool) { yield(mic.Chunk{}, app.ErrMicDenied) }
 		}
 	}
-	m, err := mic.NewMicrophone()
-	if err != nil {
-		return func(yield func(mic.Chunk, error) bool) { yield(mic.Chunk{}, err) }
-	}
-	return m.Record(ctx, name)
+	return mic.Record(ctx, name)
 }
 
 // logsDir is the app's log folder, "" when it has none.

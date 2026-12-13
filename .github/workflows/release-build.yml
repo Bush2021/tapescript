@@ -94,7 +94,7 @@ jobs:
           dir=build/windows-amd64
           portable="$RUNNER_TEMP/portable"
           mkdir -p out/dist "$portable/data"
-          cp -r $dir/Tapescript.exe $dir/Mic.dll $dir/transcribe $dir/licenses.txt $dir/icon.png $dir/tray.png "$portable/"
+          cp -r $dir/Tapescript.exe $dir/transcribe $dir/licenses.txt $dir/icon.png $dir/tray.png "$portable/"
           (cd "$portable" && 7z a -tzip "$GITHUB_WORKSPACE/out/dist/tapescript-$VERSION-windows-amd64.zip" . > /dev/null)
           cp $dir/tapescript-setup-*.exe $dir/*.tar.gz $dir/update-*.json $dir/install.ps1 out/dist/
           cp "$RUNNER_TEMP/source-tree" out/dist-source-tree
@@ -117,12 +117,6 @@ jobs:
         with:
           go-version: stable
           check-latest: true
-      - name: Make sure Rust is there, for the microphone module
-        run: |
-          if ! command -v cargo >/dev/null; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          fi
       - name: Import the signing certificate
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}

@@ -106,13 +106,7 @@ func TestDictateRealMicrophone(t *testing.T) {
 		t.Skip("MIC_TEST is not set")
 	}
 	a, tt := newTester(t, func(h *Host) {
-		h.Record = func(ctx context.Context, name string) iter.Seq2[mic.Chunk, error] {
-			m, err := mic.NewMicrophone()
-			if err != nil {
-				t.Fatal(err)
-			}
-			return m.Record(ctx, name)
-		}
+		h.Record = mic.Record
 		h.Focused = func() bool { return true }
 		h.Paste = func(string, paste.Options) error { t.Error("pasted"); return nil }
 	})
