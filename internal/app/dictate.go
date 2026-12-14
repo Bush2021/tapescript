@@ -647,6 +647,19 @@ func (a *App) replace(s spoken) {
 	a.saveHistory()
 }
 
+// retranscribed puts the text heard again in the dictation of at, which
+// keeps its recording only if the user did not delete it meanwhile.
+func (a *App) retranscribed(at time.Time, text string) {
+	h := slices.Clone(a.dict.results.Peek())
+	i := slices.IndexFunc(h, func(x spoken) bool { return x.At.Equal(at) })
+	if i < 0 {
+		return
+	}
+	h[i].Text, h[i].Failed = text, false
+	a.dict.results.Set(h)
+	a.saveHistory()
+}
+
 // expire removes the recordings older than keepAudio, and the failed
 // dictations that had only them.
 func (a *App) expire(now time.Time) {
@@ -770,7 +783,7 @@ func (a *App) retryDictation(s spoken) {
 				a.problem(locales.DictateHeardNothing())
 				return
 			}
-			a.replace(spoken{Text: text, At: s.At, Audio: s.Audio})
+			a.retranscribed(s.At, text)
 		})
 	}()
 }

@@ -207,6 +207,21 @@ func TestFailedDictationWithoutRecording(t *testing.T) {
 	}
 }
 
+// A dictation heard again keeps no recording the user deleted meanwhile.
+func TestRetranscribedAfterForget(t *testing.T) {
+	a, _, dir := recordingTester(t)
+	s := spoken{At: time.Now(), Audio: "take.wav", Failed: true}
+	if err := os.WriteFile(filepath.Join(dir, s.Audio), wavHeader(0), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.remember(s)
+	a.forgetAudio(s)
+	a.retranscribed(s.At, "buy milk")
+	if h := a.dict.results.Peek(); len(h) != 1 || h[0].Text != "buy milk" || h[0].Audio != "" || h[0].Failed {
+		t.Errorf("history %+v", h)
+	}
+}
+
 // The history finds dictations by their words, deletes a recording
 // apart from its text, and says when a recording is about to go.
 func TestHistorySearchAndRecordings(t *testing.T) {
