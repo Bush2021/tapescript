@@ -37,7 +37,7 @@ func In(locale string) Messages { return Messages{locale} }
 // AppTitle says "Tapescript"
 // in the language the app shows.
 func AppTitle() string {
-	return i18n.Say(func(l string) string { return In(l).AppTitle() })
+	return Catalog.Say("appTitle", nil)
 }
 
 // AppTitle says "Tapescript"
@@ -49,7 +49,7 @@ func (msgs Messages) AppTitle() string {
 // PageFiles says "Transcribe"
 // in the language the app shows.
 func PageFiles() string {
-	return i18n.Say(func(l string) string { return In(l).PageFiles() })
+	return Catalog.Say("pageFiles", nil)
 }
 
 // PageFiles says "Transcribe"
@@ -61,7 +61,7 @@ func (msgs Messages) PageFiles() string {
 // PageSettings says "Settings"
 // in the language the app shows.
 func PageSettings() string {
-	return i18n.Say(func(l string) string { return In(l).PageSettings() })
+	return Catalog.Say("pageSettings", nil)
 }
 
 // PageSettings says "Settings"
@@ -73,7 +73,7 @@ func (msgs Messages) PageSettings() string {
 // FilesAdd says "Add files"
 // in the language the app shows.
 func FilesAdd() string {
-	return i18n.Say(func(l string) string { return In(l).FilesAdd() })
+	return Catalog.Say("filesAdd", nil)
 }
 
 // FilesAdd says "Add files"
@@ -85,7 +85,7 @@ func (msgs Messages) FilesAdd() string {
 // FilesCancelAll says "Cancel all"
 // in the language the app shows.
 func FilesCancelAll() string {
-	return i18n.Say(func(l string) string { return In(l).FilesCancelAll() })
+	return Catalog.Say("filesCancelAll", nil)
 }
 
 // FilesCancelAll says "Cancel all"
@@ -97,7 +97,7 @@ func (msgs Messages) FilesCancelAll() string {
 // FilesPickTitle says "Add audio or video"
 // in the language the app shows.
 func FilesPickTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FilesPickTitle() })
+	return Catalog.Say("filesPickTitle", nil)
 }
 
 // FilesPickTitle says "Add audio or video"
@@ -109,7 +109,7 @@ func (msgs Messages) FilesPickTitle() string {
 // FilesMedia says "Audio, video and subtitles"
 // in the language the app shows.
 func FilesMedia() string {
-	return i18n.Say(func(l string) string { return In(l).FilesMedia() })
+	return Catalog.Say("filesMedia", nil)
 }
 
 // FilesMedia says "Audio, video and subtitles"
@@ -121,7 +121,7 @@ func (msgs Messages) FilesMedia() string {
 // OptionModel says "Model"
 // in the language the app shows.
 func OptionModel() string {
-	return i18n.Say(func(l string) string { return In(l).OptionModel() })
+	return Catalog.Say("optionModel", nil)
 }
 
 // OptionModel says "Model"
@@ -133,7 +133,7 @@ func (msgs Messages) OptionModel() string {
 // OptionLanguage says "Language"
 // in the language the app shows.
 func OptionLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).OptionLanguage() })
+	return Catalog.Say("optionLanguage", nil)
 }
 
 // OptionLanguage says "Language"
@@ -145,7 +145,7 @@ func (msgs Messages) OptionLanguage() string {
 // OptionLanguageDetect says "Detect"
 // in the language the app shows.
 func OptionLanguageDetect() string {
-	return i18n.Say(func(l string) string { return In(l).OptionLanguageDetect() })
+	return Catalog.Say("optionLanguageDetect", nil)
 }
 
 // OptionLanguageDetect says "Detect"
@@ -157,7 +157,7 @@ func (msgs Messages) OptionLanguageDetect() string {
 // OptionOutput says "Save as"
 // in the language the app shows.
 func OptionOutput() string {
-	return i18n.Say(func(l string) string { return In(l).OptionOutput() })
+	return Catalog.Say("optionOutput", nil)
 }
 
 // OptionOutput says "Save as"
@@ -169,7 +169,7 @@ func (msgs Messages) OptionOutput() string {
 // OptionOutputDetail says "Beside each file. Files of the same name go to the Recycle Bin."
 // in the language the app shows.
 func OptionOutputDetail() string {
-	return i18n.Say(func(l string) string { return In(l).OptionOutputDetail() })
+	return Catalog.Say("optionOutputDetail", nil)
 }
 
 // OptionOutputDetail says "Beside each file. Files of the same name go to the Recycle Bin."
@@ -181,7 +181,7 @@ func (msgs Messages) OptionOutputDetail() string {
 // OptionOutputDetailMac says "Beside each file. Files of the same name go to the Trash."
 // in the language the app shows.
 func OptionOutputDetailMac() string {
-	return i18n.Say(func(l string) string { return In(l).OptionOutputDetailMac() })
+	return Catalog.Say("optionOutputDetailMac", nil)
 }
 
 // OptionOutputDetailMac says "Beside each file. Files of the same name go to the Trash."
@@ -193,7 +193,7 @@ func (msgs Messages) OptionOutputDetailMac() string {
 // EmptyTitle says "Drop audio or video here"
 // in the language the app shows.
 func EmptyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyTitle() })
+	return Catalog.Say("emptyTitle", nil)
 }
 
 // EmptyTitle says "Drop audio or video here"
@@ -205,7 +205,7 @@ func (msgs Messages) EmptyTitle() string {
 // EmptyDetail says "Folders are searched for audio and video too."
 // in the language the app shows.
 func EmptyDetail() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyDetail() })
+	return Catalog.Say("emptyDetail", nil)
 }
 
 // EmptyDetail says "Folders are searched for audio and video too."
@@ -217,7 +217,7 @@ func (msgs Messages) EmptyDetail() string {
 // NoModelsTitle says "No models"
 // in the language the app shows.
 func NoModelsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).NoModelsTitle() })
+	return Catalog.Say("noModelsTitle", nil)
 }
 
 // NoModelsTitle says "No models"
@@ -229,7 +229,7 @@ func (msgs Messages) NoModelsTitle() string {
 // NoModelsDetailFirst says "The first file needs a speech model, downloaded once."
 // in the language the app shows.
 func NoModelsDetailFirst() string {
-	return i18n.Say(func(l string) string { return In(l).NoModelsDetailFirst() })
+	return Catalog.Say("noModelsDetailFirst", nil)
 }
 
 // NoModelsDetailFirst says "The first file needs a speech model, downloaded once."
@@ -241,7 +241,7 @@ func (msgs Messages) NoModelsDetailFirst() string {
 // NoModelsDetailDictate says "Download a model to start dictating."
 // in the language the app shows.
 func NoModelsDetailDictate() string {
-	return i18n.Say(func(l string) string { return In(l).NoModelsDetailDictate() })
+	return Catalog.Say("noModelsDetailDictate", nil)
 }
 
 // NoModelsDetailDictate says "Download a model to start dictating."
@@ -253,7 +253,7 @@ func (msgs Messages) NoModelsDetailDictate() string {
 // ModelsOther says "Other models…"
 // in the language the app shows.
 func ModelsOther() string {
-	return i18n.Say(func(l string) string { return In(l).ModelsOther() })
+	return Catalog.Say("modelsOther", nil)
 }
 
 // ModelsOther says "Other models…"
@@ -265,7 +265,7 @@ func (msgs Messages) ModelsOther() string {
 // StatusQueued says "Waiting"
 // in the language the app shows.
 func StatusQueued() string {
-	return i18n.Say(func(l string) string { return In(l).StatusQueued() })
+	return Catalog.Say("statusQueued", nil)
 }
 
 // StatusQueued says "Waiting"
@@ -277,7 +277,7 @@ func (msgs Messages) StatusQueued() string {
 // StatusRunning says "Transcribing {percent, number, percent}"
 // in the language the app shows.
 func StatusRunning(percent float64) string {
-	return i18n.Say(func(l string) string { return In(l).StatusRunning(percent) })
+	return Catalog.Say("statusRunning", map[string]any{"percent": percent})
 }
 
 // StatusRunning says "Transcribing {percent, number, percent}"
@@ -289,7 +289,7 @@ func (msgs Messages) StatusRunning(percent float64) string {
 // StatusStarting says "Transcribing"
 // in the language the app shows.
 func StatusStarting() string {
-	return i18n.Say(func(l string) string { return In(l).StatusStarting() })
+	return Catalog.Say("statusStarting", nil)
 }
 
 // StatusStarting says "Transcribing"
@@ -301,7 +301,7 @@ func (msgs Messages) StatusStarting() string {
 // StatusDone says "Done"
 // in the language the app shows.
 func StatusDone() string {
-	return i18n.Say(func(l string) string { return In(l).StatusDone() })
+	return Catalog.Say("statusDone", nil)
 }
 
 // StatusDone says "Done"
@@ -313,7 +313,7 @@ func (msgs Messages) StatusDone() string {
 // StatusCanceled says "Canceled"
 // in the language the app shows.
 func StatusCanceled() string {
-	return i18n.Say(func(l string) string { return In(l).StatusCanceled() })
+	return Catalog.Say("statusCanceled", nil)
 }
 
 // StatusCanceled says "Canceled"
@@ -325,7 +325,7 @@ func (msgs Messages) StatusCanceled() string {
 // StatusFailed says "Failed: {error}"
 // in the language the app shows.
 func StatusFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).StatusFailed(error) })
+	return Catalog.Say("statusFailed", map[string]any{"error": error})
 }
 
 // StatusFailed says "Failed: {error}"
@@ -337,7 +337,7 @@ func (msgs Messages) StatusFailed(error string) string {
 // ErrorUnsupported says "this format isn't supported"
 // in the language the app shows.
 func ErrorUnsupported() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorUnsupported() })
+	return Catalog.Say("errorUnsupported", nil)
 }
 
 // ErrorUnsupported says "this format isn't supported"
@@ -349,7 +349,7 @@ func (msgs Messages) ErrorUnsupported() string {
 // ErrorOwnFormat says "choose another format under Save as"
 // in the language the app shows.
 func ErrorOwnFormat() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorOwnFormat() })
+	return Catalog.Say("errorOwnFormat", nil)
 }
 
 // ErrorOwnFormat says "choose another format under Save as"
@@ -361,7 +361,7 @@ func (msgs Messages) ErrorOwnFormat() string {
 // ActionCancel says "Cancel"
 // in the language the app shows.
 func ActionCancel() string {
-	return i18n.Say(func(l string) string { return In(l).ActionCancel() })
+	return Catalog.Say("actionCancel", nil)
 }
 
 // ActionCancel says "Cancel"
@@ -373,7 +373,7 @@ func (msgs Messages) ActionCancel() string {
 // ActionOpen says "Open"
 // in the language the app shows.
 func ActionOpen() string {
-	return i18n.Say(func(l string) string { return In(l).ActionOpen() })
+	return Catalog.Say("actionOpen", nil)
 }
 
 // ActionOpen says "Open"
@@ -385,7 +385,7 @@ func (msgs Messages) ActionOpen() string {
 // ActionShow says "Show in folder"
 // in the language the app shows.
 func ActionShow() string {
-	return i18n.Say(func(l string) string { return In(l).ActionShow() })
+	return Catalog.Say("actionShow", nil)
 }
 
 // ActionShow says "Show in folder"
@@ -397,7 +397,7 @@ func (msgs Messages) ActionShow() string {
 // ActionRetry says "Retry"
 // in the language the app shows.
 func ActionRetry() string {
-	return i18n.Say(func(l string) string { return In(l).ActionRetry() })
+	return Catalog.Say("actionRetry", nil)
 }
 
 // ActionRetry says "Retry"
@@ -409,7 +409,7 @@ func (msgs Messages) ActionRetry() string {
 // ActionRemove says "Remove"
 // in the language the app shows.
 func ActionRemove() string {
-	return i18n.Say(func(l string) string { return In(l).ActionRemove() })
+	return Catalog.Say("actionRemove", nil)
 }
 
 // ActionRemove says "Remove"
@@ -421,7 +421,7 @@ func (msgs Messages) ActionRemove() string {
 // SettingsLook says "Appearance"
 // in the language the app shows.
 func SettingsLook() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLook() })
+	return Catalog.Say("settingsLook", nil)
 }
 
 // SettingsLook says "Appearance"
@@ -433,7 +433,7 @@ func (msgs Messages) SettingsLook() string {
 // ThemeLabel says "Theme"
 // in the language the app shows.
 func ThemeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeLabel() })
+	return Catalog.Say("themeLabel", nil)
 }
 
 // ThemeLabel says "Theme"
@@ -445,7 +445,7 @@ func (msgs Messages) ThemeLabel() string {
 // ThemeSystem says "System"
 // in the language the app shows.
 func ThemeSystem() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeSystem() })
+	return Catalog.Say("themeSystem", nil)
 }
 
 // ThemeSystem says "System"
@@ -457,7 +457,7 @@ func (msgs Messages) ThemeSystem() string {
 // ThemeLight says "Light"
 // in the language the app shows.
 func ThemeLight() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeLight() })
+	return Catalog.Say("themeLight", nil)
 }
 
 // ThemeLight says "Light"
@@ -469,7 +469,7 @@ func (msgs Messages) ThemeLight() string {
 // ThemeDark says "Dark"
 // in the language the app shows.
 func ThemeDark() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeDark() })
+	return Catalog.Say("themeDark", nil)
 }
 
 // ThemeDark says "Dark"
@@ -481,7 +481,7 @@ func (msgs Messages) ThemeDark() string {
 // LanguageLabel says "Language"
 // in the language the app shows.
 func LanguageLabel() string {
-	return i18n.Say(func(l string) string { return In(l).LanguageLabel() })
+	return Catalog.Say("languageLabel", nil)
 }
 
 // LanguageLabel says "Language"
@@ -493,7 +493,7 @@ func (msgs Messages) LanguageLabel() string {
 // LanguageSystem says "System"
 // in the language the app shows.
 func LanguageSystem() string {
-	return i18n.Say(func(l string) string { return In(l).LanguageSystem() })
+	return Catalog.Say("languageSystem", nil)
 }
 
 // LanguageSystem says "System"
@@ -505,7 +505,7 @@ func (msgs Messages) LanguageSystem() string {
 // SettingsModels says "Models"
 // in the language the app shows.
 func SettingsModels() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModels() })
+	return Catalog.Say("settingsModels", nil)
 }
 
 // SettingsModels says "Models"
@@ -517,7 +517,7 @@ func (msgs Messages) SettingsModels() string {
 // ModelsFolder says "Models folder"
 // in the language the app shows.
 func ModelsFolder() string {
-	return i18n.Say(func(l string) string { return In(l).ModelsFolder() })
+	return Catalog.Say("modelsFolder", nil)
 }
 
 // ModelsFolder says "Models folder"
@@ -529,7 +529,7 @@ func (msgs Messages) ModelsFolder() string {
 // ModelsOpen says "Open"
 // in the language the app shows.
 func ModelsOpen() string {
-	return i18n.Say(func(l string) string { return In(l).ModelsOpen() })
+	return Catalog.Say("modelsOpen", nil)
 }
 
 // ModelsOpen says "Open"
@@ -541,7 +541,7 @@ func (msgs Messages) ModelsOpen() string {
 // ModelsChange says "Change…"
 // in the language the app shows.
 func ModelsChange() string {
-	return i18n.Say(func(l string) string { return In(l).ModelsChange() })
+	return Catalog.Say("modelsChange", nil)
 }
 
 // ModelsChange says "Change…"
@@ -553,7 +553,7 @@ func (msgs Messages) ModelsChange() string {
 // ModelsPickTitle says "Choose the models folder"
 // in the language the app shows.
 func ModelsPickTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ModelsPickTitle() })
+	return Catalog.Say("modelsPickTitle", nil)
 }
 
 // ModelsPickTitle says "Choose the models folder"
@@ -565,7 +565,7 @@ func (msgs Messages) ModelsPickTitle() string {
 // StartFailed says "Tapescript couldn't start"
 // in the language the app shows.
 func StartFailed() string {
-	return i18n.Say(func(l string) string { return In(l).StartFailed() })
+	return Catalog.Say("startFailed", nil)
 }
 
 // StartFailed says "Tapescript couldn't start"
@@ -577,7 +577,7 @@ func (msgs Messages) StartFailed() string {
 // ModelNoteNano says "Fast, and accurate in English"
 // in the language the app shows.
 func ModelNoteNano() string {
-	return i18n.Say(func(l string) string { return In(l).ModelNoteNano() })
+	return Catalog.Say("modelNoteNano", nil)
 }
 
 // ModelNoteNano says "Fast, and accurate in English"
@@ -589,7 +589,7 @@ func (msgs Messages) ModelNoteNano() string {
 // ModelNoteCohere says "More accurate than Nano, and slower"
 // in the language the app shows.
 func ModelNoteCohere() string {
-	return i18n.Say(func(l string) string { return In(l).ModelNoteCohere() })
+	return Catalog.Say("modelNoteCohere", nil)
 }
 
 // ModelNoteCohere says "More accurate than Nano, and slower"
@@ -601,7 +601,7 @@ func (msgs Messages) ModelNoteCohere() string {
 // ModelNoteQwenSmall says "Best for Chinese; subtitle times are rougher"
 // in the language the app shows.
 func ModelNoteQwenSmall() string {
-	return i18n.Say(func(l string) string { return In(l).ModelNoteQwenSmall() })
+	return Catalog.Say("modelNoteQwenSmall", nil)
 }
 
 // ModelNoteQwenSmall says "Best for Chinese; subtitle times are rougher"
@@ -613,7 +613,7 @@ func (msgs Messages) ModelNoteQwenSmall() string {
 // ModelNoteQwenLarge says "More accurate than 0.6B, and slower; subtitle times are rougher"
 // in the language the app shows.
 func ModelNoteQwenLarge() string {
-	return i18n.Say(func(l string) string { return In(l).ModelNoteQwenLarge() })
+	return Catalog.Say("modelNoteQwenLarge", nil)
 }
 
 // ModelNoteQwenLarge says "More accurate than 0.6B, and slower; subtitle times are rougher"
@@ -625,7 +625,7 @@ func (msgs Messages) ModelNoteQwenLarge() string {
 // ModelDownload says "Download"
 // in the language the app shows.
 func ModelDownload() string {
-	return i18n.Say(func(l string) string { return In(l).ModelDownload() })
+	return Catalog.Say("modelDownload", nil)
 }
 
 // ModelDownload says "Download"
@@ -637,7 +637,7 @@ func (msgs Messages) ModelDownload() string {
 // ModelDelete says "Delete"
 // in the language the app shows.
 func ModelDelete() string {
-	return i18n.Say(func(l string) string { return In(l).ModelDelete() })
+	return Catalog.Say("modelDelete", nil)
 }
 
 // ModelDelete says "Delete"
@@ -649,7 +649,7 @@ func (msgs Messages) ModelDelete() string {
 // ModelDeleteTitle says "Delete {name}?"
 // in the language the app shows.
 func ModelDeleteTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).ModelDeleteTitle(name) })
+	return Catalog.Say("modelDeleteTitle", map[string]any{"name": name})
 }
 
 // ModelDeleteTitle says "Delete {name}?"
@@ -661,7 +661,7 @@ func (msgs Messages) ModelDeleteTitle(name string) string {
 // ModelDeleteMessage says "Using it again takes downloading it again."
 // in the language the app shows.
 func ModelDeleteMessage() string {
-	return i18n.Say(func(l string) string { return In(l).ModelDeleteMessage() })
+	return Catalog.Say("modelDeleteMessage", nil)
 }
 
 // ModelDeleteMessage says "Using it again takes downloading it again."
@@ -673,7 +673,7 @@ func (msgs Messages) ModelDeleteMessage() string {
 // ModelDownloading says "Downloading {percent, number, percent}"
 // in the language the app shows.
 func ModelDownloading(percent float64) string {
-	return i18n.Say(func(l string) string { return In(l).ModelDownloading(percent) })
+	return Catalog.Say("modelDownloading", map[string]any{"percent": percent})
 }
 
 // ModelDownloading says "Downloading {percent, number, percent}"
@@ -685,7 +685,7 @@ func (msgs Messages) ModelDownloading(percent float64) string {
 // ModelFailed says "Download failed: {error}"
 // in the language the app shows.
 func ModelFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).ModelFailed(error) })
+	return Catalog.Say("modelFailed", map[string]any{"error": error})
 }
 
 // ModelFailed says "Download failed: {error}"
@@ -697,7 +697,7 @@ func (msgs Messages) ModelFailed(error string) string {
 // ModelCorrupt says "the file that arrived is damaged"
 // in the language the app shows.
 func ModelCorrupt() string {
-	return i18n.Say(func(l string) string { return In(l).ModelCorrupt() })
+	return Catalog.Say("modelCorrupt", nil)
 }
 
 // ModelCorrupt says "the file that arrived is damaged"
@@ -709,7 +709,7 @@ func (msgs Messages) ModelCorrupt() string {
 // ModelDownloadButton says "Download {name} ({size})"
 // in the language the app shows.
 func ModelDownloadButton(name string, size string) string {
-	return i18n.Say(func(l string) string { return In(l).ModelDownloadButton(name, size) })
+	return Catalog.Say("modelDownloadButton", map[string]any{"name": name, "size": size})
 }
 
 // ModelDownloadButton says "Download {name} ({size})"
@@ -721,7 +721,7 @@ func (msgs Messages) ModelDownloadButton(name string, size string) string {
 // NoModelsDetailDownload says "Download a model to start transcribing."
 // in the language the app shows.
 func NoModelsDetailDownload() string {
-	return i18n.Say(func(l string) string { return In(l).NoModelsDetailDownload() })
+	return Catalog.Say("noModelsDetailDownload", nil)
 }
 
 // NoModelsDetailDownload says "Download a model to start transcribing."
@@ -733,7 +733,7 @@ func (msgs Messages) NoModelsDetailDownload() string {
 // StatusLeft says "Transcribing {percent, number, percent} · about {minutes, plural, one {# minute} other {# minutes}} left"
 // in the language the app shows.
 func StatusLeft(percent float64, minutes int) string {
-	return i18n.Say(func(l string) string { return In(l).StatusLeft(percent, minutes) })
+	return Catalog.Say("statusLeft", map[string]any{"percent": percent, "minutes": minutes})
 }
 
 // StatusLeft says "Transcribing {percent, number, percent} · about {minutes, plural, one {# minute} other {# minutes}} left"
@@ -745,7 +745,7 @@ func (msgs Messages) StatusLeft(percent float64, minutes int) string {
 // SettingsSystem says "System"
 // in the language the app shows.
 func SettingsSystem() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSystem() })
+	return Catalog.Say("settingsSystem", nil)
 }
 
 // SettingsSystem says "System"
@@ -757,7 +757,7 @@ func (msgs Messages) SettingsSystem() string {
 // SendToLabel says "Show in the Send to menu"
 // in the language the app shows.
 func SendToLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SendToLabel() })
+	return Catalog.Say("sendToLabel", nil)
 }
 
 // SendToLabel says "Show in the Send to menu"
@@ -769,7 +769,7 @@ func (msgs Messages) SendToLabel() string {
 // SendToDetail says "Right-click files or folders, then Send to › {app}, to transcribe them"
 // in the language the app shows.
 func SendToDetail(app string) string {
-	return i18n.Say(func(l string) string { return In(l).SendToDetail(app) })
+	return Catalog.Say("sendToDetail", map[string]any{"app": app})
 }
 
 // SendToDetail says "Right-click files or folders, then Send to › {app}, to transcribe them"
@@ -781,7 +781,7 @@ func (msgs Messages) SendToDetail(app string) string {
 // QuitTitle says "Quit while transcribing?"
 // in the language the app shows.
 func QuitTitle() string {
-	return i18n.Say(func(l string) string { return In(l).QuitTitle() })
+	return Catalog.Say("quitTitle", nil)
 }
 
 // QuitTitle says "Quit while transcribing?"
@@ -793,7 +793,7 @@ func (msgs Messages) QuitTitle() string {
 // QuitMessage says "Files not finished start over the next time Tapescript opens."
 // in the language the app shows.
 func QuitMessage() string {
-	return i18n.Say(func(l string) string { return In(l).QuitMessage() })
+	return Catalog.Say("quitMessage", nil)
 }
 
 // QuitMessage says "Files not finished start over the next time Tapescript opens."
@@ -805,7 +805,7 @@ func (msgs Messages) QuitMessage() string {
 // QuitKeep says "Keep transcribing"
 // in the language the app shows.
 func QuitKeep() string {
-	return i18n.Say(func(l string) string { return In(l).QuitKeep() })
+	return Catalog.Say("quitKeep", nil)
 }
 
 // QuitKeep says "Keep transcribing"
@@ -817,7 +817,7 @@ func (msgs Messages) QuitKeep() string {
 // QuitButton says "Quit"
 // in the language the app shows.
 func QuitButton() string {
-	return i18n.Say(func(l string) string { return In(l).QuitButton() })
+	return Catalog.Say("quitButton", nil)
 }
 
 // QuitButton says "Quit"
@@ -829,7 +829,7 @@ func (msgs Messages) QuitButton() string {
 // ActionCancelDownload says "Cancel"
 // in the language the app shows.
 func ActionCancelDownload() string {
-	return i18n.Say(func(l string) string { return In(l).ActionCancelDownload() })
+	return Catalog.Say("actionCancelDownload", nil)
 }
 
 // ActionCancelDownload says "Cancel"
@@ -841,7 +841,7 @@ func (msgs Messages) ActionCancelDownload() string {
 // PageDictate says "Dictate"
 // in the language the app shows.
 func PageDictate() string {
-	return i18n.Say(func(l string) string { return In(l).PageDictate() })
+	return Catalog.Say("pageDictate", nil)
 }
 
 // PageDictate says "Dictate"
@@ -853,7 +853,7 @@ func (msgs Messages) PageDictate() string {
 // DictateStart says "Start dictating"
 // in the language the app shows.
 func DictateStart() string {
-	return i18n.Say(func(l string) string { return In(l).DictateStart() })
+	return Catalog.Say("dictateStart", nil)
 }
 
 // DictateStart says "Start dictating"
@@ -865,7 +865,7 @@ func (msgs Messages) DictateStart() string {
 // DictateStop says "Stop"
 // in the language the app shows.
 func DictateStop() string {
-	return i18n.Say(func(l string) string { return In(l).DictateStop() })
+	return Catalog.Say("dictateStop", nil)
 }
 
 // DictateStop says "Stop"
@@ -877,7 +877,7 @@ func (msgs Messages) DictateStop() string {
 // DictateHint says "Click to start, or press {shortcut} in any app"
 // in the language the app shows.
 func DictateHint(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).DictateHint(shortcut) })
+	return Catalog.Say("dictateHint", map[string]any{"shortcut": shortcut})
 }
 
 // DictateHint says "Click to start, or press {shortcut} in any app"
@@ -889,7 +889,7 @@ func (msgs Messages) DictateHint(shortcut string) string {
 // DictateHintNoShortcut says "Click to start"
 // in the language the app shows.
 func DictateHintNoShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).DictateHintNoShortcut() })
+	return Catalog.Say("dictateHintNoShortcut", nil)
 }
 
 // DictateHintNoShortcut says "Click to start"
@@ -901,7 +901,7 @@ func (msgs Messages) DictateHintNoShortcut() string {
 // DictateListening says "Listening {time}"
 // in the language the app shows.
 func DictateListening(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).DictateListening(time_) })
+	return Catalog.Say("dictateListening", map[string]any{"time": time_})
 }
 
 // DictateListening says "Listening {time}"
@@ -913,7 +913,7 @@ func (msgs Messages) DictateListening(time_ string) string {
 // DictateTranscribing says "Transcribing…"
 // in the language the app shows.
 func DictateTranscribing() string {
-	return i18n.Say(func(l string) string { return In(l).DictateTranscribing() })
+	return Catalog.Say("dictateTranscribing", nil)
 }
 
 // DictateTranscribing says "Transcribing…"
@@ -925,7 +925,7 @@ func (msgs Messages) DictateTranscribing() string {
 // DictateDiscardAgain says "Press again to discard"
 // in the language the app shows.
 func DictateDiscardAgain() string {
-	return i18n.Say(func(l string) string { return In(l).DictateDiscardAgain() })
+	return Catalog.Say("dictateDiscardAgain", nil)
 }
 
 // DictateDiscardAgain says "Press again to discard"
@@ -937,7 +937,7 @@ func (msgs Messages) DictateDiscardAgain() string {
 // DictateRecovered says "Recovered an unfinished dictation"
 // in the language the app shows.
 func DictateRecovered() string {
-	return i18n.Say(func(l string) string { return In(l).DictateRecovered() })
+	return Catalog.Say("dictateRecovered", nil)
 }
 
 // DictateRecovered says "Recovered an unfinished dictation"
@@ -949,7 +949,7 @@ func (msgs Messages) DictateRecovered() string {
 // DictateCopy says "Copy"
 // in the language the app shows.
 func DictateCopy() string {
-	return i18n.Say(func(l string) string { return In(l).DictateCopy() })
+	return Catalog.Say("dictateCopy", nil)
 }
 
 // DictateCopy says "Copy"
@@ -961,7 +961,7 @@ func (msgs Messages) DictateCopy() string {
 // DictateCopied says "Copied"
 // in the language the app shows.
 func DictateCopied() string {
-	return i18n.Say(func(l string) string { return In(l).DictateCopied() })
+	return Catalog.Say("dictateCopied", nil)
 }
 
 // DictateCopied says "Copied"
@@ -973,7 +973,7 @@ func (msgs Messages) DictateCopied() string {
 // DictateNoModel says "Download a model first"
 // in the language the app shows.
 func DictateNoModel() string {
-	return i18n.Say(func(l string) string { return In(l).DictateNoModel() })
+	return Catalog.Say("dictateNoModel", nil)
 }
 
 // DictateNoModel says "Download a model first"
@@ -985,7 +985,7 @@ func (msgs Messages) DictateNoModel() string {
 // DictateNoMic says "No microphone found"
 // in the language the app shows.
 func DictateNoMic() string {
-	return i18n.Say(func(l string) string { return In(l).DictateNoMic() })
+	return Catalog.Say("dictateNoMic", nil)
 }
 
 // DictateNoMic says "No microphone found"
@@ -997,7 +997,7 @@ func (msgs Messages) DictateNoMic() string {
 // DictateMicFailed says "The microphone couldn't start"
 // in the language the app shows.
 func DictateMicFailed() string {
-	return i18n.Say(func(l string) string { return In(l).DictateMicFailed() })
+	return Catalog.Say("dictateMicFailed", nil)
 }
 
 // DictateMicFailed says "The microphone couldn't start"
@@ -1009,7 +1009,7 @@ func (msgs Messages) DictateMicFailed() string {
 // DictateMicSettings says "Microphone settings"
 // in the language the app shows.
 func DictateMicSettings() string {
-	return i18n.Say(func(l string) string { return In(l).DictateMicSettings() })
+	return Catalog.Say("dictateMicSettings", nil)
 }
 
 // DictateMicSettings says "Microphone settings"
@@ -1021,7 +1021,7 @@ func (msgs Messages) DictateMicSettings() string {
 // PasteElevated says "Apps run as administrator take no typed text. The text is copied."
 // in the language the app shows.
 func PasteElevated() string {
-	return i18n.Say(func(l string) string { return In(l).PasteElevated() })
+	return Catalog.Say("pasteElevated", nil)
 }
 
 // PasteElevated says "Apps run as administrator take no typed text. The text is copied."
@@ -1033,7 +1033,7 @@ func (msgs Messages) PasteElevated() string {
 // PasteNoAccess says "Typing into other apps needs Accessibility access. The text is copied."
 // in the language the app shows.
 func PasteNoAccess() string {
-	return i18n.Say(func(l string) string { return In(l).PasteNoAccess() })
+	return Catalog.Say("pasteNoAccess", nil)
 }
 
 // PasteNoAccess says "Typing into other apps needs Accessibility access. The text is copied."
@@ -1045,7 +1045,7 @@ func (msgs Messages) PasteNoAccess() string {
 // PasteAllow says "Allow"
 // in the language the app shows.
 func PasteAllow() string {
-	return i18n.Say(func(l string) string { return In(l).PasteAllow() })
+	return Catalog.Say("pasteAllow", nil)
 }
 
 // PasteAllow says "Allow"
@@ -1057,7 +1057,7 @@ func (msgs Messages) PasteAllow() string {
 // PasteFailed says "Couldn't type the text. Copy it from the Dictate page."
 // in the language the app shows.
 func PasteFailed() string {
-	return i18n.Say(func(l string) string { return In(l).PasteFailed() })
+	return Catalog.Say("pasteFailed", nil)
 }
 
 // PasteFailed says "Couldn't type the text. Copy it from the Dictate page."
@@ -1069,7 +1069,7 @@ func (msgs Messages) PasteFailed() string {
 // ShortcutLabel says "Shortcut"
 // in the language the app shows.
 func ShortcutLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutLabel() })
+	return Catalog.Say("shortcutLabel", nil)
 }
 
 // ShortcutLabel says "Shortcut"
@@ -1081,7 +1081,7 @@ func (msgs Messages) ShortcutLabel() string {
 // ShortcutDetail says "Press once to start, again to stop, in any app"
 // in the language the app shows.
 func ShortcutDetail() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutDetail() })
+	return Catalog.Say("shortcutDetail", nil)
 }
 
 // ShortcutDetail says "Press once to start, again to stop, in any app"
@@ -1093,7 +1093,7 @@ func (msgs Messages) ShortcutDetail() string {
 // ShortcutTaken says "Another app uses this shortcut"
 // in the language the app shows.
 func ShortcutTaken() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutTaken() })
+	return Catalog.Say("shortcutTaken", nil)
 }
 
 // ShortcutTaken says "Another app uses this shortcut"
@@ -1105,7 +1105,7 @@ func (msgs Messages) ShortcutTaken() string {
 // DictateMicDenied says "No access to the microphone"
 // in the language the app shows.
 func DictateMicDenied() string {
-	return i18n.Say(func(l string) string { return In(l).DictateMicDenied() })
+	return Catalog.Say("dictateMicDenied", nil)
 }
 
 // DictateMicDenied says "No access to the microphone"
@@ -1117,7 +1117,7 @@ func (msgs Messages) DictateMicDenied() string {
 // KeepTextLabel says "Keep dictated text on the clipboard"
 // in the language the app shows.
 func KeepTextLabel() string {
-	return i18n.Say(func(l string) string { return In(l).KeepTextLabel() })
+	return Catalog.Say("keepTextLabel", nil)
 }
 
 // KeepTextLabel says "Keep dictated text on the clipboard"
@@ -1129,7 +1129,7 @@ func (msgs Messages) KeepTextLabel() string {
 // KeepTextDetail says "Replaces what you copied, and goes into clipboard history"
 // in the language the app shows.
 func KeepTextDetail() string {
-	return i18n.Say(func(l string) string { return In(l).KeepTextDetail() })
+	return Catalog.Say("keepTextDetail", nil)
 }
 
 // KeepTextDetail says "Replaces what you copied, and goes into clipboard history"
@@ -1141,7 +1141,7 @@ func (msgs Messages) KeepTextDetail() string {
 // SoundsLabel says "Start and stop sounds"
 // in the language the app shows.
 func SoundsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SoundsLabel() })
+	return Catalog.Say("soundsLabel", nil)
 }
 
 // SoundsLabel says "Start and stop sounds"
@@ -1153,7 +1153,7 @@ func (msgs Messages) SoundsLabel() string {
 // LoginLabel says "Open at login"
 // in the language the app shows.
 func LoginLabel() string {
-	return i18n.Say(func(l string) string { return In(l).LoginLabel() })
+	return Catalog.Say("loginLabel", nil)
 }
 
 // LoginLabel says "Open at login"
@@ -1165,7 +1165,7 @@ func (msgs Messages) LoginLabel() string {
 // LoginDetailTray says "Starts in the system tray without opening a window"
 // in the language the app shows.
 func LoginDetailTray() string {
-	return i18n.Say(func(l string) string { return In(l).LoginDetailTray() })
+	return Catalog.Say("loginDetailTray", nil)
 }
 
 // LoginDetailTray says "Starts in the system tray without opening a window"
@@ -1177,7 +1177,7 @@ func (msgs Messages) LoginDetailTray() string {
 // LoginDetailMenuBar says "Starts in the menu bar without opening a window"
 // in the language the app shows.
 func LoginDetailMenuBar() string {
-	return i18n.Say(func(l string) string { return In(l).LoginDetailMenuBar() })
+	return Catalog.Say("loginDetailMenuBar", nil)
 }
 
 // LoginDetailMenuBar says "Starts in the menu bar without opening a window"
@@ -1189,7 +1189,7 @@ func (msgs Messages) LoginDetailMenuBar() string {
 // TrayOpen says "Open Tapescript"
 // in the language the app shows.
 func TrayOpen() string {
-	return i18n.Say(func(l string) string { return In(l).TrayOpen() })
+	return Catalog.Say("trayOpen", nil)
 }
 
 // TrayOpen says "Open Tapescript"
@@ -1201,7 +1201,7 @@ func (msgs Messages) TrayOpen() string {
 // TrayStop says "Stop dictating"
 // in the language the app shows.
 func TrayStop() string {
-	return i18n.Say(func(l string) string { return In(l).TrayStop() })
+	return Catalog.Say("trayStop", nil)
 }
 
 // TrayStop says "Stop dictating"
@@ -1213,7 +1213,7 @@ func (msgs Messages) TrayStop() string {
 // SettingsAbout says "About"
 // in the language the app shows.
 func SettingsAbout() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAbout() })
+	return Catalog.Say("settingsAbout", nil)
 }
 
 // SettingsAbout says "About"
@@ -1225,7 +1225,7 @@ func (msgs Messages) SettingsAbout() string {
 // AboutVersion says "Version"
 // in the language the app shows.
 func AboutVersion() string {
-	return i18n.Say(func(l string) string { return In(l).AboutVersion() })
+	return Catalog.Say("aboutVersion", nil)
 }
 
 // AboutVersion says "Version"
@@ -1237,7 +1237,7 @@ func (msgs Messages) AboutVersion() string {
 // AboutLicenses says "Third-party licenses"
 // in the language the app shows.
 func AboutLicenses() string {
-	return i18n.Say(func(l string) string { return In(l).AboutLicenses() })
+	return Catalog.Say("aboutLicenses", nil)
 }
 
 // AboutLicenses says "Third-party licenses"
@@ -1249,7 +1249,7 @@ func (msgs Messages) AboutLicenses() string {
 // AboutShow says "Show"
 // in the language the app shows.
 func AboutShow() string {
-	return i18n.Say(func(l string) string { return In(l).AboutShow() })
+	return Catalog.Say("aboutShow", nil)
 }
 
 // AboutShow says "Show"
@@ -1261,7 +1261,7 @@ func (msgs Messages) AboutShow() string {
 // ErrorDiskFull says "the disk is full"
 // in the language the app shows.
 func ErrorDiskFull() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorDiskFull() })
+	return Catalog.Say("errorDiskFull", nil)
 }
 
 // ErrorDiskFull says "the disk is full"
@@ -1273,7 +1273,7 @@ func (msgs Messages) ErrorDiskFull() string {
 // ErrorPermission says "access is denied"
 // in the language the app shows.
 func ErrorPermission() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorPermission() })
+	return Catalog.Say("errorPermission", nil)
 }
 
 // ErrorPermission says "access is denied"
@@ -1285,7 +1285,7 @@ func (msgs Messages) ErrorPermission() string {
 // ErrorMissing says "the file is gone"
 // in the language the app shows.
 func ErrorMissing() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorMissing() })
+	return Catalog.Say("errorMissing", nil)
 }
 
 // ErrorMissing says "the file is gone"
@@ -1297,7 +1297,7 @@ func (msgs Messages) ErrorMissing() string {
 // ErrorServer says "the server didn't send the file"
 // in the language the app shows.
 func ErrorServer() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorServer() })
+	return Catalog.Say("errorServer", nil)
 }
 
 // ErrorServer says "the server didn't send the file"
@@ -1309,7 +1309,7 @@ func (msgs Messages) ErrorServer() string {
 // ErrorOffline says "can't reach the server. Check the internet connection"
 // in the language the app shows.
 func ErrorOffline() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorOffline() })
+	return Catalog.Say("errorOffline", nil)
 }
 
 // ErrorOffline says "can't reach the server. Check the internet connection"
@@ -1321,7 +1321,7 @@ func (msgs Messages) ErrorOffline() string {
 // ErrorSave says "couldn't save beside the file: {reason}"
 // in the language the app shows.
 func ErrorSave(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).ErrorSave(reason) })
+	return Catalog.Say("errorSave", map[string]any{"reason": reason})
 }
 
 // ErrorSave says "couldn't save beside the file: {reason}"
@@ -1333,7 +1333,7 @@ func (msgs Messages) ErrorSave(reason string) string {
 // ErrorSameName says "{name} in the queue saves to the same file names"
 // in the language the app shows.
 func ErrorSameName(name string) string {
-	return i18n.Say(func(l string) string { return In(l).ErrorSameName(name) })
+	return Catalog.Say("errorSameName", map[string]any{"name": name})
 }
 
 // ErrorSameName says "{name} in the queue saves to the same file names"
@@ -1345,7 +1345,7 @@ func (msgs Messages) ErrorSameName(name string) string {
 // ErrorModel says "the model can't be loaded. Delete it and download it again in Settings"
 // in the language the app shows.
 func ErrorModel() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorModel() })
+	return Catalog.Say("errorModel", nil)
 }
 
 // ErrorModel says "the model can't be loaded. Delete it and download it again in Settings"
@@ -1357,7 +1357,7 @@ func (msgs Messages) ErrorModel() string {
 // ErrorRuntime says "the speech engine is missing. Reinstall Tapescript"
 // in the language the app shows.
 func ErrorRuntime() string {
-	return i18n.Say(func(l string) string { return In(l).ErrorRuntime() })
+	return Catalog.Say("errorRuntime", nil)
 }
 
 // ErrorRuntime says "the speech engine is missing. Reinstall Tapescript"
@@ -1369,7 +1369,7 @@ func (msgs Messages) ErrorRuntime() string {
 // DictateFailed says "Couldn't transcribe: {error}"
 // in the language the app shows.
 func DictateFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).DictateFailed(error) })
+	return Catalog.Say("dictateFailed", map[string]any{"error": error})
 }
 
 // DictateFailed says "Couldn't transcribe: {error}"
@@ -1381,7 +1381,7 @@ func (msgs Messages) DictateFailed(error string) string {
 // AccessMic says "Microphone"
 // in the language the app shows.
 func AccessMic() string {
-	return i18n.Say(func(l string) string { return In(l).AccessMic() })
+	return Catalog.Say("accessMic", nil)
 }
 
 // AccessMic says "Microphone"
@@ -1393,7 +1393,7 @@ func (msgs Messages) AccessMic() string {
 // AccessMicDetail says "Used only while you dictate"
 // in the language the app shows.
 func AccessMicDetail() string {
-	return i18n.Say(func(l string) string { return In(l).AccessMicDetail() })
+	return Catalog.Say("accessMicDetail", nil)
 }
 
 // AccessMicDetail says "Used only while you dictate"
@@ -1405,7 +1405,7 @@ func (msgs Messages) AccessMicDetail() string {
 // AccessKeys says "Accessibility"
 // in the language the app shows.
 func AccessKeys() string {
-	return i18n.Say(func(l string) string { return In(l).AccessKeys() })
+	return Catalog.Say("accessKeys", nil)
 }
 
 // AccessKeys says "Accessibility"
@@ -1417,7 +1417,7 @@ func (msgs Messages) AccessKeys() string {
 // AccessKeysDetail says "Types what you dictate into other apps"
 // in the language the app shows.
 func AccessKeysDetail() string {
-	return i18n.Say(func(l string) string { return In(l).AccessKeysDetail() })
+	return Catalog.Say("accessKeysDetail", nil)
 }
 
 // AccessKeysDetail says "Types what you dictate into other apps"
@@ -1429,7 +1429,7 @@ func (msgs Messages) AccessKeysDetail() string {
 // NotifyTitle says "Transcription finished"
 // in the language the app shows.
 func NotifyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).NotifyTitle() })
+	return Catalog.Say("notifyTitle", nil)
 }
 
 // NotifyTitle says "Transcription finished"
@@ -1441,7 +1441,7 @@ func (msgs Messages) NotifyTitle() string {
 // NotifyDone says "{count, plural, one {# file} other {# files}} transcribed"
 // in the language the app shows.
 func NotifyDone(count int) string {
-	return i18n.Say(func(l string) string { return In(l).NotifyDone(count) })
+	return Catalog.Say("notifyDone", map[string]any{"count": count})
 }
 
 // NotifyDone says "{count, plural, one {# file} other {# files}} transcribed"
@@ -1453,7 +1453,7 @@ func (msgs Messages) NotifyDone(count int) string {
 // NotifyFailed says "{done} done, {failed} failed"
 // in the language the app shows.
 func NotifyFailed(done int, failed int) string {
-	return i18n.Say(func(l string) string { return In(l).NotifyFailed(done, failed) })
+	return Catalog.Say("notifyFailed", map[string]any{"done": done, "failed": failed})
 }
 
 // NotifyFailed says "{done} done, {failed} failed"
@@ -1465,7 +1465,7 @@ func (msgs Messages) NotifyFailed(done int, failed int) string {
 // OptionCues says "Subtitle length"
 // in the language the app shows.
 func OptionCues() string {
-	return i18n.Say(func(l string) string { return In(l).OptionCues() })
+	return Catalog.Say("optionCues", nil)
 }
 
 // OptionCues says "Subtitle length"
@@ -1477,7 +1477,7 @@ func (msgs Messages) OptionCues() string {
 // OptionCuesStandard says "Standard"
 // in the language the app shows.
 func OptionCuesStandard() string {
-	return i18n.Say(func(l string) string { return In(l).OptionCuesStandard() })
+	return Catalog.Say("optionCuesStandard", nil)
 }
 
 // OptionCuesStandard says "Standard"
@@ -1489,7 +1489,7 @@ func (msgs Messages) OptionCuesStandard() string {
 // OptionCuesShort says "Short"
 // in the language the app shows.
 func OptionCuesShort() string {
-	return i18n.Say(func(l string) string { return In(l).OptionCuesShort() })
+	return Catalog.Say("optionCuesShort", nil)
 }
 
 // OptionCuesShort says "Short"
@@ -1501,7 +1501,7 @@ func (msgs Messages) OptionCuesShort() string {
 // OptionCuesDetail says "Short lines suit vertical videos"
 // in the language the app shows.
 func OptionCuesDetail() string {
-	return i18n.Say(func(l string) string { return In(l).OptionCuesDetail() })
+	return Catalog.Say("optionCuesDetail", nil)
 }
 
 // OptionCuesDetail says "Short lines suit vertical videos"
@@ -1513,7 +1513,7 @@ func (msgs Messages) OptionCuesDetail() string {
 // HistoryTitle says "History"
 // in the language the app shows.
 func HistoryTitle() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryTitle() })
+	return Catalog.Say("historyTitle", nil)
 }
 
 // HistoryTitle says "History"
@@ -1525,7 +1525,7 @@ func (msgs Messages) HistoryTitle() string {
 // HistorySearch says "Search"
 // in the language the app shows.
 func HistorySearch() string {
-	return i18n.Say(func(l string) string { return In(l).HistorySearch() })
+	return Catalog.Say("historySearch", nil)
 }
 
 // HistorySearch says "Search"
@@ -1537,7 +1537,7 @@ func (msgs Messages) HistorySearch() string {
 // HistoryNoMatch says "No dictation matches"
 // in the language the app shows.
 func HistoryNoMatch() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryNoMatch() })
+	return Catalog.Say("historyNoMatch", nil)
 }
 
 // HistoryNoMatch says "No dictation matches"
@@ -1549,7 +1549,7 @@ func (msgs Messages) HistoryNoMatch() string {
 // DictateMore says "More"
 // in the language the app shows.
 func DictateMore() string {
-	return i18n.Say(func(l string) string { return In(l).DictateMore() })
+	return Catalog.Say("dictateMore", nil)
 }
 
 // DictateMore says "More"
@@ -1561,7 +1561,7 @@ func (msgs Messages) DictateMore() string {
 // DictateTranscribeAgain says "Transcribe again"
 // in the language the app shows.
 func DictateTranscribeAgain() string {
-	return i18n.Say(func(l string) string { return In(l).DictateTranscribeAgain() })
+	return Catalog.Say("dictateTranscribeAgain", nil)
 }
 
 // DictateTranscribeAgain says "Transcribe again"
@@ -1573,7 +1573,7 @@ func (msgs Messages) DictateTranscribeAgain() string {
 // DictateForgetAudio says "Delete recording"
 // in the language the app shows.
 func DictateForgetAudio() string {
-	return i18n.Say(func(l string) string { return In(l).DictateForgetAudio() })
+	return Catalog.Say("dictateForgetAudio", nil)
 }
 
 // DictateForgetAudio says "Delete recording"
@@ -1585,7 +1585,7 @@ func (msgs Messages) DictateForgetAudio() string {
 // DictateAudioUntil says "recording kept until {when}"
 // in the language the app shows.
 func DictateAudioUntil(when string) string {
-	return i18n.Say(func(l string) string { return In(l).DictateAudioUntil(when) })
+	return Catalog.Say("dictateAudioUntil", map[string]any{"when": when})
 }
 
 // DictateAudioUntil says "recording kept until {when}"
@@ -1597,7 +1597,7 @@ func (msgs Messages) DictateAudioUntil(when string) string {
 // HistoryClear says "Clear history"
 // in the language the app shows.
 func HistoryClear() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryClear() })
+	return Catalog.Say("historyClear", nil)
 }
 
 // HistoryClear says "Clear history"
@@ -1609,7 +1609,7 @@ func (msgs Messages) HistoryClear() string {
 // HistoryClearTitle says "Clear the dictation history?"
 // in the language the app shows.
 func HistoryClearTitle() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryClearTitle() })
+	return Catalog.Say("historyClearTitle", nil)
 }
 
 // HistoryClearTitle says "Clear the dictation history?"
@@ -1621,7 +1621,7 @@ func (msgs Messages) HistoryClearTitle() string {
 // FillersLabel says "Remove filler words"
 // in the language the app shows.
 func FillersLabel() string {
-	return i18n.Say(func(l string) string { return In(l).FillersLabel() })
+	return Catalog.Say("fillersLabel", nil)
 }
 
 // FillersLabel says "Remove filler words"
@@ -1633,7 +1633,7 @@ func (msgs Messages) FillersLabel() string {
 // FillersDetail says "Such as “um”, “uh” and “嗯”"
 // in the language the app shows.
 func FillersDetail() string {
-	return i18n.Say(func(l string) string { return In(l).FillersDetail() })
+	return Catalog.Say("fillersDetail", nil)
 }
 
 // FillersDetail says "Such as “um”, “uh” and “嗯”"
@@ -1645,7 +1645,7 @@ func (msgs Messages) FillersDetail() string {
 // AfterLabel says "After the text"
 // in the language the app shows.
 func AfterLabel() string {
-	return i18n.Say(func(l string) string { return In(l).AfterLabel() })
+	return Catalog.Say("afterLabel", nil)
 }
 
 // AfterLabel says "After the text"
@@ -1657,7 +1657,7 @@ func (msgs Messages) AfterLabel() string {
 // AfterNothing says "Nothing"
 // in the language the app shows.
 func AfterNothing() string {
-	return i18n.Say(func(l string) string { return In(l).AfterNothing() })
+	return Catalog.Say("afterNothing", nil)
 }
 
 // AfterNothing says "Nothing"
@@ -1669,7 +1669,7 @@ func (msgs Messages) AfterNothing() string {
 // AfterSpace says "Space"
 // in the language the app shows.
 func AfterSpace() string {
-	return i18n.Say(func(l string) string { return In(l).AfterSpace() })
+	return Catalog.Say("afterSpace", nil)
 }
 
 // AfterSpace says "Space"
@@ -1681,7 +1681,7 @@ func (msgs Messages) AfterSpace() string {
 // AfterEnter says "Enter"
 // in the language the app shows.
 func AfterEnter() string {
-	return i18n.Say(func(l string) string { return In(l).AfterEnter() })
+	return Catalog.Say("afterEnter", nil)
 }
 
 // AfterEnter says "Enter"
@@ -1693,7 +1693,7 @@ func (msgs Messages) AfterEnter() string {
 // TypingLabel says "Typing"
 // in the language the app shows.
 func TypingLabel() string {
-	return i18n.Say(func(l string) string { return In(l).TypingLabel() })
+	return Catalog.Say("typingLabel", nil)
 }
 
 // TypingLabel says "Typing"
@@ -1705,7 +1705,7 @@ func (msgs Messages) TypingLabel() string {
 // TypingDetail says "Typing each character works in apps that block pasting"
 // in the language the app shows.
 func TypingDetail() string {
-	return i18n.Say(func(l string) string { return In(l).TypingDetail() })
+	return Catalog.Say("typingDetail", nil)
 }
 
 // TypingDetail says "Typing each character works in apps that block pasting"
@@ -1717,7 +1717,7 @@ func (msgs Messages) TypingDetail() string {
 // TypingPaste says "Paste"
 // in the language the app shows.
 func TypingPaste() string {
-	return i18n.Say(func(l string) string { return In(l).TypingPaste() })
+	return Catalog.Say("typingPaste", nil)
 }
 
 // TypingPaste says "Paste"
@@ -1729,7 +1729,7 @@ func (msgs Messages) TypingPaste() string {
 // TypingShiftInsert says "Paste with Shift+Insert"
 // in the language the app shows.
 func TypingShiftInsert() string {
-	return i18n.Say(func(l string) string { return In(l).TypingShiftInsert() })
+	return Catalog.Say("typingShiftInsert", nil)
 }
 
 // TypingShiftInsert says "Paste with Shift+Insert"
@@ -1741,7 +1741,7 @@ func (msgs Messages) TypingShiftInsert() string {
 // TypingKeys says "Type each character"
 // in the language the app shows.
 func TypingKeys() string {
-	return i18n.Say(func(l string) string { return In(l).TypingKeys() })
+	return Catalog.Say("typingKeys", nil)
 }
 
 // TypingKeys says "Type each character"
@@ -1753,7 +1753,7 @@ func (msgs Messages) TypingKeys() string {
 // ReplaceTitle says "Replacements"
 // in the language the app shows.
 func ReplaceTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReplaceTitle() })
+	return Catalog.Say("replaceTitle", nil)
 }
 
 // ReplaceTitle says "Replacements"
@@ -1765,7 +1765,7 @@ func (msgs Messages) ReplaceTitle() string {
 // ReplaceDetail says "Dictation types the right side in place of the left: fix names the model gets wrong, or turn a short phrase into a lo…"
 // in the language the app shows.
 func ReplaceDetail() string {
-	return i18n.Say(func(l string) string { return In(l).ReplaceDetail() })
+	return Catalog.Say("replaceDetail", nil)
 }
 
 // ReplaceDetail says "Dictation types the right side in place of the left: fix names the model gets wrong, or turn a short phrase into a lo…"
@@ -1777,7 +1777,7 @@ func (msgs Messages) ReplaceDetail() string {
 // ReplaceHeard says "Replace"
 // in the language the app shows.
 func ReplaceHeard() string {
-	return i18n.Say(func(l string) string { return In(l).ReplaceHeard() })
+	return Catalog.Say("replaceHeard", nil)
 }
 
 // ReplaceHeard says "Replace"
@@ -1789,7 +1789,7 @@ func (msgs Messages) ReplaceHeard() string {
 // ReplaceTyped says "With"
 // in the language the app shows.
 func ReplaceTyped() string {
-	return i18n.Say(func(l string) string { return In(l).ReplaceTyped() })
+	return Catalog.Say("replaceTyped", nil)
 }
 
 // ReplaceTyped says "With"
@@ -1801,7 +1801,7 @@ func (msgs Messages) ReplaceTyped() string {
 // ReplaceAdd says "Add"
 // in the language the app shows.
 func ReplaceAdd() string {
-	return i18n.Say(func(l string) string { return In(l).ReplaceAdd() })
+	return Catalog.Say("replaceAdd", nil)
 }
 
 // ReplaceAdd says "Add"
@@ -1813,7 +1813,7 @@ func (msgs Messages) ReplaceAdd() string {
 // ChineseLabel says "Chinese characters"
 // in the language the app shows.
 func ChineseLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ChineseLabel() })
+	return Catalog.Say("chineseLabel", nil)
 }
 
 // ChineseLabel says "Chinese characters"
@@ -1825,7 +1825,7 @@ func (msgs Messages) ChineseLabel() string {
 // ChineseSimplified says "Simplified"
 // in the language the app shows.
 func ChineseSimplified() string {
-	return i18n.Say(func(l string) string { return In(l).ChineseSimplified() })
+	return Catalog.Say("chineseSimplified", nil)
 }
 
 // ChineseSimplified says "Simplified"
@@ -1837,7 +1837,7 @@ func (msgs Messages) ChineseSimplified() string {
 // ChineseTraditional says "Traditional"
 // in the language the app shows.
 func ChineseTraditional() string {
-	return i18n.Say(func(l string) string { return In(l).ChineseTraditional() })
+	return Catalog.Say("chineseTraditional", nil)
 }
 
 // ChineseTraditional says "Traditional"
@@ -1849,7 +1849,7 @@ func (msgs Messages) ChineseTraditional() string {
 // DictateModelSame says "Same as Transcribe"
 // in the language the app shows.
 func DictateModelSame() string {
-	return i18n.Say(func(l string) string { return In(l).DictateModelSame() })
+	return Catalog.Say("dictateModelSame", nil)
 }
 
 // DictateModelSame says "Same as Transcribe"
@@ -1861,7 +1861,7 @@ func (msgs Messages) DictateModelSame() string {
 // DictateModelLabel says "Dictation model"
 // in the language the app shows.
 func DictateModelLabel() string {
-	return i18n.Say(func(l string) string { return In(l).DictateModelLabel() })
+	return Catalog.Say("dictateModelLabel", nil)
 }
 
 // DictateModelLabel says "Dictation model"
@@ -1873,7 +1873,7 @@ func (msgs Messages) DictateModelLabel() string {
 // DeviceLabel says "Run on"
 // in the language the app shows.
 func DeviceLabel() string {
-	return i18n.Say(func(l string) string { return In(l).DeviceLabel() })
+	return Catalog.Say("deviceLabel", nil)
 }
 
 // DeviceLabel says "Run on"
@@ -1885,7 +1885,7 @@ func (msgs Messages) DeviceLabel() string {
 // DeviceAuto says "Automatic"
 // in the language the app shows.
 func DeviceAuto() string {
-	return i18n.Say(func(l string) string { return In(l).DeviceAuto() })
+	return Catalog.Say("deviceAuto", nil)
 }
 
 // DeviceAuto says "Automatic"
@@ -1897,7 +1897,7 @@ func (msgs Messages) DeviceAuto() string {
 // DeviceDetail says "Choose the CPU if the graphics card gives errors"
 // in the language the app shows.
 func DeviceDetail() string {
-	return i18n.Say(func(l string) string { return In(l).DeviceDetail() })
+	return Catalog.Say("deviceDetail", nil)
 }
 
 // DeviceDetail says "Choose the CPU if the graphics card gives errors"
@@ -1909,7 +1909,7 @@ func (msgs Messages) DeviceDetail() string {
 // MicLabel says "Microphone"
 // in the language the app shows.
 func MicLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MicLabel() })
+	return Catalog.Say("micLabel", nil)
 }
 
 // MicLabel says "Microphone"
@@ -1921,7 +1921,7 @@ func (msgs Messages) MicLabel() string {
 // MicDefault says "System default"
 // in the language the app shows.
 func MicDefault() string {
-	return i18n.Say(func(l string) string { return In(l).MicDefault() })
+	return Catalog.Say("micDefault", nil)
 }
 
 // MicDefault says "System default"
@@ -1933,7 +1933,7 @@ func (msgs Messages) MicDefault() string {
 // MicGone says "{name} (not connected)"
 // in the language the app shows.
 func MicGone(name string) string {
-	return i18n.Say(func(l string) string { return In(l).MicGone(name) })
+	return Catalog.Say("micGone", map[string]any{"name": name})
 }
 
 // MicGone says "{name} (not connected)"
@@ -1945,7 +1945,7 @@ func (msgs Messages) MicGone(name string) string {
 // ShortcutDetailHold says "Hold it while you speak, in any app"
 // in the language the app shows.
 func ShortcutDetailHold() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutDetailHold() })
+	return Catalog.Say("shortcutDetailHold", nil)
 }
 
 // ShortcutDetailHold says "Hold it while you speak, in any app"
@@ -1957,7 +1957,7 @@ func (msgs Messages) ShortcutDetailHold() string {
 // HoldLabel says "Hold to talk"
 // in the language the app shows.
 func HoldLabel() string {
-	return i18n.Say(func(l string) string { return In(l).HoldLabel() })
+	return Catalog.Say("holdLabel", nil)
 }
 
 // HoldLabel says "Hold to talk"
@@ -1969,7 +1969,7 @@ func (msgs Messages) HoldLabel() string {
 // DictateHintHold says "Click to start, or hold {shortcut} in any app"
 // in the language the app shows.
 func DictateHintHold(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).DictateHintHold(shortcut) })
+	return Catalog.Say("dictateHintHold", map[string]any{"shortcut": shortcut})
 }
 
 // DictateHintHold says "Click to start, or hold {shortcut} in any app"
@@ -1981,7 +1981,7 @@ func (msgs Messages) DictateHintHold(shortcut string) string {
 // MuteLabel says "Mute other sound while dictating"
 // in the language the app shows.
 func MuteLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MuteLabel() })
+	return Catalog.Say("muteLabel", nil)
 }
 
 // MuteLabel says "Mute other sound while dictating"
@@ -1993,7 +1993,7 @@ func (msgs Messages) MuteLabel() string {
 // StatusNoModel says "Waiting for a model"
 // in the language the app shows.
 func StatusNoModel() string {
-	return i18n.Say(func(l string) string { return In(l).StatusNoModel() })
+	return Catalog.Say("statusNoModel", nil)
 }
 
 // StatusNoModel says "Waiting for a model"
@@ -2005,7 +2005,7 @@ func (msgs Messages) StatusNoModel() string {
 // DictateDone says "Dictation transcribed"
 // in the language the app shows.
 func DictateDone() string {
-	return i18n.Say(func(l string) string { return In(l).DictateDone() })
+	return Catalog.Say("dictateDone", nil)
 }
 
 // DictateDone says "Dictation transcribed"
@@ -2017,7 +2017,7 @@ func (msgs Messages) DictateDone() string {
 // DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history."
 // in the language the app shows.
 func DictateNotPasted() string {
-	return i18n.Say(func(l string) string { return In(l).DictateNotPasted() })
+	return Catalog.Say("dictateNotPasted", nil)
 }
 
 // DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history."
@@ -2029,7 +2029,7 @@ func (msgs Messages) DictateNotPasted() string {
 // DictateFailedTitle says "Couldn't transcribe the dictation"
 // in the language the app shows.
 func DictateFailedTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DictateFailedTitle() })
+	return Catalog.Say("dictateFailedTitle", nil)
 }
 
 // DictateFailedTitle says "Couldn't transcribe the dictation"
@@ -2041,7 +2041,7 @@ func (msgs Messages) DictateFailedTitle() string {
 // DictateFailedBody says "The recording is saved. You can retry it in the history."
 // in the language the app shows.
 func DictateFailedBody() string {
-	return i18n.Say(func(l string) string { return In(l).DictateFailedBody() })
+	return Catalog.Say("dictateFailedBody", nil)
 }
 
 // DictateFailedBody says "The recording is saved. You can retry it in the history."
@@ -2053,7 +2053,7 @@ func (msgs Messages) DictateFailedBody() string {
 // DictateFailedEntry says "Transcription failed"
 // in the language the app shows.
 func DictateFailedEntry() string {
-	return i18n.Say(func(l string) string { return In(l).DictateFailedEntry() })
+	return Catalog.Say("dictateFailedEntry", nil)
 }
 
 // DictateFailedEntry says "Transcription failed"
@@ -2065,7 +2065,7 @@ func (msgs Messages) DictateFailedEntry() string {
 // DictateRetry says "Retry"
 // in the language the app shows.
 func DictateRetry() string {
-	return i18n.Say(func(l string) string { return In(l).DictateRetry() })
+	return Catalog.Say("dictateRetry", nil)
 }
 
 // DictateRetry says "Retry"
@@ -2077,7 +2077,7 @@ func (msgs Messages) DictateRetry() string {
 // DictatePlay says "Play recording"
 // in the language the app shows.
 func DictatePlay() string {
-	return i18n.Say(func(l string) string { return In(l).DictatePlay() })
+	return Catalog.Say("dictatePlay", nil)
 }
 
 // DictatePlay says "Play recording"
@@ -2089,7 +2089,7 @@ func (msgs Messages) DictatePlay() string {
 // DictateSave says "Save recording"
 // in the language the app shows.
 func DictateSave() string {
-	return i18n.Say(func(l string) string { return In(l).DictateSave() })
+	return Catalog.Say("dictateSave", nil)
 }
 
 // DictateSave says "Save recording"
@@ -2101,7 +2101,7 @@ func (msgs Messages) DictateSave() string {
 // DictateSaveFailed says "Couldn't save the recording: {error}"
 // in the language the app shows.
 func DictateSaveFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).DictateSaveFailed(error) })
+	return Catalog.Say("dictateSaveFailed", map[string]any{"error": error})
 }
 
 // DictateSaveFailed says "Couldn't save the recording: {error}"
@@ -2113,7 +2113,7 @@ func (msgs Messages) DictateSaveFailed(error string) string {
 // AudioWav says "WAV audio"
 // in the language the app shows.
 func AudioWav() string {
-	return i18n.Say(func(l string) string { return In(l).AudioWav() })
+	return Catalog.Say("audioWav", nil)
 }
 
 // AudioWav says "WAV audio"
@@ -2125,7 +2125,7 @@ func (msgs Messages) AudioWav() string {
 // DictateStillTranscribing says "Still transcribing the last one"
 // in the language the app shows.
 func DictateStillTranscribing() string {
-	return i18n.Say(func(l string) string { return In(l).DictateStillTranscribing() })
+	return Catalog.Say("dictateStillTranscribing", nil)
 }
 
 // DictateStillTranscribing says "Still transcribing the last one"
@@ -2137,7 +2137,7 @@ func (msgs Messages) DictateStillTranscribing() string {
 // DictateHeardNothing says "No speech in the recording"
 // in the language the app shows.
 func DictateHeardNothing() string {
-	return i18n.Say(func(l string) string { return In(l).DictateHeardNothing() })
+	return Catalog.Say("dictateHeardNothing", nil)
 }
 
 // DictateHeardNothing says "No speech in the recording"
@@ -2149,7 +2149,7 @@ func (msgs Messages) DictateHeardNothing() string {
 // QuitDictationTitle says "Quit while dictating?"
 // in the language the app shows.
 func QuitDictationTitle() string {
-	return i18n.Say(func(l string) string { return In(l).QuitDictationTitle() })
+	return Catalog.Say("quitDictationTitle", nil)
 }
 
 // QuitDictationTitle says "Quit while dictating?"
@@ -2161,7 +2161,7 @@ func (msgs Messages) QuitDictationTitle() string {
 // QuitDictationMessage says "The recording is transcribed the next time Tapescript opens."
 // in the language the app shows.
 func QuitDictationMessage() string {
-	return i18n.Say(func(l string) string { return In(l).QuitDictationMessage() })
+	return Catalog.Say("quitDictationMessage", nil)
 }
 
 // QuitDictationMessage says "The recording is transcribed the next time Tapescript opens."
@@ -2173,7 +2173,7 @@ func (msgs Messages) QuitDictationMessage() string {
 // QuitDictationKeep says "Keep dictating"
 // in the language the app shows.
 func QuitDictationKeep() string {
-	return i18n.Say(func(l string) string { return In(l).QuitDictationKeep() })
+	return Catalog.Say("quitDictationKeep", nil)
 }
 
 // QuitDictationKeep says "Keep dictating"
@@ -2185,7 +2185,7 @@ func (msgs Messages) QuitDictationKeep() string {
 // TrayDictating says "Tapescript: dictating"
 // in the language the app shows.
 func TrayDictating() string {
-	return i18n.Say(func(l string) string { return In(l).TrayDictating() })
+	return Catalog.Say("trayDictating", nil)
 }
 
 // TrayDictating says "Tapescript: dictating"
@@ -2197,7 +2197,7 @@ func (msgs Messages) TrayDictating() string {
 // AboutDiagnostics says "Diagnostic information"
 // in the language the app shows.
 func AboutDiagnostics() string {
-	return i18n.Say(func(l string) string { return In(l).AboutDiagnostics() })
+	return Catalog.Say("aboutDiagnostics", nil)
 }
 
 // AboutDiagnostics says "Diagnostic information"
@@ -2209,7 +2209,7 @@ func (msgs Messages) AboutDiagnostics() string {
 // AboutLogs says "Open log folder"
 // in the language the app shows.
 func AboutLogs() string {
-	return i18n.Say(func(l string) string { return In(l).AboutLogs() })
+	return Catalog.Say("aboutLogs", nil)
 }
 
 // AboutLogs says "Open log folder"
@@ -2221,7 +2221,7 @@ func (msgs Messages) AboutLogs() string {
 // SettingsUnread says "Couldn't read the settings file. This run uses the default settings and keeps no changes. Close the program that is u…"
 // in the language the app shows.
 func SettingsUnread() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsUnread() })
+	return Catalog.Say("settingsUnread", nil)
 }
 
 // SettingsUnread says "Couldn't read the settings file. This run uses the default settings and keeps no changes. Close the program that is u…"
@@ -2233,7 +2233,7 @@ func (msgs Messages) SettingsUnread() string {
 // ShortcutSwitchesInput says "Ctrl+Space often switches the input method."
 // in the language the app shows.
 func ShortcutSwitchesInput() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutSwitchesInput() })
+	return Catalog.Say("shortcutSwitchesInput", nil)
 }
 
 // ShortcutSwitchesInput says "Ctrl+Space often switches the input method."
@@ -2245,7 +2245,7 @@ func (msgs Messages) ShortcutSwitchesInput() string {
 // ShortcutNeedsModifier says "Add Ctrl, Alt or Win: alone, the key would stop typing in other apps."
 // in the language the app shows.
 func ShortcutNeedsModifier() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutNeedsModifier() })
+	return Catalog.Say("shortcutNeedsModifier", nil)
 }
 
 // ShortcutNeedsModifier says "Add Ctrl, Alt or Win: alone, the key would stop typing in other apps."
@@ -2257,7 +2257,7 @@ func (msgs Messages) ShortcutNeedsModifier() string {
 // ShortcutNeedsModifierMac says "Add Control, Option or Command: alone, the key would stop typing in other apps."
 // in the language the app shows.
 func ShortcutNeedsModifierMac() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutNeedsModifierMac() })
+	return Catalog.Say("shortcutNeedsModifierMac", nil)
 }
 
 // ShortcutNeedsModifierMac says "Add Control, Option or Command: alone, the key would stop typing in other apps."
@@ -2269,7 +2269,7 @@ func (msgs Messages) ShortcutNeedsModifierMac() string {
 // StayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
 // in the language the app shows.
 func StayTray(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).StayTray(shortcut) })
+	return Catalog.Say("stayTray", map[string]any{"shortcut": shortcut})
 }
 
 // StayTray says "Closing the window keeps Tapescript in the tray, and {shortcut} keeps working."
@@ -2281,7 +2281,7 @@ func (msgs Messages) StayTray(shortcut string) string {
 // StayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
 // in the language the app shows.
 func StayTrayNoShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).StayTrayNoShortcut() })
+	return Catalog.Say("stayTrayNoShortcut", nil)
 }
 
 // StayTrayNoShortcut says "Closing the window keeps Tapescript in the tray."
@@ -2293,7 +2293,7 @@ func (msgs Messages) StayTrayNoShortcut() string {
 // StayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
 // in the language the app shows.
 func StayMenuBar(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).StayMenuBar(shortcut) })
+	return Catalog.Say("stayMenuBar", map[string]any{"shortcut": shortcut})
 }
 
 // StayMenuBar says "Closing the window keeps Tapescript in the menu bar, and {shortcut} keeps working."
@@ -2305,7 +2305,7 @@ func (msgs Messages) StayMenuBar(shortcut string) string {
 // StayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
 // in the language the app shows.
 func StayMenuBarNoShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).StayMenuBarNoShortcut() })
+	return Catalog.Say("stayMenuBarNoShortcut", nil)
 }
 
 // StayMenuBarNoShortcut says "Closing the window keeps Tapescript in the menu bar."
