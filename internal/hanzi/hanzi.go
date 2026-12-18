@@ -45,6 +45,9 @@ func load(files ...string) *table {
 				t.longest = max(t.longest, utf8.RuneCountInString(key))
 			}
 		}
+		if err := sc.Err(); err != nil {
+			panic(err)
+		}
 		f.Close()
 	}
 	return t
