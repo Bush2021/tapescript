@@ -15,7 +15,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"tapescript/internal/media"
-	"tapescript/internal/sendto"
 	"tapescript/internal/transcript"
 	"tapescript/locales"
 )
@@ -497,7 +496,7 @@ func (a *App) settingsPage() {
 				})
 			})
 		}
-		if sendto.Supported {
+		if a.h.SetSendTo != nil {
 			on := ui.NewSignal(a.sendTo.Peek())
 			kit.SettingRow(locales.SendToLabel(), locales.SendToDetail(locales.AppTitle()), func() {
 				ui.Switch(on, "").Key("send-to").Label(locales.SendToLabel()).OnChange(func() {

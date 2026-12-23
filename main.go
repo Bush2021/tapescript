@@ -36,6 +36,7 @@ import (
 	"tapescript/internal/mic"
 	"tapescript/internal/mute"
 	"tapescript/internal/paste"
+	"tapescript/internal/sendto"
 	"tapescript/locales"
 )
 
@@ -114,6 +115,17 @@ func main() {
 			post(pill, func() { a.ToggleDictation() })
 		}}
 		parent := func() *mygo.Window { return win.Window() }
+		var sendTo func() bool
+		var setSendTo func(on bool) error
+		if sendto.Supported {
+			sendTo = func() bool { return sendto.Enabled(locales.AppTitle()) }
+			setSendTo = func(on bool) error {
+				if on {
+					return sendto.Enable(locales.AppTitle())
+				}
+				return sendto.Disable(locales.AppTitle())
+			}
+		}
 		a = app.New(app.Host{
 			Post:        func(fn func()) { post(pill, fn) },
 			Language:    mygo.App.ChosenLocale(),
@@ -148,6 +160,8 @@ func main() {
 			Show:           func() { win.Show() },
 			OpenAtLogin:    mygo.App.OpenAtLogin,
 			SetOpenAtLogin: mygo.App.SetOpenAtLogin,
+			SendTo:         sendTo,
+			SetSendTo:      setSendTo,
 			Record:         record,
 			Microphones: func() []string {
 				names, err := mic.Devices()

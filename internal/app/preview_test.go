@@ -187,6 +187,7 @@ func TestPreview(t *testing.T) {
 					}
 					a := New(Host{Post: func(func()) {}, SetTheme: func(string) {}, SetLanguage: func(string) {},
 						OpenAtLogin: func() bool { return false }, SetOpenAtLogin: func(bool) error { return nil },
+						SendTo: func() bool { return true }, SetSendTo: func(bool) error { return nil },
 						Held: func(string) func() bool { return nil }, Mute: func() (func(), error) { return func() {}, nil },
 						OpenPath: func(string) {}, SaveFile: func(string, string, string, []string) string { return "" }}, Options{
 						Models:   os.Getenv("TAPESCRIPT_MODELS"),

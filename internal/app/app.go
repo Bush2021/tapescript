@@ -31,7 +31,6 @@ import (
 	"tapescript/internal/media"
 	"tapescript/internal/mic"
 	"tapescript/internal/paste"
-	"tapescript/internal/sendto"
 	"tapescript/internal/textfix"
 	"tapescript/internal/transcript"
 	"tapescript/locales"
@@ -68,6 +67,10 @@ type Host struct {
 	// SetOpenAtLogin changes it.
 	OpenAtLogin    func() bool
 	SetOpenAtLogin func(on bool) error
+	// SendTo says whether Explorer's Send to menu has the app, and
+	// SetSendTo adds or removes it: both nil where there is no such menu.
+	SendTo    func() bool
+	SetSendTo func(on bool) error
 
 	// Record yields what the microphone of the name hears, the default
 	// one's for "", until ctx ends.
@@ -332,7 +335,7 @@ func New(h Host, o Options) *App {
 		jobs:     ui.NewSignalFunc[[]*job](nil, slices.Equal),
 		page:     ui.NewSignal(pageFiles),
 		fetches:  map[string]*fetch{},
-		sendTo:   ui.NewSignal(sendto.Enabled(sendToName())),
+		sendTo:   ui.NewSignal(h.SendTo != nil && h.SendTo()),
 		login:    ui.NewSignal(false),
 		access:   ui.NewSignal(access{}),
 		asking:   ui.NewSignal(false),
@@ -349,7 +352,7 @@ func New(h Host, o Options) *App {
 	}
 	if a.sendTo.Peek() {
 		// Point the shortcut at this executable, wherever it is now.
-		if err := sendto.Enable(sendToName()); err != nil {
+		if err := h.SetSendTo(true); err != nil {
 			log.Printf("send to: %v", err)
 		}
 	}
@@ -360,19 +363,11 @@ func New(h Host, o Options) *App {
 	return a
 }
 
-func sendToName() string { return locales.AppTitle() }
-
 func (a *App) setSendTo(on bool) {
-	var err error
-	if on {
-		err = sendto.Enable(sendToName())
-	} else {
-		err = sendto.Disable(sendToName())
-	}
-	if err != nil {
+	if err := a.h.SetSendTo(on); err != nil {
 		log.Printf("send to: %v", err)
 	}
-	a.sendTo.Set(sendto.Enabled(sendToName()))
+	a.sendTo.Set(a.h.SendTo())
 }
 
 // Open queues the files and folders a command line names, as the Send to

@@ -109,6 +109,27 @@ func TestOpenAtLogin(t *testing.T) {
 	}
 }
 
+func TestSendTo(t *testing.T) {
+	on, set := true, 0
+	a, tt := plainTester(t, Host{
+		SendTo:    func() bool { return on },
+		SetSendTo: func(v bool) error { on = v; set++; return nil },
+	})
+	if set != 1 {
+		t.Errorf("the shortcut was pointed at this executable %d times", set)
+	}
+	a.page.Set(pageSettings)
+	tt.Resize(900, 2000)
+	tt.Frame()
+	if err := tt.Click(locales.SendToLabel()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if on || a.sendTo.Peek() {
+		t.Fatalf("on %v, shown %v", on, a.sendTo.Peek())
+	}
+}
+
 // TestOffers asks the server of each model offered for its first byte,
 // and checks the size it says, when OFFERS_TEST is set; with
 // OFFERS_FETCH it downloads the first and checks its digest too.
