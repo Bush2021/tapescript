@@ -1,7 +1,7 @@
 {
   "name": "Tapescript",
   "identifier": "io.github.bush2021.tapescript",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "out": "build",
   "i18n": {
     "dir": "locales",
