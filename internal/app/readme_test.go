@@ -58,7 +58,10 @@ func TestReadmePictures(t *testing.T) {
 			k, _ := ui.ParseKeyShortcut("Ctrl+Alt+Space")
 			a.dict.shortcut.Set(k)
 			a.o.Recordings = t.TempDir()
-			now := time.Date(2026, 12, 9, 16, 20, 0, 0, time.Local)
+			// Today's dictations show no date, and no recording close to
+			// its end.
+			y, m, d := time.Now().Date()
+			now := time.Date(y, m, d, 16, 20, 0, 0, time.Local)
 			var all []spoken
 			for i, text := range said {
 				all = append(all, spoken{Text: text, At: now.Add(-time.Duration(i) * 47 * time.Minute), Audio: fmt.Sprintf("%d.wav", i)})
