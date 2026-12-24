@@ -183,7 +183,7 @@ func TestPreview(t *testing.T) {
 				View: func(render.Frame) {
 					settings := returning(t)
 					if name == "settings-unread" {
-						defer holdFile(t, settings)()
+						settings = t.TempDir() // a folder can't be read as a file
 					}
 					a := New(Host{Post: func(func()) {}, SetTheme: func(string) {}, SetLanguage: func(string) {},
 						OpenAtLogin: func() bool { return false }, SetOpenAtLogin: func(bool) error { return nil },
