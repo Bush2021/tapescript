@@ -79,16 +79,13 @@ func recordingTester(t *testing.T) (*App, *ui.Tester, string) {
 		a.Close()
 		tt.Close()
 	})
-	a.page.Set(pageDictate)
 	tt.Frame()
 	return a, tt, recordings
 }
 
 func record(t *testing.T, a *App, tt *ui.Tester, heard time.Duration) {
 	t.Helper()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
+	a.startDictation()
 	waitFor(t, tt, 5*time.Minute, "recording", func() bool { return a.dict.heard.Peek() >= heard })
 }
 
@@ -103,8 +100,7 @@ func TestShortRecordingCancelsAtOnce(t *testing.T) {
 }
 
 func wavs(dir string) []string {
-	paths, _ := filepath.Glob(filepath.Join(dir, "*.wav"))
-	return paths
+	return filesIn(dir, ".wav")
 }
 
 func TestLongRecordingCancelsOnSecondPress(t *testing.T) {
@@ -248,7 +244,7 @@ func TestHistorySearchAndRecordings(t *testing.T) {
 	}
 	tt.Type("x")
 	tt.Frame()
-	if !tt.HasText(locales.HistoryNoMatch()) {
+	if !tt.HasText(locales.HistoryNoMatch("ANNx")) {
 		t.Fatalf("no match: %q", tt.Texts())
 	}
 	for range 4 {
@@ -261,7 +257,7 @@ func TestHistorySearchAndRecordings(t *testing.T) {
 	if err := tt.Click(locales.DictateMore()); err != nil {
 		t.Fatal(err)
 	}
-	if got := tt.Menu(); !slices.Equal(got, []string{locales.DictateTranscribeAgain(), locales.DictateForgetAudio(), "-", locales.ActionRemove()}) {
+	if got := tt.Menu(); !slices.Equal(got, []string{locales.DictateTranscribeAgain(), locales.DictateForgetAudio(), "-", locales.ActionDelete()}) {
 		t.Fatalf("menu %q", got)
 	}
 	if err := tt.ChooseMenuItem(locales.DictateForgetAudio()); err != nil {
@@ -365,8 +361,8 @@ func TestRecoverTakes(t *testing.T) {
 	a.Resume()
 	waitFor(t, tt, 120*time.Second, "history", func() bool { return len(a.dict.results.Peek()) == 1 })
 	text := a.dict.results.Peek()[0].Text
-	if strings.TrimSpace(text) == "" || len(a.leftTakes()) != 0 || len(wavs(dir)) != 1 || len(notified) != 3 || notified[0] != NoticeDictation || a.page.Peek() != pageDictate {
-		t.Fatalf("text %q, files %v, notified %q, page %s", text, wavs(dir), notified, a.page.Peek())
+	if strings.TrimSpace(text) == "" || len(a.leftTakes()) != 0 || len(wavs(dir)) != 1 || len(notified) != 3 || notified[0] != NoticeDictation {
+		t.Fatalf("text %q, files %v, notified %q", text, wavs(dir), notified)
 	}
 	t.Logf("recovered %q", text)
 }
@@ -386,7 +382,6 @@ func TestLongDictationShowsProgress(t *testing.T) {
 		h.Paste = func(string, paste.Options) error { t.Error("pasted"); return nil }
 	})
 	a.o.Recordings = dir
-	a.page.Set(pageDictate)
 	tt.Frame()
 	record(t, a, tt, time.Duration(len(x))*time.Second/48000)
 	if err := tt.Click(locales.DictateStop()); err != nil {
@@ -417,7 +412,10 @@ func TestSaveRecording(t *testing.T) {
 	at := time.Now()
 	a.remember(spoken{Text: "hi", At: at, Audio: "a.wav"})
 	tt.Frame()
-	if err := tt.Click(locales.DictateSave()); err != nil {
+	if err := tt.Click(locales.DictateMore()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.DictateSave()); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, tt, 5*time.Second, "saved", func() bool {

@@ -2,6 +2,8 @@ package transcript
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -27,39 +29,42 @@ const (
 	breakGap   = time.Second
 )
 
-// cues groups words into subtitles, ending each at a sentence's end, a
-// pause, or its length.
+// What breaking a sentence costs, beside how unevenly it fills the cues:
+// each cue 1, and each break that no comma marks midClause more.
+const midClause = 0.6
+
+// cues groups words into subtitles. One ends at a sentence's end or a
+// pause, and a sentence too long for one is broken where a clause ends,
+// into parts of about the same length.
 func cues(words []engine.Word, short bool) []Cue {
 	maxWidth, maxSpan := maxWidth, maxSpan
 	if short {
 		maxWidth, maxSpan = shortWidth, shortSpan
 	}
-	// A cue ends at a sentence's end once it holds a few words, and at a
-	// comma once it is well filled.
-	sentence, clause := min(16, maxWidth/2), maxWidth*3/5
+	// A sentence of a word or two stays with the one after it.
+	sentence := min(16, maxWidth/2)
 	var out []Cue
-	var c *Cue
+	var run []engine.Word
+	wide := 0
+	flush := func() {
+		out = append(out, split(run, maxWidth, maxSpan)...)
+		run, wide = nil, 0
+	}
 	for _, w := range fit(words, maxWidth, maxSpan) {
-		text := strings.TrimSpace(w.Text)
-		if text == "" {
+		w.Text = strings.TrimSpace(w.Text)
+		if w.Text == "" {
 			continue
 		}
-		if c != nil && (w.Start-c.End >= breakGap || width(c.Text)+1+width(text) > maxWidth || w.End-c.Start > maxSpan) {
-			c = nil
+		if len(run) > 0 && w.Start-run[len(run)-1].End >= breakGap {
+			flush()
 		}
-		if c == nil {
-			out = append(out, Cue{Start: w.Start, End: w.End, Text: text})
-			c = &out[len(out)-1]
-		} else {
-			c.Text = join(c.Text, text)
-			c.End = max(c.End, w.End)
-		}
-		last, _ := utf8.DecodeLastRuneInString(text)
-		if strings.ContainsRune(".?!。？！", last) && width(c.Text) >= sentence ||
-			strings.ContainsRune(",;，；、", last) && width(c.Text) >= clause {
-			c = nil
+		run = append(run, w)
+		wide += width(w.Text)
+		if endsWith(w.Text, ".?!。？！") && wide >= sentence {
+			flush()
 		}
 	}
+	flush()
 	for i := range out {
 		if i+1 < len(out) {
 			out[i].End = min(out[i].End, out[i+1].Start)
@@ -67,6 +72,62 @@ func cues(words []engine.Word, short bool) []Cue {
 		out[i].End = max(out[i].End, out[i].Start+time.Millisecond)
 	}
 	return out
+}
+
+// split breaks words into the cues that cost least.
+func split(words []engine.Word, maxWidth int, maxSpan time.Duration) []Cue {
+	n := len(words)
+	// best[i] is the least that words[:i] cost, whose last cue starts at
+	// word from[i].
+	best, from := make([]float64, n+1), make([]int, n+1)
+	for i := 1; i <= n; i++ {
+		best[i] = math.Inf(1)
+	}
+	for i := range n {
+		var text string
+		for j := i; j < n; j++ {
+			text = join(text, words[j].Text)
+			w := width(text)
+			if j > i && (w > maxWidth || words[j].End-words[i].Start > maxSpan) {
+				break
+			}
+			slack := float64(max(maxWidth-w, 0)) / float64(maxWidth)
+			cost := best[i] + 1 + slack*slack
+			if j+1 < n && !endsWith(words[j].Text, ".?!。？！,;，；、:：") {
+				cost += midClause
+			}
+			if cost < best[j+1] {
+				best[j+1], from[j+1] = cost, i
+			}
+		}
+	}
+	var out []Cue
+	for end := n; end > 0; end = from[end] {
+		c := Cue{Start: words[from[end]].Start}
+		for _, w := range words[from[end]:end] {
+			c.Text = join(c.Text, w.Text)
+			c.End = max(c.End, w.End)
+		}
+		out = append(out, c)
+	}
+	slices.Reverse(out)
+	return out
+}
+
+func endsWith(text, marks string) bool {
+	last, _ := utf8.DecodeLastRuneInString(text)
+	return strings.ContainsRune(marks, last)
+}
+
+// Shorten breaks subtitles into short ones, of one line, as vertical
+// videos take. The words of a subtitle have no times of their own: each
+// part gets a share of its time as long as its text.
+func Shorten(cs []Cue) []Cue {
+	words := make([]engine.Word, len(cs))
+	for i, c := range cs {
+		words[i] = engine.Word{Text: c.Text, Start: c.Start, End: c.End}
+	}
+	return cues(words, true)
 }
 
 // fit breaks each word too long or too slow for a cue, as a whole

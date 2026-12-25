@@ -25,37 +25,17 @@ var (
 	playIcon = kit.Icon(`<path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5Z"/>`)
 )
 
-const (
-	recordSize = 88
-	bars       = 5
-)
+const bars = 5
 
 var (
-	recordButton = s.Of(s.Width(recordSize), s.Height(recordSize), s.Radius(recordSize/2),
-		s.Justify(s.Center), s.TextColor(s.Palette.AccentText),
-		s.Hover(s.Opacity(.9)), s.Pressed(s.Opacity(.8)), s.Disabled(s.Opacity(.5)))
-	recordIcon = s.Of(s.Width(36), s.Height(36))
-	levelBar   = s.Of(s.Width(4), s.Radius(2))
-	pillStyle  = s.Of(s.Gap(10), s.Align(s.Center), s.Padding(8, 10, 8, 16), s.Height(48), s.Radius(24),
+	levelBar  = s.Of(s.Width(4), s.Radius(2))
+	pillStyle = s.Of(s.Gap(10), s.Align(s.Center), s.Padding(8, 10, 8, 16), s.Height(48), s.Radius(24),
 		s.Background(s.Palette.Inverse), s.TextColor(s.Palette.InverseText),
 		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: s.RGBA(0, 0, 0, .25)}))
 	pillButton = s.Of(s.Width(32), s.Height(32), s.Radius(16), s.Justify(s.Center),
 		s.Hover(s.Background(s.RGBA(255, 255, 255, .15))))
 	recordDot = s.Of(s.Width(10), s.Height(10), s.Radius(5), s.Background(s.Palette.Danger))
 )
-
-func (a *App) dictatePage() {
-	kit.Page(func() {
-		kit.Title(locales.PageDictate())
-		a.accessPanel()
-		ui.Show(func() bool { return len(a.models.Get()) == 0 }, func() {
-			kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDictate(), a.modelActions)
-		}, func() {
-			a.recorder()
-			a.results(true)
-		})
-	})
-}
 
 // accessPanel asks for what dictation needs of the system while the app
 // lacks it: the microphone, and on macOS Accessibility to type.
@@ -76,172 +56,113 @@ func (a *App) accessPanel() {
 	})
 }
 
-// recorder is the button that starts and stops dictation, what it is
-// doing, and what went wrong.
+// recorder shows a recording for the library, or a dictation, while it
+// goes on.
 func (a *App) recorder() {
 	d := a.dict
-	ui.Column().Style(s.Align(s.Center), s.Gap(14), s.Padding(32, 0, 8, 0)).Children(func() {
-		ui.ButtonBase().Key("record").
-			Label(func() string {
-				if d.phase.Get() == dictRecording {
-					return locales.DictateStop()
-				}
-				return locales.DictateStart()
-			}).
-			Disabled(func() bool { return d.phase.Get() == dictTranscribing }).
-			OnClick(a.toggleDictation).
-			Style(recordButton, s.Dynamic(func() s.Attr {
-				if d.phase.Get() == dictRecording {
-					// White reads on the red of either theme.
-					return s.Of(s.Background(s.Palette.Danger), s.TextColor(s.RGBA(255, 255, 255, 1)))
-				}
-				return s.Background(s.Palette.Accent)
-			})).
-			Children(func() {
-				ui.DynamicOn(func() bool { return d.phase.Get() == dictRecording }, func(on bool) {
-					icon := micIcon
-					if on {
-						icon = stopIcon
-					}
-					ui.Icon(icon).Style(recordIcon)
-				})
-			})
-		ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Height(24)).Children(func() {
-			ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
-				a.levelBars(s.Palette.Accent)
-			})
-			ui.Show(func() bool { return d.phase.Get() == dictTranscribing }, func() {
-				ui.Spinner().Label(locales.DictateTranscribing())
-			})
-			kit.Muted(func() string {
-				switch d.phase.Get() {
-				case dictRecording:
-					if d.discard.Get() {
-						return locales.DictateDiscardAgain()
-					}
-					return locales.DictateListening(minutes(d.heard.Get()))
-				case dictTranscribing:
-					return a.transcribingText()
-				}
-				if k := d.shortcut.Get(); !k.IsZero() {
-					if a.settings.Get().Hold && a.h.Held != nil {
-						return locales.DictateHintHold(k.String())
-					}
-					return locales.DictateHint(k.String())
-				}
-				return locales.DictateHintNoShortcut()
-			})
-			ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
-				ui.Button(locales.ActionCancel()).Key("cancel-dictation").OnClick(a.cancelDictation)
-			})
+	ui.Row().Style(kit.Surface, s.Padding(16, 18), s.Gap(14), s.Align(s.Center), s.MinHeight(startHeight)).Children(func() {
+		ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
+			ui.Box().Style(recordDot)
+			a.levelBars(s.Palette.Accent)
+		}, func() {
+			ui.Spinner().Label(locales.DictateTranscribing())
 		})
-		ui.Show(func() bool { return d.err.Get() != "" }, func() {
-			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.Text(d.err).Style(s.FontSize(13), danger).Selectable()
-				ui.Show(d.allowMic.Get, func() {
-					ui.Button(locales.DictateMicSettings()).Key("allow-mic").OnClick(func() { a.h.AllowMic(a.checkAccess) })
-				})
-				ui.Show(d.allowKey.Get, func() {
-					ui.Button(locales.PasteAllow()).Key("allow-keys").OnClick(func() { a.h.AllowKeys(a.checkAccess) })
-				})
-			})
+		ui.Text(func() string {
+			switch {
+			case d.phase.Get() != dictRecording:
+				return a.transcribingText()
+			case d.discard.Get():
+				return locales.DictateDiscardAgain()
+			case d.waiting.Get():
+				return locales.DictateWhileRecording()
+			case d.keeping.Get():
+				return locales.RecordingNow(minutes(d.heard.Get()))
+			}
+			return locales.DictateListening(minutes(d.heard.Get()))
+		}).Style(s.Grow(1), s.FontFeatures("tnum"))
+		ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
+			ui.Button(locales.ActionCancel()).Key("cancel-dictation").OnClick(a.cancelDictation)
+			ui.PrimaryButton(locales.DictateStop()).Key("stop").OnClick(a.stopDictation)
 		})
 	})
 }
 
-// results are what was said, to copy, with the history's controls when
-// history.
-func (a *App) results(history bool) {
+// recordProblem is what went wrong with the microphone or the typing.
+func (a *App) recordProblem() {
 	d := a.dict
-	clearing := ui.NewSignal(false)
-	query := ui.NewSignal("")
-	shown := ui.NewMemoFunc(func() []spoken {
-		q := strings.ToLower(strings.TrimSpace(query.Get()))
-		if q == "" {
-			return d.results.Get()
-		}
-		return slices.DeleteFunc(slices.Clone(d.results.Get()), func(r spoken) bool {
-			return !strings.Contains(strings.ToLower(r.Text), q)
-		})
-	}, slices.Equal)
-	if history {
-		ui.AlertDialog(clearing, locales.HistoryClearTitle(), "",
-			ui.AlertButton{Label: locales.ActionCancel()},
-			ui.AlertButton{Label: locales.HistoryClear(), Destructive: true, OnClick: a.clearHistory})
-	}
-	ui.Show(func() bool { return len(d.results.Get()) > 0 }, func() {
-		if history {
-			ui.Row().Style(titleRow, s.Margin(16, 0, 0)).Children(func() {
-				kit.Heading(locales.HistoryTitle()).Style(s.Grow(1), s.Margin(0))
-				kit.SearchField(query).Placeholder(locales.HistorySearch()).Key("search-history").Label(locales.HistorySearch()).Style(s.Width(200))
-				ui.Button(locales.HistoryClear()).Key("clear-history").OnClick(func() { clearing.Set(true) })
+	ui.Show(func() bool { return d.err.Get() != "" }, func() {
+		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Text(d.err).Style(s.FontSize(13), danger, s.Grow(1), s.MinWidth(0)).Selectable()
+			ui.Show(d.allowMic.Get, func() {
+				ui.Button(locales.DictateMicSettings()).Key("allow-mic").OnClick(func() { a.h.AllowMic(a.checkAccess) })
 			})
-		}
-		ui.Show(func() bool { return len(shown.Get()) == 0 }, func() {
-			kit.Muted(locales.HistoryNoMatch()).Style(s.Margin(8, 0, 0))
-		})
-		ui.Show(func() bool { return len(shown.Get()) > 0 }, func() {
-			kit.Panel(func() {
-				// A retry changes the dictation, and so its row.
-				ui.For(shown.Get, func(r spoken) spoken { return r }, func(r spoken) {
-					a.resultRow(r, history)
-				})
+			ui.Show(d.allowKey.Get, func() {
+				ui.Button(locales.PasteAllow()).Key("allow-keys").OnClick(func() { a.h.AllowKeys(a.checkAccess) })
 			})
+			kit.IconButton("dismiss-problem", cancelIcon, locales.ActionDismiss(), "").OnClick(func() { d.err.Set("") })
 		})
 	})
 }
 
-func (a *App) resultRow(r spoken, history bool) {
+// spokenRow is a dictation in the library's list: a click on its text
+// shows it whole.
+func (a *App) spokenRow(r spoken) {
 	d := a.dict
 	path := a.audioPath(r)
+	whole := ui.NewSignal(false)
 	ui.Row().Style(rowStyle).Children(func() {
-		ui.Column().Style(rowText).Children(func() {
+		ui.Icon(micIcon).Style(rowIcon)
+		ui.ButtonBase().Key("text").Style(rowBody).OnClick(func() { whole.Set(!whole.Peek()) }).Children(func() {
 			if r.Failed {
 				ui.Text(locales.DictateFailedEntry()).Style(danger)
 			} else {
-				ui.Text(r.Text).Selectable()
+				ui.Text(r.Text).Style(s.When(func() bool { return !whole.Get() }, s.MaxLines(2)))
 			}
-			if history {
-				kit.Muted(when(r.At, time.Now()) + a.audioLeft(r, time.Now()))
+			note := r.At.Local().Format("15:04")
+			if r.Unsent {
+				note += " · " + locales.DictateUnsent()
 			}
+			kit.Muted(note + a.audioLeft(r, time.Now()))
 		})
-		if history {
-			retrying := func() bool { return d.retrying.Get().Equal(r.At) }
-			ui.Show(retrying, func() {
-				ui.Spinner().Label(locales.DictateTranscribing())
-			})
-		}
-		if r.Failed && history {
+		ui.Show(func() bool { return d.retrying.Get().Equal(r.At) }, func() {
+			ui.Spinner().Label(locales.DictateTranscribing())
+		})
+		if r.Failed {
 			ui.Button(locales.DictateRetry()).Key("retry").
 				Disabled(func() bool { return !d.retrying.Get().IsZero() }).
 				OnClick(func() { a.retryDictation(r) })
-		}
-		if !r.Failed {
+		} else {
 			kit.IconButton("copy", copyIcon, locales.DictateCopy(), locales.DictateCopy()).OnClick(func() {
 				c := ui.Current()
 				c.WriteClipboard(r.Text)
 				c.Toast(locales.DictateCopied())
 			})
 		}
-		if history && path != "" && a.h.OpenPath != nil {
-			kit.IconButton("play", playIcon, locales.DictatePlay(), locales.DictatePlay()).OnClick(func() { a.h.OpenPath(path) })
+		if path != "" {
+			pl := newPlayer(path, ui.NewSignal(time.Duration(0)))
+			pl.button()
+			ui.Watch(pl.err.Get, func(err, _ string) {
+				if err != "" {
+					pl.c.Toast(err)
+				}
+			})
 		}
-		if history && path != "" && a.h.SaveFile != nil {
-			kit.IconButton("save", saveIcon, locales.DictateSave(), locales.DictateSave()).OnClick(func() { a.saveRecording(path, r.At) })
-		}
-		if history {
-			kit.IconButton("more", moreIcon, locales.DictateMore(), locales.DictateMore()).Menu(func(m *ui.Menu) {
-				if path != "" && !r.Failed {
+		kit.IconButton("more", moreIcon, locales.DictateMore(), locales.DictateMore()).Menu(func(m *ui.Menu) {
+			if path != "" {
+				if a.h.SaveFile != nil {
+					m.Item(locales.DictateSave()).OnClick(func() { a.saveRecording(path, r.At) })
+				}
+				if !r.Failed {
 					again := m.Item(locales.DictateTranscribeAgain()).Disabled(!d.retrying.Peek().IsZero()).OnClick(func() { a.retryDictation(r) })
 					if label := a.dictationModelLabel(); label != "" {
 						again.Subtitle(label)
 					}
 					m.Item(locales.DictateForgetAudio()).OnClick(func() { a.forgetAudio(r) })
-					m.Separator()
 				}
-				m.Item(locales.ActionRemove()).Danger().OnClick(func() { a.forget(r) })
-			})
-		}
+				m.Separator()
+			}
+			m.Item(locales.ActionDelete()).Danger().OnClick(func() { a.askedSaid.Set(r); a.askingForget.Set(true) })
+		})
 	})
 }
 
@@ -312,9 +233,17 @@ func (a *App) PillView() {
 			switch p {
 			case dictRecording:
 				ui.Box().Style(recordDot)
-				ui.DynamicOn(d.discard.Get, func(asking bool) {
-					if asking {
-						ui.Text(locales.DictateDiscardAgain()).Style(s.FontSize(13))
+				ui.DynamicOn(func() string {
+					switch {
+					case d.discard.Get():
+						return locales.DictateDiscardAgain()
+					case d.waiting.Get():
+						return locales.DictateWhileRecording()
+					}
+					return ""
+				}, func(say string) {
+					if say != "" {
+						ui.Text(say).Style(s.FontSize(13))
 						return
 					}
 					a.levelBars(s.Palette.InverseText)
@@ -340,6 +269,7 @@ func (a *App) PillView() {
 func (a *App) dictateSettings() {
 	d := a.dict
 	kit.Heading(locales.PageDictate())
+	a.accessPanel()
 	kit.Panel(func() {
 		// Dictation may use a smaller, faster model than files.
 		ui.Show(func() bool { return len(a.models.Get()) > 1 }, func() {
@@ -464,6 +394,11 @@ func (a *App) dictateSettings() {
 				v := typings[slices.Index(labels, typing.Peek())]
 				a.setSettings(func(set *Settings) { set.Typing = v })
 			}).Key("typing").Label(locales.TypingLabel())
+		})
+		ui.Show(func() bool { return len(d.results.Get()) > 0 }, func() {
+			kit.SettingRow(locales.HistoryClearLabel(), "", func() {
+				ui.Button(locales.HistoryClear()).Key("clear-history").OnClick(func() { a.askingClear.Set(true) })
+			})
 		})
 	})
 	a.replacements()

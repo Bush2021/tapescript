@@ -87,11 +87,8 @@ func waitFor(t *testing.T, tt *ui.Tester, limit time.Duration, what string, ok f
 // dictate records what the fake microphone hears, then stops.
 func dictate(t *testing.T, a *App, tt *ui.Tester, heard time.Duration) {
 	t.Helper()
-	a.page.Set(pageDictate)
+	a.startDictation()
 	tt.Frame()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
 	waitFor(t, tt, 30*time.Second, "recording", func() bool { return a.dict.heard.Peek() >= heard })
 	if err := tt.Click(locales.DictateStop()); err != nil {
 		t.Fatal(err)
@@ -162,6 +159,7 @@ func TestDictateTypesIntoTheProgramInFront(t *testing.T) {
 	if !a.settings.Peek().KeepText {
 		t.Fatal("the switch did not keep the text")
 	}
+	a.showLibrary()
 	dictate(t, a, tt, time.Duration(len(x))*time.Second/44100)
 	select {
 	case s := <-pasted:
@@ -188,8 +186,6 @@ func TestDictationModelOfItsOwn(t *testing.T) {
 		t.Skip(err)
 	}
 	a.setSettings(func(set *Settings) { set.DictateModel = qwen })
-	a.page.Set(pageDictate)
-	tt.Frame()
 	dictate(t, a, tt, time.Duration(len(x))*time.Second/48000)
 	res := a.dict.results.Peek()
 	if len(res) != 1 {
@@ -219,11 +215,8 @@ func TestDictateCancelKeepsNothing(t *testing.T) {
 		Focused: func() bool { return false },
 		Paste:   func(s string, _ paste.Options) error { pasted = append(pasted, s); return nil },
 	})
-	a.page.Set(pageDictate)
+	a.startDictation()
 	tt.Frame()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
 	waitFor(t, tt, 5*time.Second, "recording", func() bool { return a.dict.heard.Peek() > 0 })
 	if err := tt.Click(locales.ActionCancel()); err != nil {
 		t.Fatal(err)
@@ -234,8 +227,8 @@ func TestDictateCancelKeepsNothing(t *testing.T) {
 	if a.dict.phase.Peek() != dictIdle || len(a.dict.results.Peek()) != 0 || len(pasted) != 0 {
 		t.Errorf("phase %v, results %+v, pasted %+v", a.dict.phase.Peek(), a.dict.results.Peek(), pasted)
 	}
-	if !tt.HasText(locales.DictateStart()) {
-		t.Errorf("no record button: %q", tt.Texts())
+	if !tt.HasText(locales.StartRecording()) {
+		t.Errorf("the recorder stays: %q", tt.Texts())
 	}
 }
 
@@ -244,11 +237,8 @@ func TestDictateMicFailure(t *testing.T) {
 		Record:   fakeMic(nil, 16000, errors.New("device unplugged")),
 		AllowMic: func(func()) {},
 	})
-	a.page.Set(pageDictate)
+	a.startDictation()
 	tt.Frame()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
 	want := locales.DictateMicFailed()
 	// What was heard before the failure is transcribed first.
 	waitFor(t, tt, 5*time.Second, "error", func() bool { return tt.HasText(want) && a.dict.phase.Peek() == dictIdle })
@@ -485,7 +475,6 @@ func TestQuitAsksWhileDictating(t *testing.T) {
 // The shortcut pressed while the last recording transcribes says so.
 func TestShortcutWhileTranscribing(t *testing.T) {
 	a, tt := plainTesterIn(t, modelsWithOne(t), Host{})
-	a.page.Set(pageDictate)
 	a.dict.phase.Set(dictTranscribing)
 	a.toggleDictation()
 	tt.Frame()

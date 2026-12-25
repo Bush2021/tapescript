@@ -60,6 +60,44 @@ func TestCuesBreakLongRuns(t *testing.T) {
 	}
 }
 
+// A sentence too long for one subtitle is broken at a comma, not where
+// the first subtitle is full.
+func TestCuesBreakAtClauses(t *testing.T) {
+	for text, want := range map[string][]string{
+		"And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.": {
+			"And so, my fellow Americans, ask not what your country can do for you,", "ask what you can do for your country."},
+		"第一个版本特别简陋，只能打开一种文件，还经常打不开，但是有人写信来说，这个东西帮了他很大的忙，谢谢大家。": {
+			"第一个版本特别简陋，只能打开一种文件，还经常打不开，", "但是有人写信来说，这个东西帮了他很大的忙，谢谢大家。"},
+	} {
+		var words []engine.Word
+		for i, u := range units(text) {
+			words = append(words, engine.Word{Text: u, Start: ms(i * 200), End: ms(i*200 + 200)})
+		}
+		var got []string
+		for _, c := range cues(words, false) {
+			got = append(got, c.Text)
+		}
+		if strings.Join(got, "|") != strings.Join(want, "|") {
+			t.Errorf("got %q", got)
+		}
+	}
+}
+
+func TestShorten(t *testing.T) {
+	cs := []Cue{{0, ms(6000), "And so, my fellow Americans, ask not what your country can do for you,"}, {ms(6000), ms(7000), "right?"}}
+	got := Shorten(cs)
+	var all string
+	for _, c := range got {
+		if width(c.Text) > shortWidth || c.End-c.Start > shortSpan {
+			t.Errorf("too long: %+v", c)
+		}
+		all = join(all, c.Text)
+	}
+	if all != cs[0].Text+" "+cs[1].Text || got[len(got)-1].End != ms(7000) {
+		t.Errorf("got %+v", got)
+	}
+}
+
 // A sentence from a model without word times is split to fit.
 func TestCuesSplitLongSentences(t *testing.T) {
 	en := strings.TrimSpace(strings.Repeat("so the derivative of x squared is two x, ", 4)) + " and that is it."
@@ -171,38 +209,40 @@ func TestFile(t *testing.T) {
 	path := wav(t, 70*time.Second)
 	f := &fake{}
 	var last float64
-	if err := File(context.Background(), f, path, Options{Formats: []Format{SRT, TXT}}, func(p float64) { last = p }); err != nil {
-		t.Fatal(err)
-	}
-	if f.calls != 3 || last != 1 {
-		t.Errorf("%d chunks, progress %v", f.calls, last)
-	}
-	b, err := os.ReadFile(strings.TrimSuffix(path, ".wav") + ".txt")
+	var heard []int
+	o := Options{Heard: func(cs []Cue) { heard = append(heard, len(cs)) }, Text: strings.ToUpper}
+	cs, err := File(context.Background(), f, path, o, func(p float64) { last = p })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(string(b), "One.") != 3 || strings.Count(string(b), "Two.") != 3 {
-		t.Errorf("txt: %q", b)
+	if f.calls != 3 || last != 1 || len(heard) != 3 || heard[0] >= heard[2] {
+		t.Errorf("%d chunks, progress %v, heard %v", f.calls, last, heard)
 	}
-	if _, err := os.Stat(strings.TrimSuffix(path, ".wav") + ".srt"); err != nil {
-		t.Error(err)
+	if all := txt(cs); strings.Count(all, "ONE.") != 3 || strings.Count(all, "TWO.") != 3 {
+		t.Errorf("heard %q", all)
+	}
+	if entries, _ := os.ReadDir(filepath.Dir(path)); len(entries) != 1 {
+		t.Errorf("left %d files", len(entries))
 	}
 }
 
-func TestFileDiscardsReplaced(t *testing.T) {
-	path := wav(t, 20*time.Second)
-	txt := strings.TrimSuffix(path, ".wav") + ".txt"
+var saved = []Cue{{0, ms(2000), "One."}, {ms(2000), ms(4000), "Two."}}
+
+func TestSaveBesideDiscardsReplaced(t *testing.T) {
+	dir := t.TempDir()
+	path, txt := filepath.Join(dir, "lesson.srt"), filepath.Join(dir, "lesson.txt")
+	os.WriteFile(path, []byte("own"), 0o644)
 	os.WriteFile(txt, []byte("old"), 0o644)
 	trash := filepath.Join(t.TempDir(), "trashed.txt")
 	var discarded []string
-	o := Options{Formats: []Format{SRT, TXT}, Discard: func(p string) {
+	names, err := SaveBeside(path, strings.TrimSuffix(path, filepath.Ext(path)), saved, []Format{SRT, TXT}, func(p string) {
 		discarded = append(discarded, p)
 		if err := os.Rename(p, trash); err != nil {
 			t.Error(err)
 		}
-	}}
-	if err := File(context.Background(), &fake{}, path, o, func(float64) {}); err != nil {
-		t.Fatal(err)
+	})
+	if err != nil || len(names) != 1 || names[0] != txt {
+		t.Fatalf("wrote %v: %v", names, err)
 	}
 	if len(discarded) != 1 || discarded[0] != txt {
 		t.Errorf("discarded %v", discarded)
@@ -210,34 +250,52 @@ func TestFileDiscardsReplaced(t *testing.T) {
 	if b, _ := os.ReadFile(trash); string(b) != "old" {
 		t.Errorf("trash has %q", b)
 	}
-	if b, _ := os.ReadFile(txt); !strings.Contains(string(b), "One.") {
+	if b, _ := os.ReadFile(txt); string(b) != "One.\nTwo.\n" {
 		t.Errorf("txt: %q", b)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "own" {
+		t.Errorf("the file itself changed: %q", b)
 	}
 
 	// A file the trash does not take is replaced all the same.
-	o.Discard = func(string) {}
-	if err := File(context.Background(), &fake{}, path, o, func(float64) {}); err != nil {
+	if _, err := SaveBeside(path, strings.TrimSuffix(path, filepath.Ext(path)), saved, []Format{TXT}, func(string) {}); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestFileStoppedLeavesNothing(t *testing.T) {
+// A file that cannot be written leaves nothing behind, and says so.
+func TestSaveWholeOrNothing(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.vtt")
+	if err := Save(path, "a", saved, VTT); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); !strings.HasPrefix(string(b), "WEBVTT") {
+		t.Errorf("vtt %q", b)
+	}
+	// A folder in the way cannot be replaced.
+	os.MkdirAll(filepath.Join(dir, "b.txt", "x"), 0o755)
+	if err := Save(filepath.Join(dir, "b.txt"), "b", saved, TXT); !errors.Is(err, ErrWrite) {
+		t.Errorf("err %v", err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 2 {
+		t.Errorf("left %v", entries)
+	}
+}
+
+func TestFileStopped(t *testing.T) {
 	path := wav(t, 40*time.Second)
 	ctx, cancel := context.WithCancel(context.Background())
-	err := File(ctx, &fake{cancel: cancel}, path, Options{Formats: []Format{SRT, TXT}}, func(float64) {})
+	_, err := File(ctx, &fake{cancel: cancel}, path, Options{}, func(float64) {})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err %v", err)
-	}
-	entries, _ := os.ReadDir(filepath.Dir(path))
-	if len(entries) != 1 {
-		t.Errorf("left %d files", len(entries))
 	}
 }
 
 func TestFileUnsupported(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.mkv")
 	os.WriteFile(path, []byte("\x1a\x45\xdf\xa3 not audio"), 0o644)
-	err := File(context.Background(), &fake{}, path, Options{Formats: []Format{SRT}}, func(float64) {})
+	_, err := File(context.Background(), &fake{}, path, Options{}, func(float64) {})
 	if !Unsupported(err) {
 		t.Errorf("err %v", err)
 	}
@@ -265,13 +323,16 @@ func TestLesson(t *testing.T) {
 	}
 	start := time.Now()
 	next := 0.0
-	err = File(context.Background(), m, path, Options{Language: os.Getenv("LESSON_LANGUAGE"), Formats: Formats}, func(p float64) {
+	cs, err := File(context.Background(), m, path, Options{Language: os.Getenv("LESSON_LANGUAGE")}, func(p float64) {
 		if p >= next {
 			t.Logf("%3.0f%% at %v", p*100, time.Since(start).Round(time.Second))
 			next = p + 0.1
 		}
 	})
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SaveBeside(path, strings.TrimSuffix(path, filepath.Ext(path)), cs, Formats, nil); err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("done in %v on %s", time.Since(start).Round(time.Second), m.Backend())

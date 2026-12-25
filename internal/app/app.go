@@ -1,4 +1,4 @@
-// Package app is the window that transcribes files.
+// Package app is the window that holds the user's transcripts.
 package app
 
 import (
@@ -124,10 +124,11 @@ type Settings struct {
 	Theme    string `json:"theme,omitempty"`
 	Model    string `json:"model,omitempty"`
 	Language string `json:"language,omitempty"`
-	// Formats are the files to write beside each file, none for SRT and
-	// TXT.
-	Formats []transcript.Format `json:"formats,omitempty"`
-	// ShortCues makes subtitles of one short line.
+	// AutoSave writes the files of Formats, none for SRT and TXT, beside
+	// each file once it is transcribed.
+	AutoSave bool                `json:"autoSave,omitempty"`
+	Formats  []transcript.Format `json:"formats,omitempty"`
+	// ShortCues makes the subtitles of AutoSave of one short line.
 	ShortCues bool `json:"shortCues,omitempty"`
 	// Models is the models folder the user chose, "" for the app's.
 	Models string `json:"models,omitempty"`
@@ -204,6 +205,9 @@ type Options struct {
 	// History the one that keeps what was dictated.
 	Queue   string
 	History string
+	// Library is the folder of the transcripts, and of the sound of those
+	// recorded here.
+	Library string
 	// Recordings is the folder that keeps dictation's sound until its
 	// text is in the history.
 	Recordings string
@@ -224,32 +228,27 @@ type status int
 const (
 	queued status = iota
 	running
-	done
 	failed
 	canceled
 )
 
-// job is a file in the queue. Its signals change on the main thread.
+// job is a document in the queue. Its signals change on the main thread.
 type job struct {
 	id       int
-	path     string
+	doc      *document
 	status   *ui.Signal[status]
 	progress *ui.Signal[float64]
-	duration *ui.Signal[time.Duration]
 	err      *ui.Signal[string]
-	// outputs are the files written, once done.
-	outputs []string
-	cancel  context.CancelFunc
-	started time.Time
+	cancel   context.CancelFunc
+	started  time.Time
 }
 
-func newJob(id int, path string) *job {
+func newJob(id int, d *document) *job {
 	return &job{
 		id:       id,
-		path:     path,
+		doc:      d,
 		status:   ui.NewSignal(queued),
 		progress: ui.NewSignal(0.0),
-		duration: ui.NewSignal(time.Duration(0)),
 		err:      ui.NewSignal(""),
 	}
 }
@@ -272,11 +271,29 @@ type App struct {
 	models   *ui.Signal[[]Model]
 	info     *ui.Signal[engine.Info]
 	jobs     *ui.Signal[[]*job]
-	page     *ui.Signal[string]
-	fetches  map[string]*fetch
-	sendTo   *ui.Signal[bool]
-	login    *ui.Signal[bool]
-	access   *ui.Signal[access]
+	// docs are the library's, newest first, those in the queue among
+	// them; opened is the one whose page shows.
+	docs   *ui.Signal[[]*document]
+	opened *ui.Signal[*document]
+	// query is what the library is searched for.
+	query *ui.Signal[string]
+	// unread counts the documents that could not be read.
+	unread *ui.Signal[int]
+	// asked is the document that askingDelete or askingAgain is about:
+	// whether to delete it, and whether to transcribe it again.
+	asked                     *ui.Signal[*document]
+	askingDelete, askingAgain *ui.Signal[bool]
+	// askedSaid is the dictation that askingForget is about.
+	askedSaid    *ui.Signal[spoken]
+	askingForget *ui.Signal[bool]
+	// askingClear is true while the window asks whether to delete every
+	// dictation.
+	askingClear *ui.Signal[bool]
+	page        *ui.Signal[string]
+	fetches     map[string]*fetch
+	sendTo      *ui.Signal[bool]
+	login       *ui.Signal[bool]
+	access      *ui.Signal[access]
 	// asking is true while the window asks whether to quit mid-job,
 	// askingDictation mid-dictation.
 	asking, askingDictation *ui.Signal[bool]
@@ -293,6 +310,11 @@ type App struct {
 	finished, failures int
 
 	dict *dictation
+
+	// written is the source of the files AutoSave wrote in this run, by
+	// their path without extension; saving waits for those being written.
+	written map[string]string
+	saving  sync.WaitGroup
 
 	// mics are the microphones there are, as last listed.
 	mics *ui.Signal[[]string]
@@ -314,8 +336,7 @@ type App struct {
 type access struct{ mic, keys bool }
 
 const (
-	pageFiles    = "files"
-	pageDictate  = "dictate"
+	pageLibrary  = "library"
 	pageSettings = "settings"
 )
 
@@ -333,12 +354,23 @@ func New(h Host, o Options) *App {
 		models:   ui.NewSignalFunc[[]Model](nil, slices.Equal),
 		info:     ui.NewSignalFunc(engine.Info{}, func(x, y engine.Info) bool { return x.Detects == y.Detects && slices.Equal(x.Languages, y.Languages) }),
 		jobs:     ui.NewSignalFunc[[]*job](nil, slices.Equal),
-		page:     ui.NewSignal(pageFiles),
-		fetches:  map[string]*fetch{},
-		sendTo:   ui.NewSignal(h.SendTo != nil && h.SendTo()),
-		login:    ui.NewSignal(false),
-		access:   ui.NewSignal(access{}),
-		asking:   ui.NewSignal(false),
+		docs:     ui.NewSignalFunc[[]*document](nil, slices.Equal),
+		opened:   ui.NewSignal[*document](nil),
+		query:    ui.NewSignal(""),
+		unread:   ui.NewSignal(0),
+		asked:    ui.NewSignal[*document](nil),
+
+		askingDelete: ui.NewSignal(false),
+		askingAgain:  ui.NewSignal(false),
+		askingClear:  ui.NewSignal(false),
+		askedSaid:    ui.NewSignal(spoken{}),
+		askingForget: ui.NewSignal(false),
+		page:         ui.NewSignal(pageLibrary),
+		fetches:      map[string]*fetch{},
+		sendTo:       ui.NewSignal(h.SendTo != nil && h.SendTo()),
+		login:        ui.NewSignal(false),
+		access:       ui.NewSignal(access{}),
+		asking:       ui.NewSignal(false),
 
 		askingDictation: ui.NewSignal(false),
 		dict:            newDictation(),
@@ -382,7 +414,7 @@ func (a *App) Open(args []string, dir string) {
 		return
 	}
 	if *toggle {
-		a.toggleDictation()
+		a.ToggleDictation()
 		return
 	}
 	var paths []string
@@ -393,16 +425,30 @@ func (a *App) Open(args []string, dir string) {
 		paths = append(paths, p)
 	}
 	if len(paths) > 0 {
-		a.page.Set(pageFiles)
+		a.showLibrary()
 		a.add(paths)
 	}
 }
 
-// Resume queues again the files that were waiting when the app last
-// quit, and transcribes the recordings it left.
+// showLibrary shows the list of the library.
+func (a *App) showLibrary() {
+	a.opened.Set(nil)
+	a.page.Set(pageLibrary)
+}
+
+// Resume lists the library, queues again the files that were waiting when
+// the app last quit, and transcribes the recordings it left.
 func (a *App) Resume() {
 	a.expire(time.Now())
 	a.recoverTakes()
+	if a.o.Library != "" {
+		// Listed now, before a new recording is there too.
+		recordings := filesIn(a.o.Library, ".wav")
+		go func() {
+			found, unread := readLibrary(a.o.Library)
+			a.h.Post(func() { a.loadLibrary(found, unread, recordings) })
+		}()
+	}
 	if a.o.Queue == "" {
 		return
 	}
@@ -425,8 +471,10 @@ func (a *App) saveQueue() {
 	}
 	paths := []string{}
 	for _, j := range a.jobs.Peek() {
-		if s := j.status.Peek(); s == queued || s == running {
-			paths = append(paths, j.path)
+		// A recording is found again in the library folder, and a
+		// document transcribed again has its lines.
+		if s := j.status.Peek(); (s == queued || s == running) && j.doc.source != "" && !j.doc.kept {
+			paths = append(paths, j.doc.source)
 		}
 	}
 	if len(paths) == 0 {
@@ -484,7 +532,7 @@ const (
 // NoticeClicked shows what the notification of the ID told about.
 func (a *App) NoticeClicked(id string) {
 	if id == NoticeDictation {
-		a.page.Set(pageDictate)
+		a.showLibrary()
 	}
 }
 
@@ -701,8 +749,12 @@ func (a *App) dictationModel() string {
 
 // dictationModelLabel is what the app calls the model dictation uses,
 // "" for none.
-func (a *App) dictationModelLabel() string {
-	file := a.dictationModel()
+func (a *App) dictationModelLabel() string { return a.labelOf(a.dictationModel()) }
+
+// modelLabel is what the app calls the model files use, "" for none.
+func (a *App) modelLabel() string { return a.labelOf(ui.Untrack(a.chosenModel)) }
+
+func (a *App) labelOf(file string) string {
 	for _, m := range listModels(a.modelsDir()) {
 		if m.File == file {
 			return m.Label
@@ -764,40 +816,18 @@ func (a *App) add(paths []string) {
 			return nil
 		})
 	}
-	jobs := slices.Clone(a.jobs.Peek())
+	now := time.Now()
 	for _, f := range files {
-		if slices.ContainsFunc(jobs, func(j *job) bool {
+		if slices.ContainsFunc(a.jobs.Peek(), func(j *job) bool {
 			s := j.status.Peek()
-			return strings.EqualFold(j.path, f) && (s == queued || s == running)
+			return strings.EqualFold(j.doc.source, f) && (s == queued || s == running)
 		}) {
 			continue
 		}
-		a.nextID++
-		j := newJob(a.nextID, f)
-		if o := clash(jobs, j); o != nil {
-			j.status.Set(failed)
-			j.err.Set(locales.ErrorSameName(filepath.Base(o.path)))
-		}
-		jobs = append(jobs, j)
-		go a.probe(j)
+		a.queue(newDocument(a.newID(now), f, now))
 	}
-	a.jobs.Set(jobs)
 	a.pump()
 	a.saveQueue()
-}
-
-// probe reads how long a job's file is.
-func (a *App) probe(j *job) {
-	if transcript.IsSubtitles(j.path) {
-		return
-	}
-	r, err := media.Open(j.path, engine.SampleRate)
-	if err != nil {
-		return
-	}
-	d := r.Duration()
-	r.Close()
-	a.h.Post(func() { j.duration.Set(d) })
 }
 
 // pump starts the first job waiting when none is running and there is a
@@ -818,7 +848,7 @@ func (a *App) pump() {
 	}
 	if pickModel(listModels(a.modelsDir()), a.settings.Peek().Model) == "" {
 		// Subtitles to convert need no model.
-		i = slices.IndexFunc(jobs, func(j *job) bool { return j.status.Peek() == queued && transcript.IsSubtitles(j.path) })
+		i = slices.IndexFunc(jobs, func(j *job) bool { return j.status.Peek() == queued && transcript.IsSubtitles(j.doc.source) })
 		if i < 0 {
 			return
 		}
@@ -843,10 +873,18 @@ func (a *App) notifyFinished() {
 
 func (a *App) start(j *job) {
 	file := pickModel(listModels(a.modelsDir()), a.settings.Peek().Model)
-	set := a.settings.Peek()
-	opts := transcript.Options{Language: a.language(), Formats: set.formats(), Short: set.ShortCues}
+	d := j.doc
+	opts := transcript.Options{Language: a.language()}
 	opts.Text = a.script(opts.Language)
-	opts.Discard = a.discard
+	if !d.kept {
+		opts.Heard = func(cs []transcript.Cue) {
+			a.h.Post(func() {
+				if d.job.Peek() == j {
+					d.lines.Set(cs)
+				}
+			})
+		}
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	j.cancel = cancel
 	j.started = time.Now()
@@ -860,11 +898,15 @@ func (a *App) start(j *job) {
 	if file != "" {
 		path = filepath.Join(a.modelsDir(), file)
 	}
+	source := d.source
+	if source == "" {
+		source = a.sound(d)
+	}
 	go func() {
-		err := a.run(ctx, j.path, path, opts, func(p float64) {
+		cs, err := a.run(ctx, source, path, opts, func(p float64) {
 			a.h.Post(func() { j.progress.Set(p) })
 		})
-		a.h.Post(func() { a.finish(j, ctx, err, opts) })
+		a.h.Post(func() { a.finish(j, ctx, cs, err) })
 	}()
 }
 
@@ -882,21 +924,23 @@ func (a *App) discard(path string) {
 var (
 	errNoModel = errors.New("no model")
 	errModel   = errors.New("the model cannot be loaded")
+	errKeep    = errors.New("saving into the library")
+	errNothing = errors.New("no speech")
 )
 
-func (a *App) run(ctx context.Context, file, model string, opts transcript.Options, progress func(float64)) error {
+func (a *App) run(ctx context.Context, file, model string, opts transcript.Options, progress func(float64)) ([]transcript.Cue, error) {
 	if transcript.IsSubtitles(file) {
-		return transcript.Convert(file, opts)
+		return transcript.ReadSubtitles(file)
 	}
 	if model == "" {
-		return errNoModel
+		return nil, errNoModel
 	}
 	start := time.Now()
-	err := transcript.File(ctx, a.share(model), file, opts, progress)
+	cs, err := transcript.File(ctx, a.share(model), file, opts, progress)
 	if err == nil {
 		log.Printf("transcribed %s in %v", filepath.Base(file), time.Since(start).Round(time.Second))
 	}
-	return err
+	return cs, err
 }
 
 // shared is a model file as a loaded model, which file jobs and dictation
@@ -1029,33 +1073,97 @@ func (a *App) unload(path string) {
 	}
 }
 
-func (a *App) finish(j *job, ctx context.Context, err error, opts transcript.Options) {
+// finish ends a job that heard cs, or failed.
+func (a *App) finish(j *job, ctx context.Context, cs []transcript.Cue, err error) {
 	j.cancel = nil
+	d := j.doc
+	if err == nil && d.whole && len(cs) == 0 && len(d.lines.Peek()) > 0 {
+		// The text there is stays.
+		err = errNothing
+	}
+	if ctx.Err() == nil && err == nil {
+		d.whole = true
+		was, edited := d.lines.Peek(), d.edited
+		d.lines.Set(cs)
+		d.edited = false
+		if n := len(cs); d.length.Peek() == 0 && n > 0 {
+			d.length.Set(cs[n-1].End)
+		}
+		if err = a.keep(d); err != nil {
+			// The lines stay on the page, and the job in the queue to try
+			// again.
+			err = fmt.Errorf("%w: %w", errKeep, err)
+			if edited {
+				d.lines.Set(was)
+				d.edited = true
+			}
+		}
+	}
 	switch {
 	case ctx.Err() != nil:
 		j.status.Set(canceled)
 	case err != nil:
-		log.Printf("%s: %v", j.path, err)
+		log.Printf("%s: %v", filepath.Base(d.source), err)
 		j.err.Set(errorText(err))
 		j.status.Set(failed)
 		a.finished++
 		a.failures++
 	default:
-		base := strings.TrimSuffix(j.path, filepath.Ext(j.path))
-		j.outputs = nil
-		// Open opens the first: a file to read before one to play or to
-		// feed to a program.
-		for _, f := range []transcript.Format{transcript.TXT, transcript.DOCX, transcript.HTML, transcript.SRT, transcript.VTT, transcript.CSV, transcript.JSON} {
-			if slices.Contains(opts.Formats, f) && base+"."+string(f) != j.path {
-				j.outputs = append(j.outputs, base+"."+string(f))
-			}
-		}
-		j.progress.Set(1)
-		j.status.Set(done)
+		a.unqueue(j)
+		a.autoSave(d)
 		a.finished++
 	}
 	a.pump()
 	a.saveQueue()
+}
+
+// autoSave writes the files the settings ask for beside the file d was
+// made from.
+func (a *App) autoSave(d *document) {
+	set := a.settings.Peek()
+	d.problem.Set("")
+	if !set.AutoSave || d.source == "" {
+		return
+	}
+	var subs, rest []transcript.Format
+	for _, f := range set.formats() {
+		if set.ShortCues && (f == transcript.SRT || f == transcript.VTT) {
+			subs = append(subs, f)
+		} else {
+			rest = append(rest, f)
+		}
+	}
+	cs, source := d.lines.Peek(), d.source
+	base := strings.TrimSuffix(source, filepath.Ext(source))
+	// Of lesson.mp4 and lesson.wav the second writes lesson.wav.srt.
+	key := strings.ToLower(base)
+	if first, ok := a.written[key]; ok && !strings.EqualFold(first, source) {
+		base = source
+	} else {
+		if a.written == nil {
+			a.written = map[string]string{}
+		}
+		a.written[key] = source
+	}
+	a.saving.Go(func() {
+		_, err := transcript.SaveBeside(source, base, cs, rest, a.discard)
+		if err == nil && len(subs) > 0 {
+			_, err = transcript.SaveBeside(source, base, transcript.Shorten(cs), subs, a.discard)
+		}
+		if err != nil {
+			log.Printf("%s: %v", filepath.Base(source), err)
+			a.h.Post(func() { d.problem.Set(errorText(err)) })
+		}
+	})
+}
+
+// unqueue takes a job out of the queue. Its document goes too, unless the
+// library has it.
+func (a *App) unqueue(j *job) {
+	a.jobs.Set(slices.DeleteFunc(slices.Clone(a.jobs.Peek()), func(x *job) bool { return x == j }))
+	if j.doc.job.Peek() == j {
+		j.doc.job.Set(nil)
+	}
 }
 
 // errorText says what went wrong with a file or a dictation.
@@ -1071,8 +1179,10 @@ func errorText(err error) string {
 		return locales.ErrorRuntime()
 	case errors.Is(err, transcript.ErrWrite):
 		return locales.ErrorSave(explain(err))
-	case errors.Is(err, transcript.ErrOwnFormat):
-		return locales.ErrorOwnFormat()
+	case errors.Is(err, errNothing):
+		return locales.DictateHeardNothing()
+	case errors.Is(err, errKeep):
+		return locales.ErrorKeep(explain(err))
 	}
 	return explain(err)
 }
@@ -1095,23 +1205,7 @@ func (a *App) cancelAll() {
 	}
 }
 
-// clash is the job waiting or running whose outputs j's would replace,
-// nil if none: outputs are named for the file without its extension.
-func clash(jobs []*job, j *job) *job {
-	base := strings.TrimSuffix(j.path, filepath.Ext(j.path))
-	for _, o := range jobs {
-		if s := o.status.Peek(); o != j && (s == queued || s == running) && strings.EqualFold(strings.TrimSuffix(o.path, filepath.Ext(o.path)), base) {
-			return o
-		}
-	}
-	return nil
-}
-
 func (a *App) retry(j *job) {
-	if o := clash(a.jobs.Peek(), j); o != nil {
-		j.err.Set(locales.ErrorSameName(filepath.Base(o.path)))
-		return
-	}
 	j.status.Set(queued)
 	j.err.Set("")
 	j.progress.Set(0)
@@ -1119,17 +1213,28 @@ func (a *App) retry(j *job) {
 	a.saveQueue()
 }
 
-func (a *App) remove(j *job) {
-	a.jobs.Set(slices.DeleteFunc(slices.Clone(a.jobs.Peek()), func(x *job) bool { return x == j }))
+// dismiss takes a job that failed or was canceled out of the queue: its
+// document goes, unless the library has it from before.
+func (a *App) dismiss(j *job) {
+	if j.doc.kept {
+		a.unqueue(j)
+		return
+	}
+	a.deleteDocument(j.doc)
+}
+
+// active says j is running or waiting.
+func (j *job) active() bool {
+	s := j.status.Get()
+	return s == queued || s == running
 }
 
 // busy says a job is running or waiting.
-func (a *App) busy() bool {
-	return slices.ContainsFunc(a.jobs.Get(), func(j *job) bool {
-		s := j.status.Get()
-		return s == queued || s == running
-	})
-}
+func (a *App) busy() bool { return slices.ContainsFunc(a.jobs.Get(), (*job).active) }
+
+// closeWait is how long Close waits for files being written, as to a slow
+// network drive.
+const closeWait = 10 * time.Second
 
 // Close stops the job running and frees the model. The files waiting
 // stay in the queue's file for the next run.
@@ -1146,6 +1251,13 @@ func (a *App) Close() {
 		if j.cancel != nil {
 			j.cancel()
 		}
+	}
+	written := make(chan struct{})
+	go func() { a.saving.Wait(); close(written) }()
+	select {
+	case <-written:
+	case <-time.After(closeWait):
+		log.Print("closed with files still being written")
 	}
 	a.unload("")
 	a.mu.Lock()

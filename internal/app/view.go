@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -67,19 +66,31 @@ func (a *App) View() {
 	ui.AlertDialog(a.asking, locales.QuitTitle(), locales.QuitMessage(),
 		ui.AlertButton{Label: locales.QuitKeep()},
 		ui.AlertButton{Label: locales.QuitButton(), Destructive: true, OnClick: a.quit})
+	ui.AlertDialog(a.askingClear, locales.HistoryClearTitle(), locales.HistoryClearMessage(),
+		ui.AlertButton{Label: locales.ActionCancel()},
+		ui.AlertButton{Label: locales.HistoryClear(), Destructive: true, OnClick: a.clearHistory})
 	ui.AlertDialog(a.askingDictation, locales.QuitDictationTitle(), locales.QuitDictationMessage(),
 		ui.AlertButton{Label: locales.QuitDictationKeep()},
 		ui.AlertButton{Label: locales.QuitButton(), Destructive: true, OnClick: a.quit})
 	kit.Shell(a.sidebar, func() {
-		ui.DynamicOn(a.page.Get, func(page string) {
+		type shown struct {
+			page string
+			doc  *document
+		}
+		ui.DynamicOn(func() shown {
+			if p := a.page.Get(); p != pageLibrary {
+				return shown{page: p}
+			}
+			return shown{pageLibrary, a.opened.Get()}
+		}, func(now shown) {
 			ui.Column().Style(s.Grow(1), s.MinHeight(0), kit.PageEnter).Children(func() {
-				switch page {
-				case pageSettings:
+				switch {
+				case now.page == pageSettings:
 					kit.NarrowPage(a.settingsPage)
-				case pageDictate:
-					a.dictatePage()
+				case now.doc != nil:
+					a.documentPage(now.doc)
 				default:
-					a.filesPage()
+					a.libraryPage()
 				}
 			})
 		})
@@ -89,45 +100,10 @@ func (a *App) View() {
 func (a *App) sidebar() {
 	kit.SidebarHeader(locales.AppTitle(), "")
 	ui.Sidebar(a.page, func() {
-		kit.NavItem(a.page, pageFiles, filesIcon, locales.PageFiles(), nil)
-		kit.NavItem(a.page, pageDictate, micIcon, locales.PageDictate(), nil)
+		// From a document's page it leads back to the list.
+		kit.NavItem(a.page, pageLibrary, filesIcon, locales.PageLibrary(), nil).OnPressInside(a.showLibrary)
 		kit.NavItem(a.page, pageSettings, settingsIcon, locales.PageSettings(), nil)
 	}).Style(s.Grow(1), s.Background(s.Transparent)).Label(locales.AppTitle())
-}
-
-func (a *App) filesPage() {
-	over := ui.NewSignal(false)
-	ui.Column().Style(s.Dynamic(func() s.Attr {
-		if over.Get() {
-			return s.Of(dropFrame, s.BorderWidth(2), s.BorderColor(s.Palette.Accent))
-		}
-		return dropFrame
-	})).OnFileDragOver(over.Set).OnFileDrop(a.add).Children(func() {
-		kit.Page(func() {
-			ui.Row().Style(titleRow).Children(func() {
-				kit.Title(locales.PageFiles()).Style(s.Grow(1))
-				ui.Show(a.busy, func() {
-					ui.Button(locales.FilesCancelAll()).Key("cancel-all").OnClick(a.cancelAll)
-				})
-				ui.PrimaryButton(locales.FilesAdd()).Key("add").OnClick(a.pickFiles)
-			})
-			ui.Show(func() bool { return len(a.models.Get()) == 0 }, func() {
-				// Files dropped before there is a model wait for it.
-				ui.Show(func() bool { return len(a.jobs.Get()) == 0 }, func() {
-					kit.Empty(dropIcon, locales.EmptyTitle(), locales.NoModelsDetailFirst(), a.modelActions)
-				}, func() {
-					kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailDownload(), a.modelActions)
-					kit.Panel(a.outputRows)
-					a.queue()
-				})
-			}, func() {
-				a.options()
-				ui.Show(func() bool { return len(a.jobs.Get()) == 0 }, func() {
-					kit.Empty(dropIcon, locales.EmptyTitle(), locales.EmptyDetail(), nil)
-				}, a.queue)
-			})
-		})
-	})
 }
 
 // modelActions offer the model the app suggests, and show its download,
@@ -199,8 +175,9 @@ func (a *App) pickFiles() {
 	}
 }
 
-// options are the choices for the files that have not started.
-func (a *App) options() {
+// transcribeSettings are how recordings and files are transcribed.
+func (a *App) transcribeSettings() {
+	kit.Heading(locales.SettingsTranscribe())
 	kit.Panel(func() {
 		kit.SettingRow(locales.OptionModel(), "", func() {
 			ui.Dynamic(func() {
@@ -261,12 +238,18 @@ func (a *App) options() {
 				})
 			})
 		})
-		a.outputRows()
+		auto := ui.NewSignal(a.settings.Peek().AutoSave)
+		kit.SettingRow(locales.AutoSaveLabel(), autoSaveDetail(), func() {
+			ui.Switch(auto, "").Key("auto-save").Label(locales.AutoSaveLabel()).OnChange(func() {
+				on := auto.Peek()
+				a.setSettings(func(set *Settings) { set.AutoSave = on })
+			})
+		})
+		ui.Show(auto, a.outputRows)
 	})
 }
 
-// outputRows choose the files each transcription writes. Files waiting
-// for a model show them too: they start once it is downloaded.
+// outputRows choose the files AutoSave writes.
 func (a *App) outputRows() {
 	chosen := a.settings.Peek().formats()
 	on := make([]*ui.Signal[bool], len(transcript.Formats))
@@ -276,10 +259,7 @@ func (a *App) outputRows() {
 	subtitles := func() bool { return on[0].Get() || on[1].Get() }
 	// Seven boxes take the row's width, so they go under the label.
 	ui.Column().Style(s.Padding(12, 16), s.Gap(10), kit.RowMotion).Children(func() {
-		ui.Column().Style(s.Gap(2)).Children(func() {
-			ui.Text(locales.OptionOutput())
-			kit.Muted(outputDetail())
-		})
+		ui.Text(locales.OptionOutput())
 		ui.Row().Style(s.Gap(20), s.Wrap(true)).Children(func() {
 			for i, f := range transcript.Formats {
 				// One format at least stays chosen.
@@ -309,52 +289,6 @@ func (a *App) outputRows() {
 	})
 }
 
-func (a *App) queue() {
-	kit.Panel(func() {
-		ui.For(a.jobs, func(j *job) int { return j.id }, a.jobRow)
-	})
-}
-
-func (a *App) jobRow(j *job) {
-	name := filepath.Base(j.path)
-	ui.Column().Style(kit.RowMotion).Children(func() {
-		ui.Row().Style(rowStyle).Children(func() {
-			ui.Column().Style(rowText).Children(func() {
-				ui.Text(name).Style(s.MaxLines(1))
-				ui.Row().Style(s.Gap(6)).Children(func() {
-					ui.Show(func() bool { return j.duration.Get() > 0 }, func() {
-						kit.Muted(func() string { return clock(j.duration.Get()) + " ·" })
-					})
-					ui.Text(func() string { return a.statusText(j) }).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
-						if j.status.Get() == failed {
-							return danger
-						}
-						return s.TextColor(s.Palette.TextMuted)
-					})).Selectable()
-				})
-			})
-			ui.DynamicOn(j.status.Get, func(st status) {
-				ui.Row().Style(s.Gap(4)).Children(func() {
-					switch st {
-					case queued, running:
-						kit.IconButton("cancel", cancelIcon, locales.ActionCancel(), "").OnClick(func() { a.cancel(j) })
-					case done:
-						kit.IconButton("open", openIcon, locales.ActionOpen(), "").OnClick(func() { a.h.OpenPath(j.outputs[0]) })
-						kit.IconButton("show", folderIcon, locales.ActionShow(), "").OnClick(func() { a.h.ShowItem(j.outputs[len(j.outputs)-1]) })
-						kit.IconButton("remove", removeIcon, locales.ActionRemove(), "").OnClick(func() { a.remove(j) })
-					case failed, canceled:
-						kit.IconButton("retry", retryIcon, locales.ActionRetry(), "").OnClick(func() { a.retry(j) })
-						kit.IconButton("remove", removeIcon, locales.ActionRemove(), "").OnClick(func() { a.remove(j) })
-					}
-				})
-			})
-		})
-		ui.Show(func() bool { return j.status.Get() == running }, func() {
-			ui.ProgressBar(func() float64 { return j.progress.Get() }).Label(name).Style(s.Margin(0, 16, 10))
-		})
-	})
-}
-
 func (a *App) statusText(j *job) string {
 	switch j.status.Get() {
 	case running:
@@ -368,25 +302,23 @@ func (a *App) statusText(j *job) string {
 			return locales.StatusLeft(p, max(1, int((left+time.Minute-1)/time.Minute)))
 		}
 		return locales.StatusRunning(p)
-	case done:
-		return locales.StatusDone()
 	case failed:
 		return locales.StatusFailed(j.err.Get())
 	case canceled:
 		return locales.StatusCanceled()
 	}
-	if len(a.models.Get()) == 0 && !transcript.IsSubtitles(j.path) {
+	if len(a.models.Get()) == 0 && !transcript.IsSubtitles(j.doc.source) {
 		return locales.StatusNoModel()
 	}
 	return locales.StatusQueued()
 }
 
-// outputDetail says where outputs go and where a file they replace goes.
-func outputDetail() string {
+// autoSaveDetail says where the files go that a new one replaces.
+func autoSaveDetail() string {
 	if runtime.GOOS == "darwin" {
-		return locales.OptionOutputDetailMac()
+		return locales.AutoSaveDetailMac()
 	}
-	return locales.OptionOutputDetail()
+	return locales.AutoSaveDetail()
 }
 
 // index is the place of the second of two choices when on, of the first
@@ -439,6 +371,7 @@ func (a *App) settingsPage() {
 			})
 		})
 	})
+	a.transcribeSettings()
 	a.dictateSettings()
 	kit.Heading(locales.SettingsModels())
 	a.listDevices()

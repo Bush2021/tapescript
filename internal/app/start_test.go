@@ -36,17 +36,17 @@ func startTester(t *testing.T, h Host) (*App, *ui.Tester, string, string) {
 	return a, tt, models, settings
 }
 
-// The first run opens on the files, which take a drop at once and get
-// their model in place, and says once that the app stays in the tray.
-func TestFirstRunOpensOnFiles(t *testing.T) {
+// The first run opens on the library, which takes a drop at once and gets
+// its model in place, and says once that the app stays in the tray.
+func TestFirstRunOpensOnLibrary(t *testing.T) {
 	a, tt, models, settings := startTester(t, Host{})
 	first := offers[0]
-	for _, want := range []string{locales.EmptyTitle(), locales.NoModelsDetailFirst(), locales.ModelDownloadButton(first.Label, kit.Size(first.Download.Size)), locales.ModelsOther(), a.stayNote()} {
+	for _, want := range []string{locales.StartFiles(), locales.StartRecording(), locales.NoModelsDetailFirst(), locales.ModelDownloadButton(first.Label, kit.Size(first.Download.Size)), locales.ModelsOther(), a.stayNote()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q: %q", want, tt.Texts())
 		}
 	}
-	if a.page.Peek() != pageFiles {
+	if a.page.Peek() != pageLibrary {
 		t.Errorf("opens on %q", a.page.Peek())
 	}
 	b, _ := os.ReadFile(settings)
@@ -59,7 +59,7 @@ func TestFirstRunOpensOnFiles(t *testing.T) {
 	f.active.Set(true)
 	f.progress.Set(0.37)
 	tt.Frame()
-	if a.page.Peek() != pageFiles || !tt.HasText(first.Label) || !tt.HasText(locales.ModelDownloading(0.37)) || !tt.HasText(locales.ActionCancelDownload()) {
+	if a.page.Peek() != pageLibrary || !tt.HasText(first.Label) || !tt.HasText(locales.ModelDownloading(0.37)) || !tt.HasText(locales.ActionCancelDownload()) {
 		t.Errorf("the download is not in place: %q", tt.Texts())
 	}
 	f.active.Set(false)
@@ -74,7 +74,7 @@ func TestFirstRunOpensOnFiles(t *testing.T) {
 	os.WriteFile(media, []byte("x"), 0o644)
 	a.add([]string{media})
 	tt.Frame()
-	if !tt.HasText("lesson.mp4") || !tt.HasText(locales.StatusNoModel()) || !tt.HasText(locales.NoModelsTitle()) || !tt.HasText(outputDetail()) {
+	if !tt.HasText("lesson.mp4") || !tt.HasText(locales.StatusNoModel()) || !tt.HasText(locales.NoModelsTitle()) {
 		t.Errorf("a waiting file: %q", tt.Texts())
 	}
 	if err := tt.Click(locales.ModelsOther()); err != nil {
@@ -86,7 +86,7 @@ func TestFirstRunOpensOnFiles(t *testing.T) {
 	}
 }
 
-// Dictate asks for the microphone while the app lacks it, and nothing
+// Settings asks for the microphone while the app lacks it, and nothing
 // once it has it.
 func TestDictateAsksForAccess(t *testing.T) {
 	mic := false
@@ -99,9 +99,9 @@ func TestDictateAsksForAccess(t *testing.T) {
 			done()
 		},
 	})
-	a.page.Set(pageDictate)
+	a.page.Set(pageSettings)
 	tt.Frame()
-	if !tt.HasText(locales.AccessMic()) || !tt.HasText(locales.NoModelsDetailDictate()) {
+	if !tt.HasText(locales.AccessMic()) {
 		t.Fatalf("%q", tt.Texts())
 	}
 	if err := tt.Click(locales.PasteAllow()); err != nil {
@@ -110,11 +110,6 @@ func TestDictateAsksForAccess(t *testing.T) {
 	tt.Frame()
 	if asked != 1 || tt.HasText(locales.AccessMic()) {
 		t.Errorf("asked %d times; %q", asked, tt.Texts())
-	}
-	a.page.Set(pageFiles)
-	tt.Frame()
-	if tt.HasText(locales.AccessMic()) {
-		t.Errorf("Files asks for the microphone: %q", tt.Texts())
 	}
 }
 

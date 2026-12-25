@@ -1,5 +1,5 @@
-// Package transcript transcribes a file into subtitles and text written
-// beside it.
+// Package transcript transcribes a file into subtitles, and writes them as
+// files of subtitles and text.
 package transcript
 
 import (
@@ -17,7 +17,7 @@ import (
 	"tapescript/internal/media"
 )
 
-// ErrWrite wraps a failure to save the transcript beside the file.
+// ErrWrite wraps a failure to write a transcript's files.
 var ErrWrite = errors.New("saving the transcript")
 
 // Transcriber is what turns samples into words: an *engine.Model.
@@ -25,8 +25,8 @@ type Transcriber interface {
 	Transcribe(ctx context.Context, pcm []float32, language string) (engine.Result, error)
 }
 
-// Format is a kind of file written beside the transcribed one, named by
-// its extension.
+// Format is a kind of file a transcript is written as, named by its
+// extension.
 type Format string
 
 const (
@@ -42,20 +42,16 @@ const (
 // Formats are all the formats, in the order to offer them.
 var Formats = []Format{SRT, VTT, TXT, DOCX, HTML, JSON, CSV}
 
-// Options says what to transcribe and what to write.
+// Options says how to transcribe.
 type Options struct {
 	// Language is a code such as "en", or "" for the model to tell.
 	Language string
-	Formats  []Format
-	// Short makes subtitles of one short line, as vertical videos take.
-	Short bool
 	// Text, when there is one, changes the text of each subtitle, as
 	// writing Chinese in other characters.
 	Text func(string) string
-	// Discard, when there is one, is given each file an output is about
-	// to replace, to move it to the trash. An output replaces a file
-	// Discard leaves in place.
-	Discard func(path string)
+	// Heard, when there is one, is given the subtitles so far after each
+	// chunk. The last ones may change with the next chunk.
+	Heard func([]Cue)
 }
 
 const rate = engine.SampleRate
@@ -68,14 +64,12 @@ const (
 	maxChunk = 30 * time.Second
 )
 
-// File transcribes the file at path, calling progress with the share
-// done, from 0 to 1, or -1 when the length is unknown. It writes the
-// outputs only once all is heard: stopped or failed before, it leaves
-// none.
-func File(ctx context.Context, t Transcriber, path string, o Options, progress func(float64)) error {
+// File returns what is said in the file at path, calling progress with
+// the share done, from 0 to 1, or -1 when the length is unknown.
+func File(ctx context.Context, t Transcriber, path string, o Options, progress func(float64)) ([]Cue, error) {
 	r, err := media.Open(path, rate)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer r.Close()
 	var (
@@ -84,12 +78,21 @@ func File(ctx context.Context, t Transcriber, path string, o Options, progress f
 		words []engine.Word
 		eof   bool
 	)
+	heard := func() []Cue {
+		cs := cues(words, false)
+		if o.Text != nil {
+			for i := range cs {
+				cs[i].Text = o.Text(cs[i].Text)
+			}
+		}
+		return cs
+	}
 	for !eof {
 		buf, err = r.Read(buf)
 		if err == io.EOF {
 			eof = true
 		} else if err != nil {
-			return err
+			return nil, err
 		}
 		for len(buf) >= samples(maxChunk) || eof && len(buf) > 0 {
 			n := len(buf)
@@ -98,27 +101,21 @@ func File(ctx context.Context, t Transcriber, path string, o Options, progress f
 			}
 			got, err := chunk(ctx, t, buf[:n], start, o.Language)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			words = append(words, got...)
 			start += int64(n)
 			buf = append(buf[:0], buf[n:]...)
 			progress(r.Progress())
+			if o.Heard != nil {
+				o.Heard(heard())
+			}
 		}
 		if err := ctx.Err(); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	cs := cues(words, o.Short)
-	if o.Text != nil {
-		for i := range cs {
-			cs[i].Text = o.Text(cs[i].Text)
-		}
-	}
-	if err := write(path, o, cs); err != nil {
-		return fmt.Errorf("%w: %w", ErrWrite, err)
-	}
-	return nil
+	return heard(), nil
 }
 
 // Speech returns what is said in x, mono samples at engine.SampleRate,
@@ -132,7 +129,7 @@ func Speech(ctx context.Context, t Transcriber, x []float32, language string, pr
 		if n > samples(maxChunk) {
 			n = cut(x)
 		}
-		if !silent(x[:n]) {
+		if !Silent(x[:n]) {
 			res, err := t.Transcribe(ctx, x[:n], language)
 			if err != nil {
 				return "", err
@@ -158,7 +155,7 @@ func at(i int64) time.Duration { return time.Duration(i) * time.Second / rate }
 // gives no times for words, each sentence is a word over a share of the
 // chunk as long as its text.
 func chunk(ctx context.Context, t Transcriber, x []float32, start int64, language string) ([]engine.Word, error) {
-	if silent(x) {
+	if Silent(x) {
 		return nil, nil
 	}
 	res, err := t.Transcribe(ctx, x, language)
@@ -190,8 +187,11 @@ func chunk(ctx context.Context, t Transcriber, x []float32, start int64, languag
 	return words, nil
 }
 
-// silent says x has nothing louder than -60 dBFS RMS in it.
-func silent(x []float32) bool {
+// Silent says x has nothing louder than -60 dBFS RMS in it.
+func Silent(x []float32) bool {
+	if len(x) == 0 {
+		return true
+	}
 	var sum float64
 	for _, v := range x {
 		sum += float64(v) * float64(v)
@@ -225,37 +225,73 @@ func cut(buf []float32) int {
 	return best * frame
 }
 
-// write writes the outputs beside path, each to a temporary file first,
-// and renames them into place only when all are written. A file another
-// program keeps from being replaced, as Word does an open document,
-// stops the renaming there: the outputs renamed before it stay.
-func write(path string, o Options, cs []Cue) error {
-	base := strings.TrimSuffix(path, filepath.Ext(path))
-	title := filepath.Base(base)
-	type output struct{ name, body string }
+// Save writes a transcript titled title as a file of format f at path,
+// whole or not at all.
+func Save(path, title string, cs []Cue, f Format) error {
+	return write([]output{{path, f.body(title, cs)}}, nil)
+}
+
+// SaveBeside writes a transcript of the file at path in formats, as files
+// at base with the extension of each. Each file an output is about to replace is given to
+// discard, to move it to the trash; an output replaces a file discard
+// leaves in place. The file at path itself is never replaced. It returns
+// the paths written.
+func SaveBeside(path, base string, cs []Cue, formats []Format, discard func(path string)) ([]string, error) {
 	var outs []output
-	for _, f := range o.Formats {
-		var body string
-		switch f {
-		case SRT:
-			body = srt(cs)
-		case VTT:
-			body = vtt(cs)
-		case TXT:
-			body = txt(cs)
-		case DOCX:
-			body = docx(title, paragraphs(cs))
-		case HTML:
-			body = page(title, paragraphs(cs))
-		case JSON:
-			body = segments(cs)
-		case CSV:
-			body = table(cs)
-		default:
-			return fmt.Errorf("no format %q", f)
+	var names []string
+	for _, f := range formats {
+		name := base + "." + string(f)
+		if strings.EqualFold(name, path) {
+			continue
 		}
-		outs = append(outs, output{base + "." + string(f), body})
+		outs = append(outs, output{name, f.body(filepath.Base(base), cs)})
+		names = append(names, name)
 	}
+	if err := write(outs, discard); err != nil {
+		return nil, err
+	}
+	return names, nil
+}
+
+// Text is a transcript as text to read, in paragraphs.
+func Text(cs []Cue) string {
+	var ps []string
+	for _, p := range paragraphs(cs) {
+		ps = append(ps, p.Text)
+	}
+	return strings.Join(ps, "\n\n")
+}
+
+func (f Format) body(title string, cs []Cue) string {
+	switch f {
+	case SRT:
+		return srt(cs)
+	case VTT:
+		return vtt(cs)
+	case DOCX:
+		return docx(title, paragraphs(cs))
+	case HTML:
+		return page(title, paragraphs(cs))
+	case JSON:
+		return segments(cs)
+	case CSV:
+		return table(cs)
+	}
+	return txt(cs)
+}
+
+type output struct{ name, body string }
+
+// write writes outs, each to a temporary file first, and renames them into
+// place only when all are written. A file another program keeps from being
+// replaced, as Word does an open document, stops the renaming there: the
+// outputs renamed before it stay.
+func write(outs []output, discard func(path string)) (err error) {
+	defer func() {
+		if err != nil {
+			err = fmt.Errorf("%w: %w", ErrWrite, err)
+		}
+	}()
 	var temps []string
 	defer func() {
 		for _, t := range temps {
@@ -277,8 +313,8 @@ func write(path string, o Options, cs []Cue) error {
 		}
 	}
 	for i, out := range outs {
-		if _, err := os.Lstat(out.name); err == nil && o.Discard != nil {
-			o.Discard(out.name)
+		if _, err := os.Lstat(out.name); err == nil && discard != nil {
+			discard(out.name)
 		}
 		if err := os.Rename(temps[i], out.name); err != nil {
 			return fmt.Errorf("writing %s: %w", filepath.Base(out.name), err)

@@ -6,8 +6,8 @@ LangString TS_UN_TITLE ${LANG_ENGLISH} "Uninstall Tapescript"
 LangString TS_UN_TITLE ${LANG_SIMPCHINESE} "卸载 Tapescript"
 LangString TS_UN_SUBTITLE ${LANG_ENGLISH} "Choose what to remove."
 LangString TS_UN_SUBTITLE ${LANG_SIMPCHINESE} "选择要删除的内容。"
-LangString TS_UN_DATA ${LANG_ENGLISH} "Also remove the downloaded models, settings, dictation history and recordings"
-LangString TS_UN_DATA ${LANG_SIMPCHINESE} "同时删除下载的模型、设置、听写历史和录音"
+LangString TS_UN_DATA ${LANG_ENGLISH} "Also remove the downloaded models, transcripts, settings, dictation history and recordings"
+LangString TS_UN_DATA ${LANG_SIMPCHINESE} "同时删除下载的模型、文稿、设置、听写历史和录音"
 
 ; NSIS's Chinese pages ask for SimSun, which Windows 11 doesn't always
 ; have, and then show boxes. Microsoft YaHei UI comes with Windows.

@@ -73,6 +73,7 @@ func TestDropTranscribes(t *testing.T) {
 	if wav == "" {
 		t.Skip("TAPESCRIPT_WAV is not set")
 	}
+	a.setSettings(func(set *Settings) { set.AutoSave = true })
 	dir := t.TempDir()
 	sub := filepath.Join(dir, "lessons")
 	os.Mkdir(sub, 0o755)
@@ -85,16 +86,21 @@ func TestDropTranscribes(t *testing.T) {
 		t.Fatal("the page took no files")
 	}
 	settle(t, a, tt, 2*time.Minute)
-	jobs := a.jobs.Peek()
-	if len(jobs) != 2 {
-		t.Fatalf("%d jobs, want a.wav and b.mkv: %q", len(jobs), tt.Texts())
+	docs := map[string]*document{}
+	for _, d := range a.docs.Peek() {
+		docs[d.title()] = d
 	}
-	if got := jobs[0].status.Peek(); got != done {
-		t.Errorf("a.wav: status %d, error %q", got, jobs[0].err.Peek())
+	good, broken := docs["a.wav"], docs["b.mkv"]
+	if len(docs) != 2 || good == nil || broken == nil {
+		t.Fatalf("documents %v, want a.wav and b.mkv: %q", docs, tt.Texts())
 	}
-	if got := jobs[1].status.Peek(); got != failed {
-		t.Errorf("b.mkv: status %d", got)
+	if good.job.Peek() != nil || !good.kept || len(good.lines.Peek()) == 0 {
+		t.Errorf("a.wav: job %+v, %d lines", good.job.Peek(), len(good.lines.Peek()))
 	}
+	if j := broken.job.Peek(); j == nil || j.status.Peek() != failed {
+		t.Errorf("b.mkv: job %+v", j)
+	}
+	waitFor(t, tt, 10*time.Second, "files", func() bool { _, err := os.Stat(filepath.Join(sub, "a.txt")); return err == nil })
 	for _, out := range []string{"a.srt", "a.txt"} {
 		if b, err := os.ReadFile(filepath.Join(sub, out)); err != nil || len(b) == 0 {
 			t.Errorf("%s: %v, %d bytes", out, err, len(b))
