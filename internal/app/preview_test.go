@@ -76,6 +76,15 @@ func TestPreview(t *testing.T) {
 		"document-empty": func(a *App) {
 			a.opened.Set(previewDocument(a, "Rain.mp3", 0, 3*time.Minute, nil))
 		},
+		"document-find": func(a *App) {
+			previewLibrary(a)
+			a.query.Set("tide")
+			a.opened.Set(a.docs.Peek()[0])
+		},
+		"document-rename": func(a *App) {
+			previewLibrary(a)
+			a.naming.Set(a.docs.Peek()[1])
+		},
 		"document-delete": func(a *App) {
 			previewLibrary(a)
 			a.asked.Set(a.docs.Peek()[1])

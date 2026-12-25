@@ -289,6 +289,8 @@ type App struct {
 	// whether to delete it, and whether to transcribe it again.
 	asked                     *ui.Signal[*document]
 	askingDelete, askingAgain *ui.Signal[bool]
+	// naming is the document the window asks a name for, nil for none.
+	naming *ui.Signal[*document]
 	// askedSaid is the dictation that askingForget is about.
 	askedSaid    *ui.Signal[spoken]
 	askingForget *ui.Signal[bool]
@@ -367,6 +369,7 @@ func New(h Host, o Options) *App {
 		query:    ui.NewSignal(""),
 		unread:   ui.NewSignal(0),
 		asked:    ui.NewSignal[*document](nil),
+		naming:   ui.NewSignal[*document](nil),
 
 		askingDelete: ui.NewSignal(false),
 		askingAgain:  ui.NewSignal(false),
@@ -903,7 +906,7 @@ func (a *App) start(j *job) {
 		opts.Heard = func(cs []transcript.Cue) {
 			a.h.Post(func() {
 				if d.job.Peek() == j {
-					d.lines.Set(cs)
+					d.hear(cs)
 				}
 			})
 		}
@@ -1111,7 +1114,7 @@ func (a *App) finish(j *job, ctx context.Context, cs []transcript.Cue, err error
 	if ctx.Err() == nil && err == nil {
 		d.whole = true
 		was, edited := d.lines.Peek(), d.edited
-		d.lines.Set(cs)
+		d.hear(cs)
 		d.edited = false
 		if n := len(cs); d.length.Peek() == 0 && n > 0 {
 			d.length.Set(cs[n-1].End)

@@ -202,7 +202,6 @@
   "dictateFailedBody": "The recording is saved. You can retry it in Transcripts.",
   "dictateFailedEntry": "Transcription failed",
   "dictateRetry": "Retry",
-  "dictatePlay": "Play recording",
   "dictateSave": "Save recording",
   "dictateSaveFailed": "Couldn't save the recording: {error}",
   "audioWav": "WAV audio",
@@ -327,6 +326,19 @@
     }
   },
   "@guideTryPress": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "Ctrl+Alt+Space"
+      }
+    }
+  },
+  "documentRename": "Rename…",
+  "renameTitle": "Rename transcript",
+  "renameName": "Name",
+  "actionSave": "Save",
+  "actionFind": "Find ({shortcut})",
+  "@actionFind": {
     "placeholders": {
       "shortcut": {
         "type": "String",

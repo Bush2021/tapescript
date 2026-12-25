@@ -3,6 +3,9 @@ package app
 import (
 	"log"
 	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,6 +24,7 @@ import (
 var (
 	pauseIcon = kit.Icon(`<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>`)
 	editIcon  = kit.Icon(`<path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>`)
+	findIcon  = kit.Icon(`<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>`)
 	tapeIcon  = kit.Icon(`<circle cx="6" cy="12" r="4"/><circle cx="18" cy="12" r="4"/><path d="M6 16h12"/>`)
 )
 
@@ -43,6 +47,58 @@ type line struct {
 	fixed bool
 }
 
+// match is where a line has the words looked for: the line, and which of
+// its matches it is.
+type match struct{ line, nth int }
+
+var noMatch = match{-1, -1}
+
+// matches are where lines have q, whatever its case.
+func matches(lines []transcript.Cue, q string) []match {
+	find := finder(q)
+	if find == nil {
+		return nil
+	}
+	var out []match
+	for i, l := range lines {
+		for n := range find.FindAllStringIndex(l.Text, -1) {
+			out = append(out, match{i, n})
+		}
+	}
+	return out
+}
+
+// finder finds q whatever its case, nil when it is blank.
+func finder(q string) *regexp.Regexp {
+	if q = strings.TrimSpace(q); q == "" {
+		return nil
+	}
+	return regexp.MustCompile("(?i)" + regexp.QuoteMeta(q))
+}
+
+var (
+	mark       = s.Of(s.Background(s.Palette.Warning.Alpha(.3)), s.Radius(2))
+	markChosen = s.Of(s.Background(s.Palette.Warning), s.TextColor(s.Palette.AccentText), s.Radius(2))
+)
+
+// marked is text with what find finds marked, the match chosen the most.
+func marked(text string, find *regexp.Regexp, chosen int) []ui.Span {
+	if find == nil {
+		return []ui.Span{{Text: text}}
+	}
+	var out []ui.Span
+	at := 0
+	for n, m := range find.FindAllStringIndex(text, -1) {
+		look := mark
+		if n == chosen {
+			look = markChosen
+		}
+		out = append(out, ui.Span{Text: text[at:m[0]]}, ui.Span{Text: text[m[0]:m[1]], Style: look})
+		at = m[1]
+	}
+	return append(out, ui.Span{Text: text[at:]})
+}
+
 // documentPage shows what a document says beside its sound: a click on a
 // line plays it from there, a double click corrects it.
 func (a *App) documentPage(d *document) {
@@ -59,6 +115,50 @@ func (a *App) documentPage(d *document) {
 	// editing is the line being corrected, or -1.
 	editing := ui.NewSignal(-1)
 	var list *ui.ListElement[line, int]
+	// The page opens at the words the library was searched for.
+	query := ui.NewSignal(strings.TrimSpace(a.query.Peek()))
+	finding := ui.NewSignal(len(matches(d.lines.Peek(), query.Peek())) > 0)
+	looked := ui.NewMemo(func() string {
+		if !finding.Get() {
+			return ""
+		}
+		return query.Get()
+	})
+	found := ui.NewMemoFunc(func() []match { return matches(d.lines.Get(), looked.Get()) }, slices.Equal)
+	current := ui.NewSignal(0)
+	hit := ui.NewMemo(func() match {
+		if f, i := found.Get(), current.Get(); i < len(f) {
+			return f[i]
+		}
+		return noMatch
+	})
+	// at is the match the list went to.
+	at := noMatch
+	// keepHit runs fn, which changes a line, and stays at the match there
+	// was, or the next one where it is gone.
+	keepHit := func(fn func()) {
+		was := hit.Peek()
+		fn()
+		f := found.Peek()
+		if was == noMatch || len(f) == 0 {
+			return
+		}
+		i := slices.IndexFunc(f, func(m match) bool { return m.line > was.line || m.line == was.line && m.nth >= was.nth })
+		if i < 0 {
+			i = len(f) - 1
+		}
+		at = f[i]
+		current.Set(i)
+	}
+	// find opens the bar, or goes back to its field.
+	find := func() {
+		if finding.Peek() {
+			finding.Set(false)
+			c.Post(func() { finding.Set(true) })
+			return
+		}
+		finding.Set(true)
+	}
 	correct := func(l line) {
 		if l.fixed {
 			return
@@ -70,7 +170,9 @@ func (a *App) documentPage(d *document) {
 
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), kit.TopPadding(kit.PageSide, 0, kit.PageSide), s.Gap(12)).Children(func() {
 		ui.Row().Style(titleRow).Children(func() {
-			kit.PageTitle(d.title(), &kit.Back{Parent: locales.PageLibrary(), Label: locales.ActionBack(), Go: a.showLibrary}).Style(s.Grow(1))
+			kit.PageTitle(d.title, &kit.Back{Parent: locales.PageLibrary(), Label: locales.ActionBack(), Go: a.showLibrary}).Style(s.Grow(1))
+			tip := locales.ActionFind(ui.ShortcutText(ui.Cmd, ui.KeyF))
+			kit.IconButton("find", findIcon, tip, tip).OnClick(find)
 			ui.Button(locales.DocumentCopy()).Key("copy").Disabled(empty).OnClick(func() { a.copyDocument(d) })
 			ui.PrimaryButton(locales.DocumentExport()).Key("export").Disabled(func() bool { return busy() || empty() }).
 				Menu(func(m *ui.Menu) { a.exportItems(m, d) })
@@ -96,6 +198,13 @@ func (a *App) documentPage(d *document) {
 			})
 		})
 		pl.bar()
+		ui.Show(finding, func() {
+			ui.Column().Style(kit.Surface, s.Overflow(s.Clip)).Children(func() {
+				ui.FindBar(finding, query, func() int { return len(found.Get()) }, current)
+			})
+			// Wherever the focus is, Escape closes the bar before the page.
+			ui.Shortcut(0, ui.KeyEscape, func() { finding.Set(false) })
+		})
 		ui.Show(func() bool { return empty() && !busy() }, func() {
 			kit.Empty(filesIcon, locales.DictateHeardNothing(), "", nil)
 		})
@@ -124,7 +233,13 @@ func (a *App) documentPage(d *document) {
 				kit.Figure(kit.Muted(clock(l.Start.Truncate(time.Second)))).Style(s.Width(52), s.Shrink(0), s.LineHeight(lineHeight), s.Margin(1, 0, 0))
 				ui.DynamicOn(func() bool { return editing.Get() == l.i }, func(on bool) {
 					if !on {
-						ui.Text(l.Text).Style(lineText)
+						ui.Spans(func() []ui.Span {
+							nth := -1
+							if h := hit.Get(); h.line == l.i {
+								nth = h.nth
+							}
+							return marked(l.Text, finder(looked.Get()), nth)
+						}).Style(lineText)
 						return
 					}
 					a.lineEditor(l, func(text string, keys bool) {
@@ -132,9 +247,11 @@ func (a *App) documentPage(d *document) {
 						if keys {
 							list.Focus()
 						}
-						if err := a.edit(d, l.i, text); err != nil {
-							c.Toast(locales.ErrorKeep(explain(err)))
-						}
+						keepHit(func() {
+							if err := a.edit(d, l.i, text); err != nil {
+								c.Toast(locales.ErrorKeep(explain(err)))
+							}
+						})
 					})
 				})
 				if !l.fixed {
@@ -143,7 +260,7 @@ func (a *App) documentPage(d *document) {
 						Style(s.Margin(-6, 0), s.When(func() bool { return editing.Get() == l.i || chosen.Get() != l.i && !over.Get() }, s.Opacity(0)))
 				}
 			})
-		}).Select(chosen).RowLabel(func(l line) string { return l.Text }).Label(d.title()).
+		}).Select(chosen).RowLabel(func(l line) string { return l.Text }).Label(d.title).
 			OnActivate(correct).
 			// The accent would hide the time, and the text being corrected.
 			SelectionColor(s.Palette.Accent.Alpha(.12)).
@@ -157,14 +274,47 @@ func (a *App) documentPage(d *document) {
 			list.ScrollTo(i, 0)
 		}
 	}
-	// The page opens at the words searched for.
-	if i := ui.Untrack(func() int { return d.find(strings.ToLower(strings.TrimSpace(a.query.Get()))) }); i >= 0 {
+	ui.Watch(looked.Get, func(string, string) { current.Set(0) })
+	ui.Watch(hit.Get, func(h, _ match) {
+		if h == at {
+			return
+		}
+		at = h
+		// Once the list has its rows.
 		c.Post(func() {
-			chosen.Set(i)
-			list.ScrollTo(i, s.Center)
+			if h == at && h != noMatch {
+				chosen.Set(h.line)
+				list.ScrollTo(h.line, s.Center)
+			}
+		})
+	})
+	ui.Watch(finding.Get, func(now, before bool) {
+		if before && !now {
+			list.Focus()
+		}
+	})
+	ui.Shortcut(ui.Cmd, ui.KeyF, find)
+	undo := func(redo bool) {
+		if editing.Peek() >= 0 || ui.Untrack(busy) {
+			return
+		}
+		keepHit(func() {
+			i, err := a.undo(d, redo)
+			if err != nil {
+				c.Toast(locales.ErrorKeep(explain(err)))
+			}
+			if i >= 0 {
+				chosen.Set(i)
+				list.ScrollTo(i, 0)
+			}
 		})
 	}
-	a.deleteDialog()
+	ui.Shortcut(ui.Cmd, ui.KeyZ, func() { undo(false) })
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyZ, func() { undo(true) })
+	if runtime.GOOS != "darwin" {
+		ui.Shortcut(ui.Cmd, ui.KeyY, func() { undo(true) })
+	}
+	a.dialogs()
 }
 
 // lineEditor corrects the text of l in its place: Enter or a click
@@ -418,7 +568,7 @@ func (a *App) export(d *document, f transcript.Format, short bool) {
 		return
 	}
 	c := ui.Current()
-	cs, title := d.lines.Peek(), d.fileName()
+	cs, title := d.lines.Peek(), d.heading()
 	go func() {
 		if short {
 			cs = transcript.Shorten(cs)

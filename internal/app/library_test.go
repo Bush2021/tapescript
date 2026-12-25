@@ -165,6 +165,221 @@ func TestDocumentPage(t *testing.T) {
 	}
 }
 
+// Corrections are taken back and made again, the last one first.
+func TestUndoCorrection(t *testing.T) {
+	a, tt, library := libraryTester(t)
+	d := keepLesson(t, a, filepath.Join(t.TempDir(), "lesson.mp4"))
+	a.opened.Set(d)
+	tt.Frame()
+	a.edit(d, 0, "One.")
+	a.edit(d, 0, "Two.")
+	a.edit(d, 2, "Three.")
+	texts := func() string {
+		var out []string
+		for _, l := range d.lines.Peek() {
+			out = append(out, l.Text)
+		}
+		return strings.Join(out, "|")
+	}
+	const middle = "|Today we look at tides.|"
+	for _, step := range []struct {
+		mods ui.Modifiers
+		want string
+	}{
+		{ui.Cmd, "Two." + middle + lesson[2].Text},
+		{ui.Cmd, "One." + middle + lesson[2].Text},
+		{ui.Cmd | ui.Shift, "Two." + middle + lesson[2].Text},
+		{ui.Cmd, "One." + middle + lesson[2].Text},
+		{ui.Cmd, lesson[0].Text + middle + lesson[2].Text},
+		{ui.Cmd, lesson[0].Text + middle + lesson[2].Text},
+	} {
+		tt.Key(step.mods, ui.KeyZ)
+		tt.Frame()
+		if got := texts(); got != step.want {
+			t.Fatalf("%q, want %q", got, step.want)
+		}
+	}
+	docs, _ := readLibrary(library)
+	if !slices.Equal(docs[0].lines.Peek(), lesson) {
+		t.Errorf("saved %v", docs[0].lines.Peek())
+	}
+	// A correction made after an undo leaves nothing to make again.
+	a.edit(d, 0, "Four.")
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyZ)
+	if got := d.lines.Peek()[0].Text; got != "Four." {
+		t.Errorf("redone to %q", got)
+	}
+}
+
+// A name replaces the file's in the list, in exports and at the next
+// start, and an empty one brings the file's back.
+func TestRenameDocument(t *testing.T) {
+	a, tt, library := libraryTester(t)
+	d := keepLesson(t, a, filepath.Join(t.TempDir(), "lesson.mp4"))
+	tt.Frame()
+	rename := func(to string) {
+		t.Helper()
+		if err := tt.Click(locales.DictateMore()); err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.ChooseMenuItem(locales.DocumentRename()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Key(ui.Cmd, ui.KeyA)
+		if to == "" {
+			tt.Key(0, ui.KeyBackspace)
+		} else {
+			tt.Type(to)
+		}
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+	}
+	rename("Tides: 1/2.mp4")
+	if !tt.HasText("Tides: 1/2.mp4") || tt.HasText("lesson.mp4") || d.fileName() != "Tides- 1-2" || d.heading() != "Tides: 1/2" {
+		t.Errorf("file %q: %q", d.fileName(), tt.Texts())
+	}
+	if docs, _ := readLibrary(library); docs[0].title() != "Tides: 1/2.mp4" {
+		t.Errorf("saved as %q", docs[0].title())
+	}
+	rename("")
+	if !tt.HasText("lesson.mp4") || d.fileName() != "lesson" {
+		t.Errorf("file %q: %q", d.fileName(), tt.Texts())
+	}
+	// The name is typed over without the extension.
+	a.naming.Set(d)
+	tt.Frame()
+	tt.Type("tides")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if d.title() != "tides.mp4" {
+		t.Errorf("title %q", d.title())
+	}
+}
+
+// The page opens at the words the library was searched for, steps through
+// them, and Escape closes the search before the page.
+func TestFindInDocument(t *testing.T) {
+	a, tt, _ := libraryTester(t)
+	d := keepLesson(t, a, filepath.Join(t.TempDir(), "lesson.mp4"))
+	d.lines.Set(append(slices.Clone(lesson), transcript.Cue{Start: 9 * time.Second, End: 10 * time.Second, Text: "THE end of the tides."}))
+	a.query.Set("the")
+	tt.Frame()
+	if err := tt.Click("lesson.mp4"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if !tt.HasText("1 of 4") {
+		t.Errorf("%q", tt.Texts())
+	}
+	for range 3 {
+		tt.Key(0, ui.KeyEnter)
+	}
+	tt.Frame()
+	if !tt.HasText("4 of 4") {
+		t.Errorf("%q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.opened.Peek() != d || tt.HasText("4 of 4") {
+		t.Errorf("opened %v: %q", a.opened.Peek(), tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.opened.Peek() != nil {
+		t.Error("Escape stays")
+	}
+
+	// From a line, Ctrl+F goes back to the field, and Escape still closes
+	// the search first.
+	a.opened.Set(d)
+	tt.Advance(time.Second)
+	line := func(text string) {
+		t.Helper()
+		at, ok := tt.Find(text)
+		if !ok {
+			t.Fatalf("no %q: %q", text, tt.Texts())
+		}
+		tt.ClickAt(ui.Point{X: at.X + 100, Y: at.Y + at.H/2})
+		tt.Frame()
+	}
+	line("Welcome back.")
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Advance(time.Second)
+	tt.Type("moon")
+	tt.Frame()
+	if !tt.HasText("1 of 1") {
+		t.Errorf("%q", tt.Texts())
+	}
+	line("Welcome back.")
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.opened.Peek() != d || tt.HasText("1 of 1") {
+		t.Errorf("opened %v: %q", a.opened.Peek(), tt.Texts())
+	}
+
+	// Words found in the title alone are not looked for in the text.
+	a.opened.Set(nil)
+	a.query.Set("lesson")
+	tt.Frame()
+	a.opened.Set(d)
+	tt.Advance(time.Second)
+	if tt.HasText("No matches") {
+		t.Errorf("%q", tt.Texts())
+	}
+}
+
+// Correcting an earlier line leaves the search at the match it was at.
+func TestFindStaysAtMatch(t *testing.T) {
+	a, tt, _ := libraryTester(t)
+	d := keepLesson(t, a, filepath.Join(t.TempDir(), "lesson.mp4"))
+	d.lines.Set([]transcript.Cue{{Text: "sea one"}, {Start: time.Second, Text: "sea two"}, {Start: 2 * time.Second, Text: "sea three"}})
+	a.query.Set("sea")
+	a.opened.Set(d)
+	tt.Advance(time.Second)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("2 of 3") {
+		t.Fatalf("%q", tt.Texts())
+	}
+	at, _ := tt.Find("sea one")
+	for n := range 2 {
+		tt.ClickCount(ui.Point{X: at.X + 100, Y: at.Y + at.H/2}, n+1)
+	}
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("Shore.")
+	tt.Key(0, ui.KeyEnter)
+	tt.Advance(time.Second)
+	if d.lines.Peek()[0].Text != "Shore." || !tt.HasText("1 of 2") {
+		t.Errorf("%q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Advance(time.Second)
+	if d.lines.Peek()[0].Text != "sea one" || !tt.HasText("2 of 3") {
+		t.Errorf("%q", tt.Texts())
+	}
+}
+
+// What a new transcription hears leaves nothing of the old to undo, and
+// a name that could not be saved is not shown as if it were.
+func TestCorrectionsOfReplacedLines(t *testing.T) {
+	a, _, library := libraryTester(t)
+	d := keepLesson(t, a, filepath.Join(t.TempDir(), "lesson.mp4"))
+	a.edit(d, 2, "Three.")
+	d.hear(lesson[:1])
+	if i, err := a.undo(d, false); i != -1 || err != nil {
+		t.Errorf("undid line %d: %v", i, err)
+	}
+	if err := os.RemoveAll(library); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(library, nil, 0o644)
+	if err := a.rename(d, "New"); err == nil || d.title() != "lesson.mp4" {
+		t.Errorf("%v, title %q", err, d.title())
+	}
+}
+
 // Transcribing again asks before it replaces corrections.
 func TestTranscribeAgainAsks(t *testing.T) {
 	a, tt, _ := libraryTester(t)

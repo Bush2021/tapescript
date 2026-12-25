@@ -34,6 +34,10 @@ Var RemoveDataBox
 !macroend
 
 !macro customUnInstall
+  ; The Send to menu's shortcut, unless it opens a copy elsewhere.
+  System::Call 'kernel32::SetEnvironmentVariable(t "TS_DIR", t "$INSTDIR\")'
+  nsExec::Exec `powershell -NoProfile -NonInteractive -Command "$$dir = [Environment]::GetFolderPath('SendTo'); $$item = (New-Object -ComObject Shell.Application).Namespace($$dir).ParseName('Tapescript.lnk'); if ($$item -and $$item.GetLink.Path.StartsWith($$env:TS_DIR, 'OrdinalIgnoreCase')) { Remove-Item -LiteralPath $$item.Path }"`
+  Pop $0
   ${If} $RemoveData == ${BST_CHECKED}
     RMDir /r "$APPDATA\Tapescript"
   ${EndIf}

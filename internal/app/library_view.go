@@ -1,6 +1,7 @@
 package app
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -105,7 +106,9 @@ func (a *App) libraryPage() {
 					ui.Button(locales.FilesCancelAll()).Key("cancel-all").OnClick(a.cancelAll)
 				})
 				ui.Show(any, func() {
-					kit.SearchField(query).Placeholder(locales.HistorySearch()).Key("search").Label(locales.HistorySearch()).Style(s.Width(200))
+					search := kit.SearchField(query).Placeholder(locales.HistorySearch())
+					search.Key("search").Label(locales.HistorySearch()).Style(s.Width(200))
+					ui.Shortcut(ui.Cmd, ui.KeyF, func() { search.Focus() })
 				})
 			})
 			ui.Show(func() bool { return a.dict.phase.Get() == dictIdle }, func() {
@@ -161,7 +164,7 @@ func (a *App) libraryPage() {
 			})
 		})
 	})
-	a.deleteDialog()
+	a.dialogs()
 }
 
 // start is one of the two ways to a new transcript.
@@ -186,8 +189,8 @@ func (a *App) documentRow(d *document) {
 	ui.Column().Style(kit.RowMotion).Children(func() {
 		ui.Row().Style(rowStyle).Children(func() {
 			ui.Icon(icon).Style(rowIcon)
-			ui.ButtonBase().Key("open").Label(d.title()).Style(rowBody).OnClick(func() { a.openDocument(d) }).Children(func() {
-				ui.Text(d.title()).Style(s.MaxLines(1))
+			ui.ButtonBase().Key("open").Label(d.title).Style(rowBody).OnClick(func() { a.openDocument(d) }).Children(func() {
+				ui.Text(d.title).Style(s.MaxLines(1))
 				ui.Text(func() string { return a.documentNote(d) }).Style(s.FontSize(12), s.MaxLines(1), s.Dynamic(func() s.Attr {
 					if j := place(); d.problem.Get() != "" || j != nil && j.status.Get() == failed {
 						return danger
@@ -221,7 +224,7 @@ func (a *App) documentRow(d *document) {
 					return j.progress.Get()
 				}
 				return 1
-			}).Label(d.title()).Style(s.Margin(0, 16, 10, 46))
+			}).Label(d.title).Style(s.Margin(0, 16, 10, 46))
 		})
 	})
 }
@@ -266,6 +269,7 @@ func (a *App) documentMenu(m *ui.Menu, d *document) {
 	if d.source == "" && a.h.SaveFile != nil {
 		m.Item(locales.DictateSave()).OnClick(func() { a.saveRecording(a.sound(d), d.at) })
 	}
+	m.Item(locales.DocumentRename()).Disabled(!d.kept).OnClick(func() { a.naming.Set(d) })
 	if a.hasSound(d) {
 		again := m.Item(locales.DictateTranscribeAgain()).Disabled(ui.Untrack(d.active)).OnClick(func() { a.askAgain(d) })
 		if label := a.modelLabel(); label != "" {
@@ -298,8 +302,36 @@ func (a *App) askDismiss(j *job) {
 	a.askingDelete.Set(true)
 }
 
-// deleteDialog asks before a document goes, or its corrections do.
-func (a *App) deleteDialog() {
+// nameDialog asks what to call a document.
+func (a *App) nameDialog() {
+	c := ui.Current()
+	ui.DialogFor(a.naming, func(d *document, _ ui.Element) {
+		title := ui.Untrack(d.title)
+		name := ui.NewSignal(title)
+		save := func() {
+			a.naming.Set(nil)
+			if err := a.rename(d, name.Peek()); err != nil {
+				c.Toast(locales.ErrorKeep(explain(err)))
+			}
+		}
+		ui.Column().Style(s.Width(360), s.Gap(14)).Children(func() {
+			ui.Text(locales.RenameTitle()).Style(s.FontWeight(600))
+			field := ui.TextInput(name).OnSubmit(save)
+			field.Key("name").Label(locales.RenameName()).AutoFocus()
+			// The extension of a file's name stays, as in a file manager.
+			field.SetTextSelection(0, len([]rune(strings.TrimSuffix(title, filepath.Ext(d.source)))))
+			ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
+				ui.Button(locales.ActionCancel()).OnClick(func() { a.naming.Set(nil) })
+				ui.PrimaryButton(locales.ActionSave()).Key("save-name").OnClick(save)
+			})
+		})
+	})
+}
+
+// dialogs ask what to call a document, and before one goes or its
+// corrections do.
+func (a *App) dialogs() {
+	a.nameDialog()
 	title := func(ask func(string) string) func() string {
 		return func() string {
 			if d := a.asked.Get(); d != nil {

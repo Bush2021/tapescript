@@ -154,7 +154,6 @@
   "dictateFailedBody": "录音已保存，可在“文稿”中重试。",
   "dictateFailedEntry": "转写失败",
   "dictateRetry": "重试",
-  "dictatePlay": "播放录音",
   "dictateSave": "保存录音",
   "dictateSaveFailed": "无法保存录音：{error}",
   "audioWav": "WAV 音频",
@@ -246,5 +245,10 @@
   "guideTryWaiting": "模型下载完成后即可试说。",
   "guideFiles": "转写音频或视频",
   "guideFilesDetail": "也可将文件拖到这里",
-  "guidePick": "选择文件…"
+  "guidePick": "选择文件…",
+  "documentRename": "重命名…",
+  "renameTitle": "重命名文稿",
+  "renameName": "名称",
+  "actionSave": "保存",
+  "actionFind": "查找（{shortcut}）"
 }

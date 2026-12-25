@@ -1882,18 +1882,6 @@ func (msgs Messages) DictateRetry() string {
 	return Catalog.Format(msgs.locale, "dictateRetry", nil)
 }
 
-// DictatePlay says "Play recording"
-// in the language the app shows.
-func DictatePlay() string {
-	return Catalog.Say("dictatePlay", nil)
-}
-
-// DictatePlay says "Play recording"
-// in the language of msgs.
-func (msgs Messages) DictatePlay() string {
-	return Catalog.Format(msgs.locale, "dictatePlay", nil)
-}
-
 // DictateSave says "Save recording"
 // in the language the app shows.
 func DictateSave() string {
@@ -2996,4 +2984,64 @@ func GuidePick() string {
 // in the language of msgs.
 func (msgs Messages) GuidePick() string {
 	return Catalog.Format(msgs.locale, "guidePick", nil)
+}
+
+// DocumentRename says "Rename…"
+// in the language the app shows.
+func DocumentRename() string {
+	return Catalog.Say("documentRename", nil)
+}
+
+// DocumentRename says "Rename…"
+// in the language of msgs.
+func (msgs Messages) DocumentRename() string {
+	return Catalog.Format(msgs.locale, "documentRename", nil)
+}
+
+// RenameTitle says "Rename transcript"
+// in the language the app shows.
+func RenameTitle() string {
+	return Catalog.Say("renameTitle", nil)
+}
+
+// RenameTitle says "Rename transcript"
+// in the language of msgs.
+func (msgs Messages) RenameTitle() string {
+	return Catalog.Format(msgs.locale, "renameTitle", nil)
+}
+
+// RenameName says "Name"
+// in the language the app shows.
+func RenameName() string {
+	return Catalog.Say("renameName", nil)
+}
+
+// RenameName says "Name"
+// in the language of msgs.
+func (msgs Messages) RenameName() string {
+	return Catalog.Format(msgs.locale, "renameName", nil)
+}
+
+// ActionSave says "Save"
+// in the language the app shows.
+func ActionSave() string {
+	return Catalog.Say("actionSave", nil)
+}
+
+// ActionSave says "Save"
+// in the language of msgs.
+func (msgs Messages) ActionSave() string {
+	return Catalog.Format(msgs.locale, "actionSave", nil)
+}
+
+// ActionFind says "Find ({shortcut})"
+// in the language the app shows.
+func ActionFind(shortcut string) string {
+	return Catalog.Say("actionFind", map[string]any{"shortcut": shortcut})
+}
+
+// ActionFind says "Find ({shortcut})"
+// in the language of msgs.
+func (msgs Messages) ActionFind(shortcut string) string {
+	return Catalog.Format(msgs.locale, "actionFind", map[string]any{"shortcut": shortcut})
 }
