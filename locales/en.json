@@ -174,10 +174,10 @@
   "afterSpace": "Space",
   "afterEnter": "Enter",
   "typingLabel": "Typing",
-  "typingDetail": "Typing each character works in apps that block pasting",
+  "typingDetail": "Try another way if an app doesn't get the text. Pasting uses the clipboard, then puts back what it held.",
   "typingPaste": "Paste",
   "typingShiftInsert": "Paste with Shift+Insert",
-  "typingKeys": "Type each character",
+  "typingKeys": "Type directly",
   "replaceTitle": "Replacements",
   "replaceDetail": "Dictation types the right side in place of the left: fix names the model gets wrong, or turn a short phrase into a long text.",
   "replaceHeard": "Replace",
@@ -194,12 +194,11 @@
   "micLabel": "Microphone",
   "micDefault": "System default",
   "micGone": "{name} (not connected)",
-  "shortcutDetailHold": "Hold it while you speak, in any app",
-  "holdLabel": "Hold to talk",
+  "shortcutDetailHold": "Hold it while you speak in any app, or press it to start and to stop",
   "muteLabel": "Mute other sound while dictating",
   "statusNoModel": "Waiting for a model",
   "dictateDone": "Dictation transcribed",
-  "dictateNotPasted": "The window you dictated in is no longer in front, so nothing was pasted. The text is in Transcripts.",
+  "dictateNotPasted": "The window you dictated in is no longer in front, so nothing was typed. The text is in Transcripts.",
   "dictateFailedTitle": "Couldn't transcribe the dictation",
   "dictateFailedBody": "The recording is saved. You can retry it in Transcripts.",
   "dictateFailedEntry": "Transcription failed",
@@ -256,7 +255,7 @@
   "dayYesterday": "Yesterday",
   "showMore": "Show more",
   "searchClear": "Clear search",
-  "dictateUnsent": "Not pasted",
+  "dictateUnsent": "Not typed",
   "documentCopy": "Copy all",
   "documentExport": "Export",
   "documentDeleteTitle": "Delete the transcript of “{name}”?",
@@ -297,5 +296,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dictateSpeak": "Listening. Speak now…"
 }

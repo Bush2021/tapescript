@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"github.com/Bush2021/mygo-kit/desk"
@@ -28,10 +29,12 @@ var (
 const bars = 5
 
 var (
-	levelBar  = s.Of(s.Width(4), s.Radius(2))
-	pillStyle = s.Of(s.Gap(10), s.Align(s.Center), s.Padding(8, 10, 8, 16), s.Height(48), s.Radius(24),
-		s.Background(s.Palette.Inverse), s.TextColor(s.Palette.InverseText),
+	levelBar   = s.Of(s.Width(4), s.Radius(2))
+	pillColors = s.Of(s.Background(s.Palette.Inverse), s.TextColor(s.Palette.InverseText),
 		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: s.RGBA(0, 0, 0, .25)}))
+	pillStyle = s.Of(pillColors, s.Gap(10), s.Align(s.Center), s.Padding(8, 16), s.Height(48), s.Radius(24))
+	// cardStyle is the pill while it shows what is said.
+	cardStyle  = s.Of(pillColors, s.Width(420), s.Padding(12, 8, 6, 16), s.Gap(4), s.Radius(16))
 	pillButton = s.Of(s.Width(32), s.Height(32), s.Radius(16), s.Justify(s.Center),
 		s.Hover(s.Background(s.RGBA(255, 255, 255, .15))))
 	recordDot = s.Of(s.Width(10), s.Height(10), s.Radius(5), s.Background(s.Palette.Danger))
@@ -60,30 +63,43 @@ func (a *App) accessPanel() {
 // goes on.
 func (a *App) recorder() {
 	d := a.dict
-	ui.Row().Style(kit.Surface, s.Padding(16, 18), s.Gap(14), s.Align(s.Center), s.MinHeight(startHeight)).Children(func() {
-		ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
-			ui.Box().Style(recordDot)
-			a.levelBars(s.Palette.Accent)
-		}, func() {
-			ui.Spinner().Label(locales.DictateTranscribing())
+	ui.Column().Style(kit.Surface, s.Padding(16, 18), s.Gap(10), s.Justify(s.Center), s.MinHeight(startHeight)).Children(func() {
+		ui.Row().Style(s.Gap(14), s.Align(s.Center)).Children(func() {
+			ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
+				ui.Box().Style(recordDot)
+				a.levelBars(s.Palette.Accent)
+			}, func() {
+				ui.Spinner().Label(locales.DictateTranscribing())
+			})
+			ui.Text(func() string {
+				switch {
+				case d.phase.Get() != dictRecording:
+					return a.transcribingText()
+				case d.discard.Get():
+					return locales.DictateDiscardAgain()
+				case d.waiting.Get():
+					return locales.DictateWhileRecording()
+				case d.keeping.Get():
+					return locales.RecordingNow(minutes(d.heard.Get()))
+				}
+				return locales.DictateListening(minutes(d.heard.Get()))
+			}).Style(s.Grow(1), s.FontFeatures("tnum"))
+			ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
+				ui.Button(locales.ActionCancel()).Key("cancel-dictation").OnClick(a.cancelDictation)
+				ui.PrimaryButton(locales.DictateStop()).Key("stop").OnClick(a.stopDictation)
+			})
 		})
-		ui.Text(func() string {
-			switch {
-			case d.phase.Get() != dictRecording:
-				return a.transcribingText()
-			case d.discard.Get():
-				return locales.DictateDiscardAgain()
-			case d.waiting.Get():
-				return locales.DictateWhileRecording()
-			case d.keeping.Get():
-				return locales.RecordingNow(minutes(d.heard.Get()))
-			}
-			return locales.DictateListening(minutes(d.heard.Get()))
-		}).Style(s.Grow(1), s.FontFeatures("tnum"))
-		ui.Show(func() bool { return d.phase.Get() == dictRecording }, func() {
-			ui.Button(locales.ActionCancel()).Key("cancel-dictation").OnClick(a.cancelDictation)
-			ui.PrimaryButton(locales.DictateStop()).Key("stop").OnClick(a.stopDictation)
-		})
+		ui.Show(func() bool { return d.said.Get() != "" }, func() { a.saidText(3) })
+	})
+}
+
+// saidLine is the height of a line of what is said.
+const saidLine = 21
+
+// saidText shows the last lines of what was said so far.
+func (a *App) saidText(lines float32) {
+	ui.ScrollView().FollowEnd().Style(s.MaxHeight(lines * saidLine)).Children(func() {
+		ui.Text(a.dict.said).Style(s.FontSize(14), s.LineHeight(saidLine/14.0))
 	})
 }
 
@@ -217,51 +233,89 @@ func minutes(d time.Duration) string {
 }
 
 // PillView is the pill at the bottom of the screen that shows dictation
-// while another program is in front.
+// while another program is in front: a card with what is said, or a short
+// notice.
 func (a *App) PillView() {
 	kit.Apply()
 	d := a.dict
-	ui.Current().Root().Style(s.Background(s.Transparent), s.Align(s.Center), s.Justify(s.Center))
-	// Dragging the pill anywhere but its buttons moves it.
-	ui.Row().Style(pillStyle).DragWindow().OnWindowDoubleClick(func() {}).Children(func() {
-		ui.DynamicOn(func() dictPhase {
-			if d.notice.Get() != "" && d.phase.Get() == dictIdle {
-				return -1
-			}
-			return d.phase.Get()
-		}, func(p dictPhase) {
-			switch p {
-			case dictRecording:
-				ui.Box().Style(recordDot)
-				ui.DynamicOn(func() string {
-					switch {
-					case d.discard.Get():
-						return locales.DictateDiscardAgain()
-					case d.waiting.Get():
-						return locales.DictateWhileRecording()
-					}
-					return ""
-				}, func(say string) {
-					if say != "" {
-						ui.Text(say).Style(s.FontSize(13))
-						return
-					}
-					a.levelBars(s.Palette.InverseText)
-					ui.Text(func() string { return minutes(d.heard.Get()) }).Style(s.FontSize(13), s.FontFeatures("tnum"))
-				})
-				ui.ButtonBase().Key("pill-stop").Label(locales.DictateStop()).OnClick(a.stopDictation).Style(pillButton).Children(func() {
-					ui.Icon(stopIcon).Style(s.Width(16), s.Height(16))
-				})
-				ui.ButtonBase().Key("pill-cancel").Label(locales.ActionCancel()).OnClick(a.cancelDictation).Style(pillButton).Children(func() {
-					ui.Icon(cancelIcon).Style(s.Width(16), s.Height(16))
-				})
-			case dictTranscribing:
-				ui.Spinner().Label(locales.DictateTranscribing()).Style(s.TextColor(s.Palette.InverseText))
-				ui.Text(a.transcribingText).Style(s.FontSize(13), s.FontFeatures("tnum"), s.Padding(0, 8, 0, 0))
+	ui.Current().Root().Style(s.Background(s.Transparent), s.Align(s.Center), s.Justify(s.End), s.Padding(0, 0, 10))
+	ui.DynamicOn(func() pillShape {
+		switch p := d.phase.Get(); {
+		case p != dictIdle && (d.said.Get() != "" || p == dictRecording && d.following.Get()):
+			return pillCard
+		case p == dictRecording:
+			return pillMeter
+		case p == dictTranscribing:
+			return pillBusy
+		}
+		return pillNotice
+	}, func(shape pillShape) {
+		// Dragging the pill anywhere but its buttons moves it.
+		if shape == pillCard {
+			ui.Column().Style(cardStyle).DragWindow().OnWindowDoubleClick(func() {}).Children(a.pillCard)
+			return
+		}
+		ui.Row().Style(pillStyle).DragWindow().OnWindowDoubleClick(func() {}).Children(func() {
+			switch shape {
+			case pillMeter:
+				a.pillMeter()
+			case pillBusy:
+				a.pillBusy()
 			default:
-				ui.Text(d.notice).Style(s.FontSize(13), s.MaxLines(2), s.Padding(0, 8, 0, 0))
+				ui.Text(d.notice).Style(s.FontSize(13), s.MaxLines(2))
 			}
 		})
+	})
+}
+
+// pillShape is what the pill shows.
+type pillShape int
+
+const (
+	pillNotice pillShape = iota
+	pillMeter
+	pillBusy
+	pillCard
+)
+
+// pillBusy says that the recording is transcribed.
+func (a *App) pillBusy() {
+	ui.Spinner().Label(locales.DictateTranscribing()).Style(s.TextColor(s.Palette.InverseText))
+	ui.Text(a.transcribingText).Style(s.FontSize(13), s.FontFeatures("tnum"))
+}
+
+// pillCard shows what is said over how the recording goes.
+func (a *App) pillCard() {
+	d := a.dict
+	ui.Column().Style(s.Height(2 * saidLine)).Children(func() {
+		ui.Show(func() bool { return d.said.Get() != "" }, func() { a.saidText(2) }, func() {
+			ui.Text(locales.DictateSpeak()).Style(s.FontSize(14), s.LineHeight(saidLine/14.0), s.Opacity(.6))
+		})
+	})
+	ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Height(32)).Children(func() {
+		ui.Show(func() bool { return d.phase.Get() == dictRecording }, a.pillMeter, a.pillBusy)
+	})
+}
+
+// pillMeter shows that the microphone hears, with buttons to end it.
+func (a *App) pillMeter() {
+	d := a.dict
+	ui.Box().Style(recordDot)
+	a.levelBars(s.Palette.InverseText)
+	ui.Text(func() string {
+		switch {
+		case d.discard.Get():
+			return locales.DictateDiscardAgain()
+		case d.waiting.Get():
+			return locales.DictateWhileRecording()
+		}
+		return minutes(d.heard.Get())
+	}).Style(s.FontSize(13), s.FontFeatures("tnum"), s.Grow(1))
+	ui.ButtonBase().Key("pill-stop").Label(locales.DictateStop()).OnClick(a.stopDictation).Style(pillButton).Children(func() {
+		ui.Icon(stopIcon).Style(s.Width(16), s.Height(16))
+	})
+	ui.ButtonBase().Key("pill-cancel").Label(locales.ActionCancel()).OnClick(a.cancelDictation).Style(pillButton).Children(func() {
+		ui.Icon(cancelIcon).Style(s.Width(16), s.Height(16))
 	})
 }
 
@@ -309,19 +363,17 @@ func (a *App) dictateSettings() {
 			})
 		})
 		k := ui.NewSignal(d.shortcut.Peek())
-		ui.DynamicOn(func() bool { return a.settings.Get().Hold }, func(hold bool) {
-			detail := locales.ShortcutDetail()
-			if hold {
-				detail = locales.ShortcutDetailHold()
-			}
-			kit.SettingRow(locales.ShortcutLabel(), detail, func() {
-				ui.ShortcutRecorder(k).OnRecording(d.hotkey.Suspend).Validate(checkShortcut).Key("shortcut").Label(locales.ShortcutLabel()).OnChange(func() {
-					a.saveShortcut(k.Peek())
-					// A shortcut another program holds is not taken up.
-					if got := d.shortcut.Peek(); got != k.Peek() {
-						k.Set(got)
-					}
-				})
+		detail := locales.ShortcutDetail()
+		if a.h.Held != nil {
+			detail = locales.ShortcutDetailHold()
+		}
+		kit.SettingRow(locales.ShortcutLabel(), detail, func() {
+			ui.ShortcutRecorder(k).OnRecording(d.hotkey.Suspend).Validate(checkShortcut).Key("shortcut").Label(locales.ShortcutLabel()).OnChange(func() {
+				a.saveShortcut(k.Peek())
+				// A shortcut another program holds is not taken up.
+				if got := d.shortcut.Peek(); got != k.Peek() {
+					k.Set(got)
+				}
 			})
 		})
 		ui.Show(func() bool { return d.shortcutErr.Get() != "" }, func() {
@@ -335,15 +387,6 @@ func (a *App) dictateSettings() {
 		ui.Show(func() bool { return desk.CheckHotkey(d.shortcut.Get()) == desk.HotkeySwitchesInput }, func() {
 			kit.Muted(locales.ShortcutSwitchesInput()).Style(s.Padding(0, 16, 12, 16))
 		})
-		if a.h.Held != nil {
-			hold := ui.NewSignal(a.settings.Peek().Hold)
-			kit.SettingRow(locales.HoldLabel(), "", func() {
-				ui.Switch(hold, "").Key("hold").Label(locales.HoldLabel()).OnChange(func() {
-					on := hold.Peek()
-					a.setSettings(func(set *Settings) { set.Hold = on })
-				})
-			})
-		}
 		keep := ui.NewSignal(a.settings.Peek().KeepText)
 		kit.SettingRow(locales.KeepTextLabel(), locales.KeepTextDetail(), func() {
 			ui.Switch(keep, "").Key("keep-text").Label(locales.KeepTextLabel()).OnChange(func() {
@@ -382,13 +425,12 @@ func (a *App) dictateSettings() {
 				a.setSettings(func(set *Settings) { set.After = v })
 			})
 		})
-		typings := []string{"", "keys"}
-		labels := []string{locales.TypingPaste(), locales.TypingKeys()}
+		typings := []string{"keys", "paste"}
+		labels := []string{locales.TypingKeys(), locales.TypingPaste()}
 		if runtime.GOOS == "windows" {
-			typings = []string{"", "shift-insert", "keys"}
-			labels = []string{locales.TypingPaste(), locales.TypingShiftInsert(), locales.TypingKeys()}
+			typings, labels = append(typings, "shift-insert"), append(labels, locales.TypingShiftInsert())
 		}
-		typing := ui.NewSignal(labels[max(slices.Index(typings, a.settings.Peek().Typing), 0)])
+		typing := ui.NewSignal(labels[max(slices.Index(typings, cmp.Or(a.settings.Peek().Typing, defaultTyping())), 0)])
 		kit.SettingRow(locales.TypingLabel(), locales.TypingDetail(), func() {
 			kit.Select(typing, labels, func() {
 				v := typings[slices.Index(labels, typing.Peek())]

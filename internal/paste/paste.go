@@ -25,8 +25,8 @@ const (
 	// ShiftInsert pastes with Shift+Insert, which terminals take on
 	// Windows.
 	ShiftInsert
-	// Type presses a key for each character, for programs that take no
-	// paste. The clipboard is left alone.
+	// Type presses a key for each character, and leaves the clipboard
+	// alone unless Options.Keep.
 	Type
 )
 
@@ -34,7 +34,7 @@ const (
 type Options struct {
 	Method Method
 	// Keep leaves the text on the clipboard as if the user had copied
-	// it, instead of putting back what the clipboard held.
+	// it.
 	Keep bool
 	// Enter presses Enter after the text.
 	Enter bool

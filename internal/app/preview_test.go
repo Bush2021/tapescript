@@ -98,6 +98,7 @@ func TestPreview(t *testing.T) {
 			previewLibrary(a)
 			a.dict.phase.Set(dictRecording)
 			a.dict.keeping.Set(true)
+			a.dict.said.Set("今天先看上周的反馈，再定下周要做的事。")
 			a.dict.levels.Set(previewLevels)
 			a.dict.heard.Set(7 * time.Second)
 		},
@@ -156,10 +157,32 @@ func TestPreview(t *testing.T) {
 		},
 	}
 	pills := map[string]func(d *dictation){
-		"recording": func(d *dictation) {
+		"unfollowed": func(d *dictation) {
 			d.phase.Set(dictRecording)
 			d.levels.Set(previewLevels)
 			d.heard.Set(7 * time.Second)
+		},
+		"recording": func(d *dictation) {
+			d.following.Set(true)
+			d.phase.Set(dictRecording)
+			d.levels.Set(previewLevels)
+			d.heard.Set(700 * time.Millisecond)
+		},
+		"said": func(d *dictation) {
+			d.phase.Set(dictRecording)
+			d.levels.Set(previewLevels)
+			d.heard.Set(3 * time.Second)
+			d.said.Set("还开，改到周四上午十点了。")
+		},
+		"said-long": func(d *dictation) {
+			d.phase.Set(dictRecording)
+			d.levels.Set(previewLevels)
+			d.heard.Set(24 * time.Second)
+			d.said.Set("还开，改到周四上午十点了。我今晚把笔记整理好发给大家，you can add comments there。另外会议室换到了三楼，记得提前十分钟到，投影仪要先试一下。")
+		},
+		"said-transcribing": func(d *dictation) {
+			d.phase.Set(dictTranscribing)
+			d.said.Set("还开，改到周四上午十点了。")
 		},
 		"transcribing": func(d *dictation) { d.phase.Set(dictTranscribing) },
 		"discard": func(d *dictation) {
@@ -181,7 +204,7 @@ func TestPreview(t *testing.T) {
 	for name, scene := range pills {
 		for _, dark := range []bool{false, true} {
 			comp := render.Composition{
-				Width: 540, Height: 108, Scale: 1.5, Frames: 1, Dark: dark,
+				Width: 880, Height: 264, Scale: 2, Frames: 1, Dark: dark,
 				View: func(render.Frame) {
 					a := New(Host{Post: func(func()) {}, SetTheme: func(string) {}}, Options{Settings: filepath.Join(t.TempDir(), "settings.json")})
 					scene(a.dict)

@@ -91,7 +91,7 @@ func TestShorten(t *testing.T) {
 		if width(c.Text) > shortWidth || c.End-c.Start > shortSpan {
 			t.Errorf("too long: %+v", c)
 		}
-		all = join(all, c.Text)
+		all = Join(all, c.Text)
 	}
 	if all != cs[0].Text+" "+cs[1].Text || got[len(got)-1].End != ms(7000) {
 		t.Errorf("got %+v", got)

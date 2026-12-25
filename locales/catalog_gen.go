@@ -1546,13 +1546,13 @@ func (msgs Messages) TypingLabel() string {
 	return Catalog.Format(msgs.locale, "typingLabel", nil)
 }
 
-// TypingDetail says "Typing each character works in apps that block pasting"
+// TypingDetail says "Try another way if an app doesn't get the text. Pasting uses the clipboard, then puts back what it held."
 // in the language the app shows.
 func TypingDetail() string {
 	return Catalog.Say("typingDetail", nil)
 }
 
-// TypingDetail says "Typing each character works in apps that block pasting"
+// TypingDetail says "Try another way if an app doesn't get the text. Pasting uses the clipboard, then puts back what it held."
 // in the language of msgs.
 func (msgs Messages) TypingDetail() string {
 	return Catalog.Format(msgs.locale, "typingDetail", nil)
@@ -1582,13 +1582,13 @@ func (msgs Messages) TypingShiftInsert() string {
 	return Catalog.Format(msgs.locale, "typingShiftInsert", nil)
 }
 
-// TypingKeys says "Type each character"
+// TypingKeys says "Type directly"
 // in the language the app shows.
 func TypingKeys() string {
 	return Catalog.Say("typingKeys", nil)
 }
 
-// TypingKeys says "Type each character"
+// TypingKeys says "Type directly"
 // in the language of msgs.
 func (msgs Messages) TypingKeys() string {
 	return Catalog.Format(msgs.locale, "typingKeys", nil)
@@ -1786,28 +1786,16 @@ func (msgs Messages) MicGone(name string) string {
 	return Catalog.Format(msgs.locale, "micGone", map[string]any{"name": name})
 }
 
-// ShortcutDetailHold says "Hold it while you speak, in any app"
+// ShortcutDetailHold says "Hold it while you speak in any app, or press it to start and to stop"
 // in the language the app shows.
 func ShortcutDetailHold() string {
 	return Catalog.Say("shortcutDetailHold", nil)
 }
 
-// ShortcutDetailHold says "Hold it while you speak, in any app"
+// ShortcutDetailHold says "Hold it while you speak in any app, or press it to start and to stop"
 // in the language of msgs.
 func (msgs Messages) ShortcutDetailHold() string {
 	return Catalog.Format(msgs.locale, "shortcutDetailHold", nil)
-}
-
-// HoldLabel says "Hold to talk"
-// in the language the app shows.
-func HoldLabel() string {
-	return Catalog.Say("holdLabel", nil)
-}
-
-// HoldLabel says "Hold to talk"
-// in the language of msgs.
-func (msgs Messages) HoldLabel() string {
-	return Catalog.Format(msgs.locale, "holdLabel", nil)
 }
 
 // MuteLabel says "Mute other sound while dictating"
@@ -1846,13 +1834,13 @@ func (msgs Messages) DictateDone() string {
 	return Catalog.Format(msgs.locale, "dictateDone", nil)
 }
 
-// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in Transcripts."
+// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was typed. The text is in Transcripts."
 // in the language the app shows.
 func DictateNotPasted() string {
 	return Catalog.Say("dictateNotPasted", nil)
 }
 
-// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in Transcripts."
+// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was typed. The text is in Transcripts."
 // in the language of msgs.
 func (msgs Messages) DictateNotPasted() string {
 	return Catalog.Format(msgs.locale, "dictateNotPasted", nil)
@@ -2338,13 +2326,13 @@ func (msgs Messages) SearchClear() string {
 	return Catalog.Format(msgs.locale, "searchClear", nil)
 }
 
-// DictateUnsent says "Not pasted"
+// DictateUnsent says "Not typed"
 // in the language the app shows.
 func DictateUnsent() string {
 	return Catalog.Say("dictateUnsent", nil)
 }
 
-// DictateUnsent says "Not pasted"
+// DictateUnsent says "Not typed"
 // in the language of msgs.
 func (msgs Messages) DictateUnsent() string {
 	return Catalog.Format(msgs.locale, "dictateUnsent", nil)
@@ -2756,4 +2744,16 @@ func LibraryUnread(count int) string {
 // in the language of msgs.
 func (msgs Messages) LibraryUnread(count int) string {
 	return Catalog.Format(msgs.locale, "libraryUnread", map[string]any{"count": count})
+}
+
+// DictateSpeak says "Listening. Speak now…"
+// in the language the app shows.
+func DictateSpeak() string {
+	return Catalog.Say("dictateSpeak", nil)
+}
+
+// DictateSpeak says "Listening. Speak now…"
+// in the language of msgs.
+func (msgs Messages) DictateSpeak() string {
+	return Catalog.Format(msgs.locale, "dictateSpeak", nil)
 }

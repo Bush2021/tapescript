@@ -86,7 +86,7 @@ func split(words []engine.Word, maxWidth int, maxSpan time.Duration) []Cue {
 	for i := range n {
 		var text string
 		for j := i; j < n; j++ {
-			text = join(text, words[j].Text)
+			text = Join(text, words[j].Text)
 			w := width(text)
 			if j > i && (w > maxWidth || words[j].End-words[i].Start > maxSpan) {
 				break
@@ -105,7 +105,7 @@ func split(words []engine.Word, maxWidth int, maxSpan time.Duration) []Cue {
 	for end := n; end > 0; end = from[end] {
 		c := Cue{Start: words[from[end]].Start}
 		for _, w := range words[from[end]:end] {
-			c.Text = join(c.Text, w.Text)
+			c.Text = Join(c.Text, w.Text)
 			c.End = max(c.End, w.End)
 		}
 		out = append(out, c)
@@ -189,9 +189,9 @@ func units(text string) []string {
 	return out
 }
 
-// join puts b after a, with a space between unless either side is CJK or
+// Join puts b after a, with a space between unless either side is CJK or
 // b starts with punctuation.
-func join(a, b string) string {
+func Join(a, b string) string {
 	if a == "" {
 		return b
 	}

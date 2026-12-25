@@ -136,10 +136,7 @@ type Settings struct {
 	// NoShortcut.
 	Shortcut   string `json:"shortcut,omitempty"`
 	NoShortcut bool   `json:"noShortcut,omitempty"`
-	// Hold records while the shortcut is held, instead of from one press
-	// to the next.
-	Hold bool `json:"hold,omitempty"`
-	// KeepText leaves dictated text on the clipboard after pasting it.
+	// KeepText leaves dictated text on the clipboard.
 	KeepText bool `json:"keepText,omitempty"`
 	NoSounds bool `json:"noSounds,omitempty"`
 	// Mute silences the computer's sound while dictation records.
@@ -151,8 +148,9 @@ type Settings struct {
 	// After is what dictation presses after the text: "", "space" or
 	// "enter".
 	After string `json:"after,omitempty"`
-	// Typing is how dictation types: "" pastes, "shift-insert" pastes
-	// with Shift+Insert, "keys" types each character.
+	// Typing is how dictation types: "keys" types each character,
+	// "paste" pastes, "shift-insert" pastes with Shift+Insert, and "" is
+	// defaultTyping.
 	Typing string `json:"typing,omitempty"`
 	// Chinese is how Chinese is written: "simplified", "traditional", or
 	// "" for the way the user's languages write it.
@@ -975,6 +973,10 @@ const (
 func (s shared) Transcribe(ctx context.Context, pcm []float32, language string) (engine.Result, error) {
 	s.a.mu.Lock()
 	defer s.a.mu.Unlock()
+	// Another run may have held the model past the time this one is for.
+	if err := ctx.Err(); err != nil {
+		return engine.Result{}, err
+	}
 	lm, err := s.load()
 	if err != nil {
 		return engine.Result{}, err

@@ -383,7 +383,10 @@ func TestLongDictationShowsProgress(t *testing.T) {
 	})
 	a.o.Recordings = dir
 	tt.Frame()
-	record(t, a, tt, time.Duration(len(x))*time.Second/48000)
+	a.startDictation()
+	// Nothing was transcribed meanwhile, as on a computer too slow for it.
+	a.dict.live.Stop()
+	waitFor(t, tt, 60*time.Second, "recording", func() bool { return a.dict.heard.Peek() >= time.Duration(len(x))*time.Second/48000 })
 	if err := tt.Click(locales.DictateStop()); err != nil {
 		t.Fatal(err)
 	}

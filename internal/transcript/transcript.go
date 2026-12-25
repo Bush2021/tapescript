@@ -135,7 +135,7 @@ func Speech(ctx context.Context, t Transcriber, x []float32, language string, pr
 				return "", err
 			}
 			if part := strings.TrimSpace(res.Text); part != "" {
-				text = join(text, part)
+				text = Join(text, part)
 			}
 		}
 		x = x[n:]

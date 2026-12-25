@@ -235,7 +235,7 @@ func (a *App) recoverTakes() {
 		log.Printf("%d recordings wait for a model", len(paths))
 		return
 	}
-	sp := a.speaker()
+	sp := a.speaker(a.dictationModel())
 	go func() {
 		for _, path := range paths {
 			x, ended, err := readTake(path)

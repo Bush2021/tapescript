@@ -62,7 +62,7 @@ func parseSubtitles(text string) []Cue {
 		}
 		var t string
 		for _, l := range lines[i+1:] {
-			t = join(t, strings.TrimSpace(html.UnescapeString(tag.ReplaceAllString(l, ""))))
+			t = Join(t, strings.TrimSpace(html.UnescapeString(tag.ReplaceAllString(l, ""))))
 		}
 		if t = strings.TrimSpace(t); t != "" {
 			cs = append(cs, Cue{Start: start, End: end, Text: t})

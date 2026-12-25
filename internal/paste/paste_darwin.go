@@ -1,6 +1,7 @@
 package paste
 
 import (
+	"log"
 	"sync"
 	"time"
 	"unicode/utf16"
@@ -88,6 +89,11 @@ func Text(text string, o Options) error {
 	if o.Method == Type {
 		typeText(text)
 		enter(o)
+		if o.Keep {
+			if err := mygo.Clipboard.Write(transfer.TextData(text)); err != nil {
+				log.Printf("clipboard: not kept: %v", err)
+			}
+		}
 		return nil
 	}
 	if o.Keep {

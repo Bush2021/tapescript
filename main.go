@@ -370,8 +370,8 @@ func pillPlace(a *app.App) mygo.Point {
 }
 
 const (
-	pillWidth  = 360
-	pillHeight = 72
+	pillWidth  = 440
+	pillHeight = 132
 	// pillLift is the room between the pill and the bottom of the work
 	// area, above the taskbar or the Dock.
 	pillLift = 24
