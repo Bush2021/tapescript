@@ -24,7 +24,9 @@ var (
 	user32       = syscall.NewLazyDLL("user32.dll")
 	findWindow   = user32.NewProc("FindWindowW")
 	sendTimeout  = user32.NewProc("SendMessageTimeoutW")
-	postMessage  = user32.NewProc("PostMessageW")
+	setPos       = user32.NewProc("SetWindowPos")
+	setCursor    = user32.NewProc("SetCursorPos")
+	mouseEvent   = user32.NewProc("mouse_event")
 	isHung       = user32.NewProc("IsHungAppWindow")
 	enumWindows  = user32.NewProc("EnumWindows")
 	getText      = user32.NewProc("GetWindowTextW")
@@ -64,6 +66,8 @@ func windows() (out []string) {
 var (
 	win           *mygo.Window
 	clicks        atomic.Int64
+	frames        atomic.Int64 // when a frame last read tick
+	tick          *ui.Signal[int]
 	started, over atomic.Int64
 	result        error
 )
@@ -81,6 +85,9 @@ func open() {
 func main() {
 	mygo.App.WhenReady(func() {
 		win = mygo.NewWindow(mygo.WindowOptions{Title: "probe-window", Width: 400, Height: 300, Content: ui.View(func() {
+			tick = ui.NewSignal(0)
+			ui.Textf("%d", tick)
+			ui.Text(func() string { frames.Store(time.Now().UnixNano()); return fmt.Sprint("frame ", tick.Get()) })
 			ui.Button("probe").Style(s.Of(s.Width(s.Fill), s.Height(s.Fill))).OnClick(func() { clicks.Add(1) })
 		})})
 		go run()
@@ -118,16 +125,18 @@ func run() {
 	go func() {
 		for {
 			ran := make(chan struct{})
-			win.Update(func() { posted.Store(now()); close(ran) })
+			win.Update(func() { posted.Store(now()); tick.Set(tick.Peek() + 1); close(ran) })
 			<-ran
 			time.Sleep(20 * time.Millisecond)
 		}
 	}()
+	setPos.Call(hwnd, ^uintptr(0), 20, 20, 0, 0, 1) // topmost, at (20, 20)
+	time.Sleep(500 * time.Millisecond)
 	click := func() {
-		const at = 100<<16 | 100
-		postMessage.Call(hwnd, 0x200, 0, at)
-		postMessage.Call(hwnd, 0x201, 1, at)
-		postMessage.Call(hwnd, 0x202, 0, at)
+		setCursor.Call(220, 200)
+		time.Sleep(100 * time.Millisecond)
+		mouseEvent.Call(2, 0, 0, 0, 0)
+		mouseEvent.Call(4, 0, 0, 0, 0)
 	}
 	click()
 	time.Sleep(time.Second)
@@ -140,7 +149,7 @@ func run() {
 		go open()
 	}
 	const limit = 40 * time.Second
-	var worstSent, worstPosted, clicked time.Duration
+	var worstSent, worstPosted, worstFrame, clicked time.Duration
 	var clickedAt time.Time
 	var seen []string
 	var front string
@@ -148,6 +157,7 @@ func run() {
 	for time.Since(start) < limit {
 		worstSent = max(worstSent, time.Since(time.Unix(0, sent.Load())))
 		worstPosted = max(worstPosted, time.Since(time.Unix(0, posted.Load())))
+		worstFrame = max(worstFrame, time.Since(time.Unix(0, frames.Load())))
 		if clickedAt.IsZero() && time.Since(start) > 2*time.Second {
 			clickedAt = time.Now()
 			click()
@@ -173,7 +183,7 @@ func run() {
 	if clicked != 0 {
 		click2 = fmt.Sprintf("answered after %.2f s", clicked.Seconds())
 	}
-	fmt.Printf("  %s\n  longest silence: sent messages %.2f s, main thread %.2f s; click %s; IsHungAppWindow=%v\n  after 6 s in front: %s\n  windows: %v\n",
-		took, worstSent.Seconds(), worstPosted.Seconds(), click2, hung.Load(), front, seen)
+	fmt.Printf("  %s\n  longest silence: sent messages %.2f s, main thread %.2f s, frames %.2f s; click %s; IsHungAppWindow=%v\n  after 6 s in front: %s\n",
+		took, worstSent.Seconds(), worstPosted.Seconds(), worstFrame.Seconds(), click2, hung.Load(), front)
 	os.Exit(0)
 }

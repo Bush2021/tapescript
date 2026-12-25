@@ -13,13 +13,12 @@ function Hang($on) {
   if ($on) {
     reg add "$k\InprocServer32" /f /ve /d $dll | Out-Null
     reg add "$k\InprocServer32" /f /v ThreadingModel /d Apartment | Out-Null
-    reg add "HKLM\Software\Classes\Directory\shellex\ContextMenuHandlers\Probe" /f /ve /d $clsid | Out-Null
+    foreach ($c in 'Directory', 'Folder', 'AllFilesystemObjects', '*', 'Drive') { reg add "HKLM\Software\Classes\$c\shellex\ContextMenuHandlers\Probe" /f /ve /d $clsid | Out-Null }
     reg add "HKLM\Software\Classes\.probehang" /f /ve /d ProbeHang | Out-Null
     reg add "HKLM\Software\Classes\ProbeHang\shell\open\command" /f /ve /d "notepad.exe %1" | Out-Null
     reg add "HKLM\Software\Classes\ProbeHang\shell\open\command" /f /v DelegateExecute /d $clsid | Out-Null
   } else {
     reg delete $k /f | Out-Null
-    reg delete "HKLM\Software\Classes\Directory\shellex\ContextMenuHandlers\Probe" /f | Out-Null
   }
 }
 function Try-Open($name, $mode, $kind, $target) {
@@ -30,14 +29,12 @@ function Try-Open($name, $mode, $kind, $target) {
 }
 Try-Open 'text file' goroutine path "$tmp\a.txt"
 Try-Open 'folder' goroutine path "$tmp\folder"
-Try-Open 'missing file' goroutine path "$tmp\missing.txt"
-Try-Open 'file no program opens' goroutine path "$tmp\a.probeunknown"
-Try-Open 'link no program opens' goroutine external 'probe-unknown:hello'
 Try-Open 'unreachable share' goroutine path '\\198.51.100.7\share\report.txt'
 Try-Open 'unreachable share' handler path '\\198.51.100.8\share\report.txt'
 Hang $true
 Try-Open 'folder with a waiting extension' goroutine path "$tmp\folder"
+Try-Open 'text file with a waiting extension' goroutine path "$tmp\a.txt"
+Try-Open 'drive with a waiting extension' goroutine path 'C:\'
 Try-Open 'file whose handler waits' goroutine path "$tmp\a.probehang"
 Try-Open 'file whose handler waits' handler path "$tmp\a.probehang"
-Hang $false
 exit 0
