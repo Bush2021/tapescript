@@ -95,3 +95,31 @@ jobs:
           name: tapescript-setup-${{ steps.version.outputs.version }}-x64
           path: build/windows-amd64/tapescript-setup-*.exe
           if-no-files-found: error
+      # The uninstaller removes the Send to menu's shortcut that opens the
+      # app, and leaves one that opens a copy elsewhere.
+      - name: Install and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-Item build/windows-amd64/tapescript-setup-*.exe).FullName
+          $menu = [Environment]::GetFolderPath('SendTo')
+          $shortcut = Join-Path $menu 'Tapescript.lnk'
+          function New-Shortcut($target) {
+            (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).Save()
+            # Unlike WScript.Shell, this takes a path in any script.
+            $link = (New-Object -ComObject Shell.Application).Namespace($menu).ParseName('Tapescript.lnk').GetLink
+            $link.Path = $target
+            $link.Save()
+          }
+          foreach ($dir in "$env:RUNNER_TEMP\one two", "$env:RUNNER_TEMP\文稿's [x]") {
+            foreach ($own in $true, $false) {
+              Start-Process $setup -ArgumentList "/S /D=$dir" -Wait
+              if (-not (Test-Path -LiteralPath "$dir\Tapescript.exe")) { throw "not installed in $dir" }
+              New-Shortcut ($own ? "$dir\Tapescript.exe" : "$env:WINDIR\notepad.exe")
+              # _?= keeps the uninstaller in its folder, so that -Wait waits for it.
+              Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -Wait
+              if (Test-Path -LiteralPath "$dir\Tapescript.exe") { throw "still installed in $dir" }
+              if ((Test-Path $shortcut) -eq $own) { throw "shortcut of ${dir}: own $own, left $own" }
+              Remove-Item $shortcut -ErrorAction Ignore
+              Remove-Item -Recurse -Force -LiteralPath $dir
+            }
+          }
