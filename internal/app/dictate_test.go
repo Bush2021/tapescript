@@ -8,6 +8,8 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -87,11 +89,8 @@ func waitFor(t *testing.T, tt *ui.Tester, limit time.Duration, what string, ok f
 // dictate records what the fake microphone hears, then stops.
 func dictate(t *testing.T, a *App, tt *ui.Tester, heard time.Duration) {
 	t.Helper()
-	a.page.Set(pageDictate)
+	a.startDictation()
 	tt.Frame()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
 	waitFor(t, tt, 30*time.Second, "recording", func() bool { return a.dict.heard.Peek() >= heard })
 	if err := tt.Click(locales.DictateStop()); err != nil {
 		t.Fatal(err)
@@ -162,6 +161,7 @@ func TestDictateTypesIntoTheProgramInFront(t *testing.T) {
 	if !a.settings.Peek().KeepText {
 		t.Fatal("the switch did not keep the text")
 	}
+	a.showLibrary()
 	dictate(t, a, tt, time.Duration(len(x))*time.Second/44100)
 	select {
 	case s := <-pasted:
@@ -188,8 +188,6 @@ func TestDictationModelOfItsOwn(t *testing.T) {
 		t.Skip(err)
 	}
 	a.setSettings(func(set *Settings) { set.DictateModel = qwen })
-	a.page.Set(pageDictate)
-	tt.Frame()
 	dictate(t, a, tt, time.Duration(len(x))*time.Second/48000)
 	res := a.dict.results.Peek()
 	if len(res) != 1 {
@@ -219,11 +217,8 @@ func TestDictateCancelKeepsNothing(t *testing.T) {
 		Focused: func() bool { return false },
 		Paste:   func(s string, _ paste.Options) error { pasted = append(pasted, s); return nil },
 	})
-	a.page.Set(pageDictate)
+	a.startDictation()
 	tt.Frame()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
 	waitFor(t, tt, 5*time.Second, "recording", func() bool { return a.dict.heard.Peek() > 0 })
 	if err := tt.Click(locales.ActionCancel()); err != nil {
 		t.Fatal(err)
@@ -234,8 +229,8 @@ func TestDictateCancelKeepsNothing(t *testing.T) {
 	if a.dict.phase.Peek() != dictIdle || len(a.dict.results.Peek()) != 0 || len(pasted) != 0 {
 		t.Errorf("phase %v, results %+v, pasted %+v", a.dict.phase.Peek(), a.dict.results.Peek(), pasted)
 	}
-	if !tt.HasText(locales.DictateStart()) {
-		t.Errorf("no record button: %q", tt.Texts())
+	if !tt.HasText(locales.StartRecording()) {
+		t.Errorf("the recorder stays: %q", tt.Texts())
 	}
 }
 
@@ -244,11 +239,8 @@ func TestDictateMicFailure(t *testing.T) {
 		Record:   fakeMic(nil, 16000, errors.New("device unplugged")),
 		AllowMic: func(func()) {},
 	})
-	a.page.Set(pageDictate)
+	a.startDictation()
 	tt.Frame()
-	if err := tt.Click(locales.DictateStart()); err != nil {
-		t.Fatal(err)
-	}
 	want := locales.DictateMicFailed()
 	// What was heard before the failure is transcribed first.
 	waitFor(t, tt, 5*time.Second, "error", func() bool { return tt.HasText(want) && a.dict.phase.Peek() == dictIdle })
@@ -485,11 +477,58 @@ func TestQuitAsksWhileDictating(t *testing.T) {
 // The shortcut pressed while the last recording transcribes says so.
 func TestShortcutWhileTranscribing(t *testing.T) {
 	a, tt := plainTesterIn(t, modelsWithOne(t), Host{})
-	a.page.Set(pageDictate)
 	a.dict.phase.Set(dictTranscribing)
 	a.toggleDictation()
 	tt.Frame()
 	if !tt.HasText(locales.DictateStillTranscribing()) {
 		t.Fatalf("%q", tt.Texts())
+	}
+}
+
+// What is said shows before the recording ends, and what a pass settled is
+// in the text once.
+func TestDictateShowsWhatIsSaid(t *testing.T) {
+	wav := os.Getenv("TRANSCRIBE_WAV")
+	if wav == "" {
+		t.Skip("TRANSCRIBE_WAV is not set")
+	}
+	x := readSound(t, wav, 16000)
+	a, tt := newTester(t, func(h *Host) {
+		h.Record = fakeMic(slices.Concat(x, x, x), 16000, nil)
+		h.Focused = func() bool { return true }
+	})
+	a.startDictation()
+	waitFor(t, tt, 60*time.Second, "settled text", func() bool { _, n := a.dict.live.Settled(); return n > 0 })
+	waitFor(t, tt, 60*time.Second, "text on the page", func() bool {
+		said := a.dict.said.Peek()
+		return a.dict.heard.Peek() >= 3*heardFor(x) && said != "" && tt.HasText(said)
+	})
+	a.stopDictation()
+	waitFor(t, tt, 60*time.Second, "result", func() bool { return a.dict.phase.Peek() == dictIdle })
+	got := a.dict.results.Peek()[0].Text
+	whole, _, err := a.speaker(a.dictationModel()).transcribe(slices.Concat(x, x, x), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, want := len(got), len(whole); n < want*9/10 || n > want*11/10 {
+		t.Errorf("%q instead of %q", got, whole)
+	}
+}
+
+func TestTyping(t *testing.T) {
+	typed := make(chan string, 1)
+	var method paste.Method
+	a, _ := plainTester(t, Host{Paste: func(s string, o paste.Options) error { method = o.Method; typed <- s; return nil }})
+	want := paste.Type
+	if runtime.GOOS == "darwin" {
+		want = paste.CtrlV
+	}
+	for typing, want := range map[string]paste.Method{"": want, "keys": paste.Type, "paste": paste.CtrlV, "shift-insert": paste.ShiftInsert} {
+		a.setSettings(func(set *Settings) { set.Typing = typing })
+		a.deliver(spoken{Text: "one\ntwo", At: time.Now()}, time.Second, 0, true, a.pasteOptions())
+		// A line break would send a message in the middle.
+		if s := <-typed; s != "one two" || method != want {
+			t.Errorf("%q typed %q with %v", typing, s, method)
+		}
 	}
 }

@@ -27,8 +27,7 @@ func (a *App) diagnostics() string {
 		diag.Field{Name: "Dictation model", Value: filepath.Base(dictModel)},
 		diag.Field{Name: "Device", Value: device},
 		diag.Field{Name: "Models", Value: strconv.Itoa(len(a.models.Peek()))},
-		diag.Field{Name: "Hold to talk", Value: strconv.FormatBool(set.Hold)},
-		diag.Field{Name: "Typing", Value: orDefault(set.Typing, "paste")},
+		diag.Field{Name: "Typing", Value: orDefault(set.Typing, defaultTyping())},
 	)
 }
 

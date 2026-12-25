@@ -1,11 +1,9 @@
 package transcript
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 )
@@ -32,29 +30,15 @@ func TestParseSubtitles(t *testing.T) {
 	}
 }
 
-func TestConvert(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "talk.srt")
+func TestReadSubtitles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "talk.srt")
 	cs := []Cue{{Start: 0, End: 2 * time.Second, Text: "One."}, {Start: 2 * time.Second, End: 4 * time.Second, Text: "Two."}}
 	os.WriteFile(path, []byte(srt(cs)), 0o644)
-	if err := Convert(path, Options{Formats: []Format{SRT, TXT, VTT}}); err != nil {
-		t.Fatal(err)
+	if got, err := ReadSubtitles(path); err != nil || !slices.Equal(got, cs) {
+		t.Errorf("got %+v: %v", got, err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "talk.txt")); string(b) != "One.\nTwo.\n" {
-		t.Errorf("txt %q", b)
-	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "talk.vtt")); !strings.HasPrefix(string(b), "WEBVTT") {
-		t.Errorf("vtt %q", b)
-	}
-	if b, _ := os.ReadFile(path); string(b) != srt(cs) {
-		t.Errorf("the SRT itself changed: %q", b)
-	}
-	if err := Convert(path, Options{Formats: []Format{SRT}}); !errors.Is(err, ErrOwnFormat) {
-		t.Errorf("own format only: %v", err)
-	}
-	empty := filepath.Join(dir, "empty.vtt")
-	os.WriteFile(empty, []byte("WEBVTT\n\n"), 0o644)
-	if err := Convert(empty, Options{Formats: []Format{TXT}}); !Unsupported(err) {
+	os.WriteFile(path, []byte("WEBVTT\n\n"), 0o644)
+	if _, err := ReadSubtitles(path); !Unsupported(err) {
 		t.Errorf("empty: %v", err)
 	}
 }

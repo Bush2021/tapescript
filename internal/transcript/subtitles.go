@@ -1,7 +1,6 @@
 package transcript
 
 import (
-	"errors"
 	"fmt"
 	"html"
 	"os"
@@ -15,11 +14,8 @@ import (
 	"tapescript/internal/media"
 )
 
-// ErrOwnFormat is subtitles to convert into their own format only.
-var ErrOwnFormat = errors.New("no format to write but the file's own")
-
-// IsSubtitles says whether path is an SRT or VTT file, which Convert
-// reads.
+// IsSubtitles says whether path is an SRT or VTT file, which
+// ReadSubtitles reads.
 func IsSubtitles(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".srt", ".vtt":
@@ -28,26 +24,17 @@ func IsSubtitles(path string) bool {
 	return false
 }
 
-// Convert writes the subtitles at path beside it in the formats of o but
-// their own, as File writes a transcript.
-func Convert(path string, o Options) error {
+// ReadSubtitles reads the SRT or VTT file at path.
+func ReadSubtitles(path string) ([]Cue, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	cs := parseSubtitles(string(b))
 	if len(cs) == 0 {
-		return fmt.Errorf("%w: no subtitles in %s", media.ErrUnsupported, filepath.Base(path))
+		return nil, fmt.Errorf("%w: no subtitles in %s", media.ErrUnsupported, filepath.Base(path))
 	}
-	own := Format(strings.ToLower(strings.TrimPrefix(filepath.Ext(path), ".")))
-	o.Formats = slices.DeleteFunc(slices.Clone(o.Formats), func(f Format) bool { return f == own })
-	if len(o.Formats) == 0 {
-		return ErrOwnFormat
-	}
-	if err := write(path, o, cs); err != nil {
-		return fmt.Errorf("%w: %w", ErrWrite, err)
-	}
-	return nil
+	return cs, nil
 }
 
 var (
@@ -75,7 +62,7 @@ func parseSubtitles(text string) []Cue {
 		}
 		var t string
 		for _, l := range lines[i+1:] {
-			t = join(t, strings.TrimSpace(html.UnescapeString(tag.ReplaceAllString(l, ""))))
+			t = Join(t, strings.TrimSpace(html.UnescapeString(tag.ReplaceAllString(l, ""))))
 		}
 		if t = strings.TrimSpace(t); t != "" {
 			cs = append(cs, Cue{Start: start, End: end, Text: t})

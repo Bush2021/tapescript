@@ -208,7 +208,15 @@ func paste(text string, o Options) error {
 		if o.Enter {
 			keys = append(keys, enter()...)
 		}
-		return sendInput(keys)
+		if err := sendInput(keys); err != nil {
+			return err
+		}
+		if o.Keep {
+			if err := c.put(text, false); err != nil {
+				log.Printf("clipboard: not kept: %v", err)
+			}
+		}
+		return nil
 	}
 	keys = append(keys, pasteKeys(o.Method)...)
 	if o.Enter {

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -52,7 +53,7 @@ func TestOpenQueuesArguments(t *testing.T) {
 	a.Open([]string{"-models", "elsewhere", "a.mp3"}, dir)
 	tt.Frame()
 	jobs := a.jobs.Peek()
-	if len(jobs) != 1 || jobs[0].path != filepath.Join(dir, "a.mp3") {
+	if len(jobs) != 1 || jobs[0].doc.source != filepath.Join(dir, "a.mp3") {
 		t.Fatalf("jobs %v", jobs)
 	}
 }
@@ -65,7 +66,7 @@ func TestQuitAsksWhileBusy(t *testing.T) {
 		t.Fatal("an idle app asked")
 	}
 	a.leaving = false
-	j := newJob(1, "a.mp3")
+	j := newJob(1, newDocument("1", "a.mp3", time.Now()))
 	j.status.Set(running)
 	a.jobs.Set([]*job{j})
 	tt.Frame()

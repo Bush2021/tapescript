@@ -46,18 +46,6 @@ func (msgs Messages) AppTitle() string {
 	return Catalog.Format(msgs.locale, "appTitle", nil)
 }
 
-// PageFiles says "Transcribe"
-// in the language the app shows.
-func PageFiles() string {
-	return Catalog.Say("pageFiles", nil)
-}
-
-// PageFiles says "Transcribe"
-// in the language of msgs.
-func (msgs Messages) PageFiles() string {
-	return Catalog.Format(msgs.locale, "pageFiles", nil)
-}
-
 // PageSettings says "Settings"
 // in the language the app shows.
 func PageSettings() string {
@@ -68,18 +56,6 @@ func PageSettings() string {
 // in the language of msgs.
 func (msgs Messages) PageSettings() string {
 	return Catalog.Format(msgs.locale, "pageSettings", nil)
-}
-
-// FilesAdd says "Add files"
-// in the language the app shows.
-func FilesAdd() string {
-	return Catalog.Say("filesAdd", nil)
-}
-
-// FilesAdd says "Add files"
-// in the language of msgs.
-func (msgs Messages) FilesAdd() string {
-	return Catalog.Format(msgs.locale, "filesAdd", nil)
 }
 
 // FilesCancelAll says "Cancel all"
@@ -166,49 +142,25 @@ func (msgs Messages) OptionOutput() string {
 	return Catalog.Format(msgs.locale, "optionOutput", nil)
 }
 
-// OptionOutputDetail says "Beside each file. Files of the same name go to the Recycle Bin."
-// in the language the app shows.
-func OptionOutputDetail() string {
-	return Catalog.Say("optionOutputDetail", nil)
-}
-
-// OptionOutputDetail says "Beside each file. Files of the same name go to the Recycle Bin."
-// in the language of msgs.
-func (msgs Messages) OptionOutputDetail() string {
-	return Catalog.Format(msgs.locale, "optionOutputDetail", nil)
-}
-
-// OptionOutputDetailMac says "Beside each file. Files of the same name go to the Trash."
-// in the language the app shows.
-func OptionOutputDetailMac() string {
-	return Catalog.Say("optionOutputDetailMac", nil)
-}
-
-// OptionOutputDetailMac says "Beside each file. Files of the same name go to the Trash."
-// in the language of msgs.
-func (msgs Messages) OptionOutputDetailMac() string {
-	return Catalog.Format(msgs.locale, "optionOutputDetailMac", nil)
-}
-
-// EmptyTitle says "Drop audio or video here"
+// EmptyTitle says "No transcripts yet"
 // in the language the app shows.
 func EmptyTitle() string {
 	return Catalog.Say("emptyTitle", nil)
 }
 
-// EmptyTitle says "Drop audio or video here"
+// EmptyTitle says "No transcripts yet"
 // in the language of msgs.
 func (msgs Messages) EmptyTitle() string {
 	return Catalog.Format(msgs.locale, "emptyTitle", nil)
 }
 
-// EmptyDetail says "Folders are searched for audio and video too."
+// EmptyDetail says "Files, recordings and dictations show here."
 // in the language the app shows.
 func EmptyDetail() string {
 	return Catalog.Say("emptyDetail", nil)
 }
 
-// EmptyDetail says "Folders are searched for audio and video too."
+// EmptyDetail says "Files, recordings and dictations show here."
 // in the language of msgs.
 func (msgs Messages) EmptyDetail() string {
 	return Catalog.Format(msgs.locale, "emptyDetail", nil)
@@ -226,28 +178,16 @@ func (msgs Messages) NoModelsTitle() string {
 	return Catalog.Format(msgs.locale, "noModelsTitle", nil)
 }
 
-// NoModelsDetailFirst says "The first file needs a speech model, downloaded once."
+// NoModelsDetailFirst says "Transcribing needs a speech model, downloaded once."
 // in the language the app shows.
 func NoModelsDetailFirst() string {
 	return Catalog.Say("noModelsDetailFirst", nil)
 }
 
-// NoModelsDetailFirst says "The first file needs a speech model, downloaded once."
+// NoModelsDetailFirst says "Transcribing needs a speech model, downloaded once."
 // in the language of msgs.
 func (msgs Messages) NoModelsDetailFirst() string {
 	return Catalog.Format(msgs.locale, "noModelsDetailFirst", nil)
-}
-
-// NoModelsDetailDictate says "Download a model to start dictating."
-// in the language the app shows.
-func NoModelsDetailDictate() string {
-	return Catalog.Say("noModelsDetailDictate", nil)
-}
-
-// NoModelsDetailDictate says "Download a model to start dictating."
-// in the language of msgs.
-func (msgs Messages) NoModelsDetailDictate() string {
-	return Catalog.Format(msgs.locale, "noModelsDetailDictate", nil)
 }
 
 // ModelsOther says "Other models…"
@@ -298,18 +238,6 @@ func (msgs Messages) StatusStarting() string {
 	return Catalog.Format(msgs.locale, "statusStarting", nil)
 }
 
-// StatusDone says "Done"
-// in the language the app shows.
-func StatusDone() string {
-	return Catalog.Say("statusDone", nil)
-}
-
-// StatusDone says "Done"
-// in the language of msgs.
-func (msgs Messages) StatusDone() string {
-	return Catalog.Format(msgs.locale, "statusDone", nil)
-}
-
 // StatusCanceled says "Canceled"
 // in the language the app shows.
 func StatusCanceled() string {
@@ -346,18 +274,6 @@ func (msgs Messages) ErrorUnsupported() string {
 	return Catalog.Format(msgs.locale, "errorUnsupported", nil)
 }
 
-// ErrorOwnFormat says "choose another format under Save as"
-// in the language the app shows.
-func ErrorOwnFormat() string {
-	return Catalog.Say("errorOwnFormat", nil)
-}
-
-// ErrorOwnFormat says "choose another format under Save as"
-// in the language of msgs.
-func (msgs Messages) ErrorOwnFormat() string {
-	return Catalog.Format(msgs.locale, "errorOwnFormat", nil)
-}
-
 // ActionCancel says "Cancel"
 // in the language the app shows.
 func ActionCancel() string {
@@ -368,18 +284,6 @@ func ActionCancel() string {
 // in the language of msgs.
 func (msgs Messages) ActionCancel() string {
 	return Catalog.Format(msgs.locale, "actionCancel", nil)
-}
-
-// ActionOpen says "Open"
-// in the language the app shows.
-func ActionOpen() string {
-	return Catalog.Say("actionOpen", nil)
-}
-
-// ActionOpen says "Open"
-// in the language of msgs.
-func (msgs Messages) ActionOpen() string {
-	return Catalog.Format(msgs.locale, "actionOpen", nil)
 }
 
 // ActionShow says "Show in folder"
@@ -718,18 +622,6 @@ func (msgs Messages) ModelDownloadButton(name string, size string) string {
 	return Catalog.Format(msgs.locale, "modelDownloadButton", map[string]any{"name": name, "size": size})
 }
 
-// NoModelsDetailDownload says "Download a model to start transcribing."
-// in the language the app shows.
-func NoModelsDetailDownload() string {
-	return Catalog.Say("noModelsDetailDownload", nil)
-}
-
-// NoModelsDetailDownload says "Download a model to start transcribing."
-// in the language of msgs.
-func (msgs Messages) NoModelsDetailDownload() string {
-	return Catalog.Format(msgs.locale, "noModelsDetailDownload", nil)
-}
-
 // StatusLeft says "Transcribing {percent, number, percent} · about {minutes, plural, one {# minute} other {# minutes}} left"
 // in the language the app shows.
 func StatusLeft(percent float64, minutes int) string {
@@ -850,18 +742,6 @@ func (msgs Messages) PageDictate() string {
 	return Catalog.Format(msgs.locale, "pageDictate", nil)
 }
 
-// DictateStart says "Start dictating"
-// in the language the app shows.
-func DictateStart() string {
-	return Catalog.Say("dictateStart", nil)
-}
-
-// DictateStart says "Start dictating"
-// in the language of msgs.
-func (msgs Messages) DictateStart() string {
-	return Catalog.Format(msgs.locale, "dictateStart", nil)
-}
-
 // DictateStop says "Stop"
 // in the language the app shows.
 func DictateStop() string {
@@ -872,30 +752,6 @@ func DictateStop() string {
 // in the language of msgs.
 func (msgs Messages) DictateStop() string {
 	return Catalog.Format(msgs.locale, "dictateStop", nil)
-}
-
-// DictateHint says "Click to start, or press {shortcut} in any app"
-// in the language the app shows.
-func DictateHint(shortcut string) string {
-	return Catalog.Say("dictateHint", map[string]any{"shortcut": shortcut})
-}
-
-// DictateHint says "Click to start, or press {shortcut} in any app"
-// in the language of msgs.
-func (msgs Messages) DictateHint(shortcut string) string {
-	return Catalog.Format(msgs.locale, "dictateHint", map[string]any{"shortcut": shortcut})
-}
-
-// DictateHintNoShortcut says "Click to start"
-// in the language the app shows.
-func DictateHintNoShortcut() string {
-	return Catalog.Say("dictateHintNoShortcut", nil)
-}
-
-// DictateHintNoShortcut says "Click to start"
-// in the language of msgs.
-func (msgs Messages) DictateHintNoShortcut() string {
-	return Catalog.Format(msgs.locale, "dictateHintNoShortcut", nil)
 }
 
 // DictateListening says "Listening {time}"
@@ -1054,13 +910,13 @@ func (msgs Messages) PasteAllow() string {
 	return Catalog.Format(msgs.locale, "pasteAllow", nil)
 }
 
-// PasteFailed says "Couldn't type the text. Copy it from the Dictate page."
+// PasteFailed says "Couldn't type the text. Copy it from Transcripts."
 // in the language the app shows.
 func PasteFailed() string {
 	return Catalog.Say("pasteFailed", nil)
 }
 
-// PasteFailed says "Couldn't type the text. Copy it from the Dictate page."
+// PasteFailed says "Couldn't type the text. Copy it from Transcripts."
 // in the language of msgs.
 func (msgs Messages) PasteFailed() string {
 	return Catalog.Format(msgs.locale, "pasteFailed", nil)
@@ -1198,13 +1054,13 @@ func (msgs Messages) TrayOpen() string {
 	return Catalog.Format(msgs.locale, "trayOpen", nil)
 }
 
-// TrayStop says "Stop dictating"
+// TrayStop says "Stop recording"
 // in the language the app shows.
 func TrayStop() string {
 	return Catalog.Say("trayStop", nil)
 }
 
-// TrayStop says "Stop dictating"
+// TrayStop says "Stop recording"
 // in the language of msgs.
 func (msgs Messages) TrayStop() string {
 	return Catalog.Format(msgs.locale, "trayStop", nil)
@@ -1328,18 +1184,6 @@ func ErrorSave(reason string) string {
 // in the language of msgs.
 func (msgs Messages) ErrorSave(reason string) string {
 	return Catalog.Format(msgs.locale, "errorSave", map[string]any{"reason": reason})
-}
-
-// ErrorSameName says "{name} in the queue saves to the same file names"
-// in the language the app shows.
-func ErrorSameName(name string) string {
-	return Catalog.Say("errorSameName", map[string]any{"name": name})
-}
-
-// ErrorSameName says "{name} in the queue saves to the same file names"
-// in the language of msgs.
-func (msgs Messages) ErrorSameName(name string) string {
-	return Catalog.Format(msgs.locale, "errorSameName", map[string]any{"name": name})
 }
 
 // ErrorModel says "the model can't be loaded. Delete it and download it again in Settings"
@@ -1510,18 +1354,6 @@ func (msgs Messages) OptionCuesDetail() string {
 	return Catalog.Format(msgs.locale, "optionCuesDetail", nil)
 }
 
-// HistoryTitle says "History"
-// in the language the app shows.
-func HistoryTitle() string {
-	return Catalog.Say("historyTitle", nil)
-}
-
-// HistoryTitle says "History"
-// in the language of msgs.
-func (msgs Messages) HistoryTitle() string {
-	return Catalog.Format(msgs.locale, "historyTitle", nil)
-}
-
 // HistorySearch says "Search"
 // in the language the app shows.
 func HistorySearch() string {
@@ -1534,16 +1366,16 @@ func (msgs Messages) HistorySearch() string {
 	return Catalog.Format(msgs.locale, "historySearch", nil)
 }
 
-// HistoryNoMatch says "No dictation matches"
+// HistoryNoMatch says "No transcript matches “{query}”"
 // in the language the app shows.
-func HistoryNoMatch() string {
-	return Catalog.Say("historyNoMatch", nil)
+func HistoryNoMatch(query string) string {
+	return Catalog.Say("historyNoMatch", map[string]any{"query": query})
 }
 
-// HistoryNoMatch says "No dictation matches"
+// HistoryNoMatch says "No transcript matches “{query}”"
 // in the language of msgs.
-func (msgs Messages) HistoryNoMatch() string {
-	return Catalog.Format(msgs.locale, "historyNoMatch", nil)
+func (msgs Messages) HistoryNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "historyNoMatch", map[string]any{"query": query})
 }
 
 // DictateMore says "More"
@@ -1594,25 +1426,25 @@ func (msgs Messages) DictateAudioUntil(when string) string {
 	return Catalog.Format(msgs.locale, "dictateAudioUntil", map[string]any{"when": when})
 }
 
-// HistoryClear says "Clear history"
+// HistoryClear says "Clear"
 // in the language the app shows.
 func HistoryClear() string {
 	return Catalog.Say("historyClear", nil)
 }
 
-// HistoryClear says "Clear history"
+// HistoryClear says "Clear"
 // in the language of msgs.
 func (msgs Messages) HistoryClear() string {
 	return Catalog.Format(msgs.locale, "historyClear", nil)
 }
 
-// HistoryClearTitle says "Clear the dictation history?"
+// HistoryClearTitle says "Clear every dictation?"
 // in the language the app shows.
 func HistoryClearTitle() string {
 	return Catalog.Say("historyClearTitle", nil)
 }
 
-// HistoryClearTitle says "Clear the dictation history?"
+// HistoryClearTitle says "Clear every dictation?"
 // in the language of msgs.
 func (msgs Messages) HistoryClearTitle() string {
 	return Catalog.Format(msgs.locale, "historyClearTitle", nil)
@@ -1702,13 +1534,13 @@ func (msgs Messages) TypingLabel() string {
 	return Catalog.Format(msgs.locale, "typingLabel", nil)
 }
 
-// TypingDetail says "Typing each character works in apps that block pasting"
+// TypingDetail says "Try another way if an app doesn't get the text. Pasting uses the clipboard, then puts back what it held."
 // in the language the app shows.
 func TypingDetail() string {
 	return Catalog.Say("typingDetail", nil)
 }
 
-// TypingDetail says "Typing each character works in apps that block pasting"
+// TypingDetail says "Try another way if an app doesn't get the text. Pasting uses the clipboard, then puts back what it held."
 // in the language of msgs.
 func (msgs Messages) TypingDetail() string {
 	return Catalog.Format(msgs.locale, "typingDetail", nil)
@@ -1738,13 +1570,13 @@ func (msgs Messages) TypingShiftInsert() string {
 	return Catalog.Format(msgs.locale, "typingShiftInsert", nil)
 }
 
-// TypingKeys says "Type each character"
+// TypingKeys says "Type directly"
 // in the language the app shows.
 func TypingKeys() string {
 	return Catalog.Say("typingKeys", nil)
 }
 
-// TypingKeys says "Type each character"
+// TypingKeys says "Type directly"
 // in the language of msgs.
 func (msgs Messages) TypingKeys() string {
 	return Catalog.Format(msgs.locale, "typingKeys", nil)
@@ -1942,40 +1774,16 @@ func (msgs Messages) MicGone(name string) string {
 	return Catalog.Format(msgs.locale, "micGone", map[string]any{"name": name})
 }
 
-// ShortcutDetailHold says "Hold it while you speak, in any app"
+// ShortcutDetailHold says "Hold it while you speak in any app, or press it to start and to stop"
 // in the language the app shows.
 func ShortcutDetailHold() string {
 	return Catalog.Say("shortcutDetailHold", nil)
 }
 
-// ShortcutDetailHold says "Hold it while you speak, in any app"
+// ShortcutDetailHold says "Hold it while you speak in any app, or press it to start and to stop"
 // in the language of msgs.
 func (msgs Messages) ShortcutDetailHold() string {
 	return Catalog.Format(msgs.locale, "shortcutDetailHold", nil)
-}
-
-// HoldLabel says "Hold to talk"
-// in the language the app shows.
-func HoldLabel() string {
-	return Catalog.Say("holdLabel", nil)
-}
-
-// HoldLabel says "Hold to talk"
-// in the language of msgs.
-func (msgs Messages) HoldLabel() string {
-	return Catalog.Format(msgs.locale, "holdLabel", nil)
-}
-
-// DictateHintHold says "Click to start, or hold {shortcut} in any app"
-// in the language the app shows.
-func DictateHintHold(shortcut string) string {
-	return Catalog.Say("dictateHintHold", map[string]any{"shortcut": shortcut})
-}
-
-// DictateHintHold says "Click to start, or hold {shortcut} in any app"
-// in the language of msgs.
-func (msgs Messages) DictateHintHold(shortcut string) string {
-	return Catalog.Format(msgs.locale, "dictateHintHold", map[string]any{"shortcut": shortcut})
 }
 
 // MuteLabel says "Mute other sound while dictating"
@@ -2014,13 +1822,13 @@ func (msgs Messages) DictateDone() string {
 	return Catalog.Format(msgs.locale, "dictateDone", nil)
 }
 
-// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history."
+// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was typed. The text is in Transcripts."
 // in the language the app shows.
 func DictateNotPasted() string {
 	return Catalog.Say("dictateNotPasted", nil)
 }
 
-// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was pasted. The text is in the history."
+// DictateNotPasted says "The window you dictated in is no longer in front, so nothing was typed. The text is in Transcripts."
 // in the language of msgs.
 func (msgs Messages) DictateNotPasted() string {
 	return Catalog.Format(msgs.locale, "dictateNotPasted", nil)
@@ -2038,13 +1846,13 @@ func (msgs Messages) DictateFailedTitle() string {
 	return Catalog.Format(msgs.locale, "dictateFailedTitle", nil)
 }
 
-// DictateFailedBody says "The recording is saved. You can retry it in the history."
+// DictateFailedBody says "The recording is saved. You can retry it in Transcripts."
 // in the language the app shows.
 func DictateFailedBody() string {
 	return Catalog.Say("dictateFailedBody", nil)
 }
 
-// DictateFailedBody says "The recording is saved. You can retry it in the history."
+// DictateFailedBody says "The recording is saved. You can retry it in Transcripts."
 // in the language of msgs.
 func (msgs Messages) DictateFailedBody() string {
 	return Catalog.Format(msgs.locale, "dictateFailedBody", nil)
@@ -2072,18 +1880,6 @@ func DictateRetry() string {
 // in the language of msgs.
 func (msgs Messages) DictateRetry() string {
 	return Catalog.Format(msgs.locale, "dictateRetry", nil)
-}
-
-// DictatePlay says "Play recording"
-// in the language the app shows.
-func DictatePlay() string {
-	return Catalog.Say("dictatePlay", nil)
-}
-
-// DictatePlay says "Play recording"
-// in the language of msgs.
-func (msgs Messages) DictatePlay() string {
-	return Catalog.Format(msgs.locale, "dictatePlay", nil)
 }
 
 // DictateSave says "Save recording"
@@ -2146,13 +1942,13 @@ func (msgs Messages) DictateHeardNothing() string {
 	return Catalog.Format(msgs.locale, "dictateHeardNothing", nil)
 }
 
-// QuitDictationTitle says "Quit while dictating?"
+// QuitDictationTitle says "Quit while recording?"
 // in the language the app shows.
 func QuitDictationTitle() string {
 	return Catalog.Say("quitDictationTitle", nil)
 }
 
-// QuitDictationTitle says "Quit while dictating?"
+// QuitDictationTitle says "Quit while recording?"
 // in the language of msgs.
 func (msgs Messages) QuitDictationTitle() string {
 	return Catalog.Format(msgs.locale, "quitDictationTitle", nil)
@@ -2170,25 +1966,25 @@ func (msgs Messages) QuitDictationMessage() string {
 	return Catalog.Format(msgs.locale, "quitDictationMessage", nil)
 }
 
-// QuitDictationKeep says "Keep dictating"
+// QuitDictationKeep says "Keep recording"
 // in the language the app shows.
 func QuitDictationKeep() string {
 	return Catalog.Say("quitDictationKeep", nil)
 }
 
-// QuitDictationKeep says "Keep dictating"
+// QuitDictationKeep says "Keep recording"
 // in the language of msgs.
 func (msgs Messages) QuitDictationKeep() string {
 	return Catalog.Format(msgs.locale, "quitDictationKeep", nil)
 }
 
-// TrayDictating says "Tapescript: dictating"
+// TrayDictating says "Tapescript: recording"
 // in the language the app shows.
 func TrayDictating() string {
 	return Catalog.Say("trayDictating", nil)
 }
 
-// TrayDictating says "Tapescript: dictating"
+// TrayDictating says "Tapescript: recording"
 // in the language of msgs.
 func (msgs Messages) TrayDictating() string {
 	return Catalog.Format(msgs.locale, "trayDictating", nil)
@@ -2312,4 +2108,940 @@ func StayMenuBarNoShortcut() string {
 // in the language of msgs.
 func (msgs Messages) StayMenuBarNoShortcut() string {
 	return Catalog.Format(msgs.locale, "stayMenuBarNoShortcut", nil)
+}
+
+// PageLibrary says "Transcripts"
+// in the language the app shows.
+func PageLibrary() string {
+	return Catalog.Say("pageLibrary", nil)
+}
+
+// PageLibrary says "Transcripts"
+// in the language of msgs.
+func (msgs Messages) PageLibrary() string {
+	return Catalog.Format(msgs.locale, "pageLibrary", nil)
+}
+
+// ActionBack says "Back"
+// in the language the app shows.
+func ActionBack() string {
+	return Catalog.Say("actionBack", nil)
+}
+
+// ActionBack says "Back"
+// in the language of msgs.
+func (msgs Messages) ActionBack() string {
+	return Catalog.Format(msgs.locale, "actionBack", nil)
+}
+
+// ActionDelete says "Delete"
+// in the language the app shows.
+func ActionDelete() string {
+	return Catalog.Say("actionDelete", nil)
+}
+
+// ActionDelete says "Delete"
+// in the language of msgs.
+func (msgs Messages) ActionDelete() string {
+	return Catalog.Format(msgs.locale, "actionDelete", nil)
+}
+
+// ActionDismiss says "Dismiss"
+// in the language the app shows.
+func ActionDismiss() string {
+	return Catalog.Say("actionDismiss", nil)
+}
+
+// ActionDismiss says "Dismiss"
+// in the language of msgs.
+func (msgs Messages) ActionDismiss() string {
+	return Catalog.Format(msgs.locale, "actionDismiss", nil)
+}
+
+// StartFiles says "Transcribe files"
+// in the language the app shows.
+func StartFiles() string {
+	return Catalog.Say("startFiles", nil)
+}
+
+// StartFiles says "Transcribe files"
+// in the language of msgs.
+func (msgs Messages) StartFiles() string {
+	return Catalog.Format(msgs.locale, "startFiles", nil)
+}
+
+// StartFilesDetail says "Choose audio or video, or drop it here"
+// in the language the app shows.
+func StartFilesDetail() string {
+	return Catalog.Say("startFilesDetail", nil)
+}
+
+// StartFilesDetail says "Choose audio or video, or drop it here"
+// in the language of msgs.
+func (msgs Messages) StartFilesDetail() string {
+	return Catalog.Format(msgs.locale, "startFilesDetail", nil)
+}
+
+// StartRecording says "Record"
+// in the language the app shows.
+func StartRecording() string {
+	return Catalog.Say("startRecording", nil)
+}
+
+// StartRecording says "Record"
+// in the language of msgs.
+func (msgs Messages) StartRecording() string {
+	return Catalog.Format(msgs.locale, "startRecording", nil)
+}
+
+// StartRecordingDetail says "Text shows as you speak, and becomes a transcript"
+// in the language the app shows.
+func StartRecordingDetail() string {
+	return Catalog.Say("startRecordingDetail", nil)
+}
+
+// StartRecordingDetail says "Text shows as you speak, and becomes a transcript"
+// in the language of msgs.
+func (msgs Messages) StartRecordingDetail() string {
+	return Catalog.Format(msgs.locale, "startRecordingDetail", nil)
+}
+
+// RecordingNow says "Recording {time}"
+// in the language the app shows.
+func RecordingNow(time_ string) string {
+	return Catalog.Say("recordingNow", map[string]any{"time": time_})
+}
+
+// RecordingNow says "Recording {time}"
+// in the language of msgs.
+func (msgs Messages) RecordingNow(time_ string) string {
+	return Catalog.Format(msgs.locale, "recordingNow", map[string]any{"time": time_})
+}
+
+// RecordingFailed says "Couldn't save a recording. Check the disk space."
+// in the language the app shows.
+func RecordingFailed() string {
+	return Catalog.Say("recordingFailed", nil)
+}
+
+// RecordingFailed says "Couldn't save a recording. Check the disk space."
+// in the language of msgs.
+func (msgs Messages) RecordingFailed() string {
+	return Catalog.Format(msgs.locale, "recordingFailed", nil)
+}
+
+// RecordingStopped says "Recording stopped. What was recorded is saved: {error}"
+// in the language the app shows.
+func RecordingStopped(error string) string {
+	return Catalog.Say("recordingStopped", map[string]any{"error": error})
+}
+
+// RecordingStopped says "Recording stopped. What was recorded is saved: {error}"
+// in the language of msgs.
+func (msgs Messages) RecordingStopped(error string) string {
+	return Catalog.Format(msgs.locale, "recordingStopped", map[string]any{"error": error})
+}
+
+// RecordingTitle says "Recording {when}"
+// in the language the app shows.
+func RecordingTitle(when string) string {
+	return Catalog.Say("recordingTitle", map[string]any{"when": when})
+}
+
+// RecordingTitle says "Recording {when}"
+// in the language of msgs.
+func (msgs Messages) RecordingTitle(when string) string {
+	return Catalog.Format(msgs.locale, "recordingTitle", map[string]any{"when": when})
+}
+
+// DayToday says "Today"
+// in the language the app shows.
+func DayToday() string {
+	return Catalog.Say("dayToday", nil)
+}
+
+// DayToday says "Today"
+// in the language of msgs.
+func (msgs Messages) DayToday() string {
+	return Catalog.Format(msgs.locale, "dayToday", nil)
+}
+
+// DayYesterday says "Yesterday"
+// in the language the app shows.
+func DayYesterday() string {
+	return Catalog.Say("dayYesterday", nil)
+}
+
+// DayYesterday says "Yesterday"
+// in the language of msgs.
+func (msgs Messages) DayYesterday() string {
+	return Catalog.Format(msgs.locale, "dayYesterday", nil)
+}
+
+// ShowMore says "Show more"
+// in the language the app shows.
+func ShowMore() string {
+	return Catalog.Say("showMore", nil)
+}
+
+// ShowMore says "Show more"
+// in the language of msgs.
+func (msgs Messages) ShowMore() string {
+	return Catalog.Format(msgs.locale, "showMore", nil)
+}
+
+// SearchClear says "Clear search"
+// in the language the app shows.
+func SearchClear() string {
+	return Catalog.Say("searchClear", nil)
+}
+
+// SearchClear says "Clear search"
+// in the language of msgs.
+func (msgs Messages) SearchClear() string {
+	return Catalog.Format(msgs.locale, "searchClear", nil)
+}
+
+// DictateUnsent says "Not typed"
+// in the language the app shows.
+func DictateUnsent() string {
+	return Catalog.Say("dictateUnsent", nil)
+}
+
+// DictateUnsent says "Not typed"
+// in the language of msgs.
+func (msgs Messages) DictateUnsent() string {
+	return Catalog.Format(msgs.locale, "dictateUnsent", nil)
+}
+
+// DocumentCopy says "Copy all"
+// in the language the app shows.
+func DocumentCopy() string {
+	return Catalog.Say("documentCopy", nil)
+}
+
+// DocumentCopy says "Copy all"
+// in the language of msgs.
+func (msgs Messages) DocumentCopy() string {
+	return Catalog.Format(msgs.locale, "documentCopy", nil)
+}
+
+// DocumentExport says "Export"
+// in the language the app shows.
+func DocumentExport() string {
+	return Catalog.Say("documentExport", nil)
+}
+
+// DocumentExport says "Export"
+// in the language of msgs.
+func (msgs Messages) DocumentExport() string {
+	return Catalog.Format(msgs.locale, "documentExport", nil)
+}
+
+// DocumentDeleteTitle says "Delete the transcript of “{name}”?"
+// in the language the app shows.
+func DocumentDeleteTitle(name string) string {
+	return Catalog.Say("documentDeleteTitle", map[string]any{"name": name})
+}
+
+// DocumentDeleteTitle says "Delete the transcript of “{name}”?"
+// in the language of msgs.
+func (msgs Messages) DocumentDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "documentDeleteTitle", map[string]any{"name": name})
+}
+
+// DocumentDeleteMessage says "The original file stays."
+// in the language the app shows.
+func DocumentDeleteMessage() string {
+	return Catalog.Say("documentDeleteMessage", nil)
+}
+
+// DocumentDeleteMessage says "The original file stays."
+// in the language of msgs.
+func (msgs Messages) DocumentDeleteMessage() string {
+	return Catalog.Format(msgs.locale, "documentDeleteMessage", nil)
+}
+
+// DocumentDeleteRecording says "Its recording is deleted too, for good."
+// in the language the app shows.
+func DocumentDeleteRecording() string {
+	return Catalog.Say("documentDeleteRecording", nil)
+}
+
+// DocumentDeleteRecording says "Its recording is deleted too, for good."
+// in the language of msgs.
+func (msgs Messages) DocumentDeleteRecording() string {
+	return Catalog.Format(msgs.locale, "documentDeleteRecording", nil)
+}
+
+// DocumentAgainTitle says "Transcribe “{name}” again?"
+// in the language the app shows.
+func DocumentAgainTitle(name string) string {
+	return Catalog.Say("documentAgainTitle", map[string]any{"name": name})
+}
+
+// DocumentAgainTitle says "Transcribe “{name}” again?"
+// in the language of msgs.
+func (msgs Messages) DocumentAgainTitle(name string) string {
+	return Catalog.Format(msgs.locale, "documentAgainTitle", map[string]any{"name": name})
+}
+
+// DocumentAgainMessage says "The new text replaces your corrections."
+// in the language the app shows.
+func DocumentAgainMessage() string {
+	return Catalog.Say("documentAgainMessage", nil)
+}
+
+// DocumentAgainMessage says "The new text replaces your corrections."
+// in the language of msgs.
+func (msgs Messages) DocumentAgainMessage() string {
+	return Catalog.Format(msgs.locale, "documentAgainMessage", nil)
+}
+
+// ExportTitle says "Export transcript"
+// in the language the app shows.
+func ExportTitle() string {
+	return Catalog.Say("exportTitle", nil)
+}
+
+// ExportTitle says "Export transcript"
+// in the language of msgs.
+func (msgs Messages) ExportTitle() string {
+	return Catalog.Format(msgs.locale, "exportTitle", nil)
+}
+
+// ExportShort says "Short subtitles (SRT)"
+// in the language the app shows.
+func ExportShort() string {
+	return Catalog.Say("exportShort", nil)
+}
+
+// ExportShort says "Short subtitles (SRT)"
+// in the language of msgs.
+func (msgs Messages) ExportShort() string {
+	return Catalog.Format(msgs.locale, "exportShort", nil)
+}
+
+// ExportDone says "Exported {name}"
+// in the language the app shows.
+func ExportDone(name string) string {
+	return Catalog.Say("exportDone", map[string]any{"name": name})
+}
+
+// ExportDone says "Exported {name}"
+// in the language of msgs.
+func (msgs Messages) ExportDone(name string) string {
+	return Catalog.Format(msgs.locale, "exportDone", map[string]any{"name": name})
+}
+
+// ExportFailed says "Couldn't export: {error}"
+// in the language the app shows.
+func ExportFailed(error string) string {
+	return Catalog.Say("exportFailed", map[string]any{"error": error})
+}
+
+// ExportFailed says "Couldn't export: {error}"
+// in the language of msgs.
+func (msgs Messages) ExportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "exportFailed", map[string]any{"error": error})
+}
+
+// FormatSRT says "Subtitles (SRT)"
+// in the language the app shows.
+func FormatSRT() string {
+	return Catalog.Say("formatSRT", nil)
+}
+
+// FormatSRT says "Subtitles (SRT)"
+// in the language of msgs.
+func (msgs Messages) FormatSRT() string {
+	return Catalog.Format(msgs.locale, "formatSRT", nil)
+}
+
+// FormatVTT says "Web subtitles (VTT)"
+// in the language the app shows.
+func FormatVTT() string {
+	return Catalog.Say("formatVTT", nil)
+}
+
+// FormatVTT says "Web subtitles (VTT)"
+// in the language of msgs.
+func (msgs Messages) FormatVTT() string {
+	return Catalog.Format(msgs.locale, "formatVTT", nil)
+}
+
+// FormatTXT says "Plain text (TXT)"
+// in the language the app shows.
+func FormatTXT() string {
+	return Catalog.Say("formatTXT", nil)
+}
+
+// FormatTXT says "Plain text (TXT)"
+// in the language of msgs.
+func (msgs Messages) FormatTXT() string {
+	return Catalog.Format(msgs.locale, "formatTXT", nil)
+}
+
+// FormatDOCX says "Word document (DOCX)"
+// in the language the app shows.
+func FormatDOCX() string {
+	return Catalog.Say("formatDOCX", nil)
+}
+
+// FormatDOCX says "Word document (DOCX)"
+// in the language of msgs.
+func (msgs Messages) FormatDOCX() string {
+	return Catalog.Format(msgs.locale, "formatDOCX", nil)
+}
+
+// FormatHTML says "Web page (HTML)"
+// in the language the app shows.
+func FormatHTML() string {
+	return Catalog.Say("formatHTML", nil)
+}
+
+// FormatHTML says "Web page (HTML)"
+// in the language of msgs.
+func (msgs Messages) FormatHTML() string {
+	return Catalog.Format(msgs.locale, "formatHTML", nil)
+}
+
+// PlayStart says "Play"
+// in the language the app shows.
+func PlayStart() string {
+	return Catalog.Say("playStart", nil)
+}
+
+// PlayStart says "Play"
+// in the language of msgs.
+func (msgs Messages) PlayStart() string {
+	return Catalog.Format(msgs.locale, "playStart", nil)
+}
+
+// PlayPause says "Pause"
+// in the language the app shows.
+func PlayPause() string {
+	return Catalog.Say("playPause", nil)
+}
+
+// PlayPause says "Pause"
+// in the language of msgs.
+func (msgs Messages) PlayPause() string {
+	return Catalog.Format(msgs.locale, "playPause", nil)
+}
+
+// PlayPosition says "Position"
+// in the language the app shows.
+func PlayPosition() string {
+	return Catalog.Say("playPosition", nil)
+}
+
+// PlayPosition says "Position"
+// in the language of msgs.
+func (msgs Messages) PlayPosition() string {
+	return Catalog.Format(msgs.locale, "playPosition", nil)
+}
+
+// PlaySpeed says "Speed"
+// in the language the app shows.
+func PlaySpeed() string {
+	return Catalog.Say("playSpeed", nil)
+}
+
+// PlaySpeed says "Speed"
+// in the language of msgs.
+func (msgs Messages) PlaySpeed() string {
+	return Catalog.Format(msgs.locale, "playSpeed", nil)
+}
+
+// PlayMissing says "The original file is gone, so it can't play. It was in {folder}"
+// in the language the app shows.
+func PlayMissing(folder string) string {
+	return Catalog.Say("playMissing", map[string]any{"folder": folder})
+}
+
+// PlayMissing says "The original file is gone, so it can't play. It was in {folder}"
+// in the language of msgs.
+func (msgs Messages) PlayMissing(folder string) string {
+	return Catalog.Format(msgs.locale, "playMissing", map[string]any{"folder": folder})
+}
+
+// SettingsTranscribe says "Transcription"
+// in the language the app shows.
+func SettingsTranscribe() string {
+	return Catalog.Say("settingsTranscribe", nil)
+}
+
+// SettingsTranscribe says "Transcription"
+// in the language of msgs.
+func (msgs Messages) SettingsTranscribe() string {
+	return Catalog.Format(msgs.locale, "settingsTranscribe", nil)
+}
+
+// AutoSaveLabel says "Save files after transcribing"
+// in the language the app shows.
+func AutoSaveLabel() string {
+	return Catalog.Say("autoSaveLabel", nil)
+}
+
+// AutoSaveLabel says "Save files after transcribing"
+// in the language of msgs.
+func (msgs Messages) AutoSaveLabel() string {
+	return Catalog.Format(msgs.locale, "autoSaveLabel", nil)
+}
+
+// AutoSaveDetail says "Beside each file. Files of the same name go to the Recycle Bin."
+// in the language the app shows.
+func AutoSaveDetail() string {
+	return Catalog.Say("autoSaveDetail", nil)
+}
+
+// AutoSaveDetail says "Beside each file. Files of the same name go to the Recycle Bin."
+// in the language of msgs.
+func (msgs Messages) AutoSaveDetail() string {
+	return Catalog.Format(msgs.locale, "autoSaveDetail", nil)
+}
+
+// AutoSaveDetailMac says "Beside each file. Files of the same name go to the Trash."
+// in the language the app shows.
+func AutoSaveDetailMac() string {
+	return Catalog.Say("autoSaveDetailMac", nil)
+}
+
+// AutoSaveDetailMac says "Beside each file. Files of the same name go to the Trash."
+// in the language of msgs.
+func (msgs Messages) AutoSaveDetailMac() string {
+	return Catalog.Format(msgs.locale, "autoSaveDetailMac", nil)
+}
+
+// ErrorKeep says "couldn't save the transcript: {reason}"
+// in the language the app shows.
+func ErrorKeep(reason string) string {
+	return Catalog.Say("errorKeep", map[string]any{"reason": reason})
+}
+
+// ErrorKeep says "couldn't save the transcript: {reason}"
+// in the language of msgs.
+func (msgs Messages) ErrorKeep(reason string) string {
+	return Catalog.Format(msgs.locale, "errorKeep", map[string]any{"reason": reason})
+}
+
+// HistoryClearMessage says "Their text and recordings are deleted. Transcripts of files stay."
+// in the language the app shows.
+func HistoryClearMessage() string {
+	return Catalog.Say("historyClearMessage", nil)
+}
+
+// HistoryClearMessage says "Their text and recordings are deleted. Transcripts of files stay."
+// in the language of msgs.
+func (msgs Messages) HistoryClearMessage() string {
+	return Catalog.Format(msgs.locale, "historyClearMessage", nil)
+}
+
+// HistoryClearLabel says "Dictations"
+// in the language the app shows.
+func HistoryClearLabel() string {
+	return Catalog.Say("historyClearLabel", nil)
+}
+
+// HistoryClearLabel says "Dictations"
+// in the language of msgs.
+func (msgs Messages) HistoryClearLabel() string {
+	return Catalog.Format(msgs.locale, "historyClearLabel", nil)
+}
+
+// DictateStart says "Start dictating"
+// in the language the app shows.
+func DictateStart() string {
+	return Catalog.Say("dictateStart", nil)
+}
+
+// DictateStart says "Start dictating"
+// in the language of msgs.
+func (msgs Messages) DictateStart() string {
+	return Catalog.Format(msgs.locale, "dictateStart", nil)
+}
+
+// DictateDeleteTitle says "Delete this dictation?"
+// in the language the app shows.
+func DictateDeleteTitle() string {
+	return Catalog.Say("dictateDeleteTitle", nil)
+}
+
+// DictateDeleteTitle says "Delete this dictation?"
+// in the language of msgs.
+func (msgs Messages) DictateDeleteTitle() string {
+	return Catalog.Format(msgs.locale, "dictateDeleteTitle", nil)
+}
+
+// DictateDeleteMessage says "Its text and recording are deleted."
+// in the language the app shows.
+func DictateDeleteMessage() string {
+	return Catalog.Say("dictateDeleteMessage", nil)
+}
+
+// DictateDeleteMessage says "Its text and recording are deleted."
+// in the language of msgs.
+func (msgs Messages) DictateDeleteMessage() string {
+	return Catalog.Format(msgs.locale, "dictateDeleteMessage", nil)
+}
+
+// LineEdit says "Edit text"
+// in the language the app shows.
+func LineEdit() string {
+	return Catalog.Say("lineEdit", nil)
+}
+
+// LineEdit says "Edit text"
+// in the language of msgs.
+func (msgs Messages) LineEdit() string {
+	return Catalog.Format(msgs.locale, "lineEdit", nil)
+}
+
+// DictateWhileRecording says "Recording. Stop it to dictate."
+// in the language the app shows.
+func DictateWhileRecording() string {
+	return Catalog.Say("dictateWhileRecording", nil)
+}
+
+// DictateWhileRecording says "Recording. Stop it to dictate."
+// in the language of msgs.
+func (msgs Messages) DictateWhileRecording() string {
+	return Catalog.Format(msgs.locale, "dictateWhileRecording", nil)
+}
+
+// LibraryUnread says "{count, plural, one {# transcript} other {# transcripts}} couldn't be read. The files are kept. Restart Tapescript to…"
+// in the language the app shows.
+func LibraryUnread(count int) string {
+	return Catalog.Say("libraryUnread", map[string]any{"count": count})
+}
+
+// LibraryUnread says "{count, plural, one {# transcript} other {# transcripts}} couldn't be read. The files are kept. Restart Tapescript to…"
+// in the language of msgs.
+func (msgs Messages) LibraryUnread(count int) string {
+	return Catalog.Format(msgs.locale, "libraryUnread", map[string]any{"count": count})
+}
+
+// DictateSpeak says "Listening. Speak now…"
+// in the language the app shows.
+func DictateSpeak() string {
+	return Catalog.Say("dictateSpeak", nil)
+}
+
+// DictateSpeak says "Listening. Speak now…"
+// in the language of msgs.
+func (msgs Messages) DictateSpeak() string {
+	return Catalog.Format(msgs.locale, "dictateSpeak", nil)
+}
+
+// GuideLanguages says "Which languages do you speak?"
+// in the language the app shows.
+func GuideLanguages() string {
+	return Catalog.Say("guideLanguages", nil)
+}
+
+// GuideLanguages says "Which languages do you speak?"
+// in the language of msgs.
+func (msgs Messages) GuideLanguages() string {
+	return Catalog.Format(msgs.locale, "guideLanguages", nil)
+}
+
+// GuideLanguagesDetail says "Choose any number, to get a speech model that suits them. The language is detected when you transcribe."
+// in the language the app shows.
+func GuideLanguagesDetail() string {
+	return Catalog.Say("guideLanguagesDetail", nil)
+}
+
+// GuideLanguagesDetail says "Choose any number, to get a speech model that suits them. The language is detected when you transcribe."
+// in the language of msgs.
+func (msgs Messages) GuideLanguagesDetail() string {
+	return Catalog.Format(msgs.locale, "guideLanguagesDetail", nil)
+}
+
+// GuideMoreLanguages says "More…"
+// in the language the app shows.
+func GuideMoreLanguages() string {
+	return Catalog.Say("guideMoreLanguages", nil)
+}
+
+// GuideMoreLanguages says "More…"
+// in the language of msgs.
+func (msgs Messages) GuideMoreLanguages() string {
+	return Catalog.Format(msgs.locale, "guideMoreLanguages", nil)
+}
+
+// GuideModel says "Speech model"
+// in the language the app shows.
+func GuideModel() string {
+	return Catalog.Say("guideModel", nil)
+}
+
+// GuideModel says "Speech model"
+// in the language of msgs.
+func (msgs Messages) GuideModel() string {
+	return Catalog.Format(msgs.locale, "guideModel", nil)
+}
+
+// GuideSuggested says "Suggested"
+// in the language the app shows.
+func GuideSuggested() string {
+	return Catalog.Say("guideSuggested", nil)
+}
+
+// GuideSuggested says "Suggested"
+// in the language of msgs.
+func (msgs Messages) GuideSuggested() string {
+	return Catalog.Format(msgs.locale, "guideSuggested", nil)
+}
+
+// GuideHere says "Downloaded"
+// in the language the app shows.
+func GuideHere() string {
+	return Catalog.Say("guideHere", nil)
+}
+
+// GuideHere says "Downloaded"
+// in the language of msgs.
+func (msgs Messages) GuideHere() string {
+	return Catalog.Format(msgs.locale, "guideHere", nil)
+}
+
+// GuidePrivate says "Sound is processed only on this computer."
+// in the language the app shows.
+func GuidePrivate() string {
+	return Catalog.Say("guidePrivate", nil)
+}
+
+// GuidePrivate says "Sound is processed only on this computer."
+// in the language of msgs.
+func (msgs Messages) GuidePrivate() string {
+	return Catalog.Format(msgs.locale, "guidePrivate", nil)
+}
+
+// GuideDownload says "Download and continue"
+// in the language the app shows.
+func GuideDownload() string {
+	return Catalog.Say("guideDownload", nil)
+}
+
+// GuideDownload says "Download and continue"
+// in the language of msgs.
+func (msgs Messages) GuideDownload() string {
+	return Catalog.Format(msgs.locale, "guideDownload", nil)
+}
+
+// GuideNext says "Continue"
+// in the language the app shows.
+func GuideNext() string {
+	return Catalog.Say("guideNext", nil)
+}
+
+// GuideNext says "Continue"
+// in the language of msgs.
+func (msgs Messages) GuideNext() string {
+	return Catalog.Format(msgs.locale, "guideNext", nil)
+}
+
+// GuideSkip says "Skip"
+// in the language the app shows.
+func GuideSkip() string {
+	return Catalog.Say("guideSkip", nil)
+}
+
+// GuideSkip says "Skip"
+// in the language of msgs.
+func (msgs Messages) GuideSkip() string {
+	return Catalog.Format(msgs.locale, "guideSkip", nil)
+}
+
+// GuideBack says "Back"
+// in the language the app shows.
+func GuideBack() string {
+	return Catalog.Say("guideBack", nil)
+}
+
+// GuideBack says "Back"
+// in the language of msgs.
+func (msgs Messages) GuideBack() string {
+	return Catalog.Format(msgs.locale, "guideBack", nil)
+}
+
+// GuideStart says "Get started"
+// in the language the app shows.
+func GuideStart() string {
+	return Catalog.Say("guideStart", nil)
+}
+
+// GuideStart says "Get started"
+// in the language of msgs.
+func (msgs Messages) GuideStart() string {
+	return Catalog.Format(msgs.locale, "guideStart", nil)
+}
+
+// GuideTry says "Try saying something"
+// in the language the app shows.
+func GuideTry() string {
+	return Catalog.Say("guideTry", nil)
+}
+
+// GuideTry says "Try saying something"
+// in the language of msgs.
+func (msgs Messages) GuideTry() string {
+	return Catalog.Format(msgs.locale, "guideTry", nil)
+}
+
+// GuideTryHold says "Hold {shortcut} while you speak, or press it to start and to stop."
+// in the language the app shows.
+func GuideTryHold(shortcut string) string {
+	return Catalog.Say("guideTryHold", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryHold says "Hold {shortcut} while you speak, or press it to start and to stop."
+// in the language of msgs.
+func (msgs Messages) GuideTryHold(shortcut string) string {
+	return Catalog.Format(msgs.locale, "guideTryHold", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryPress says "Press {shortcut} to start speaking, and again to stop."
+// in the language the app shows.
+func GuideTryPress(shortcut string) string {
+	return Catalog.Say("guideTryPress", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryPress says "Press {shortcut} to start speaking, and again to stop."
+// in the language of msgs.
+func (msgs Messages) GuideTryPress(shortcut string) string {
+	return Catalog.Format(msgs.locale, "guideTryPress", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryButton says "Click “Start dictating”, then speak."
+// in the language the app shows.
+func GuideTryButton() string {
+	return Catalog.Say("guideTryButton", nil)
+}
+
+// GuideTryButton says "Click “Start dictating”, then speak."
+// in the language of msgs.
+func (msgs Messages) GuideTryButton() string {
+	return Catalog.Format(msgs.locale, "guideTryButton", nil)
+}
+
+// GuideTryAnywhere says "In other apps, the text is typed where the cursor is."
+// in the language the app shows.
+func GuideTryAnywhere() string {
+	return Catalog.Say("guideTryAnywhere", nil)
+}
+
+// GuideTryAnywhere says "In other apps, the text is typed where the cursor is."
+// in the language of msgs.
+func (msgs Messages) GuideTryAnywhere() string {
+	return Catalog.Format(msgs.locale, "guideTryAnywhere", nil)
+}
+
+// GuideTryWaiting says "You can try it once the model is downloaded."
+// in the language the app shows.
+func GuideTryWaiting() string {
+	return Catalog.Say("guideTryWaiting", nil)
+}
+
+// GuideTryWaiting says "You can try it once the model is downloaded."
+// in the language of msgs.
+func (msgs Messages) GuideTryWaiting() string {
+	return Catalog.Format(msgs.locale, "guideTryWaiting", nil)
+}
+
+// GuideFiles says "Transcribe audio or video"
+// in the language the app shows.
+func GuideFiles() string {
+	return Catalog.Say("guideFiles", nil)
+}
+
+// GuideFiles says "Transcribe audio or video"
+// in the language of msgs.
+func (msgs Messages) GuideFiles() string {
+	return Catalog.Format(msgs.locale, "guideFiles", nil)
+}
+
+// GuideFilesDetail says "Or drop files here"
+// in the language the app shows.
+func GuideFilesDetail() string {
+	return Catalog.Say("guideFilesDetail", nil)
+}
+
+// GuideFilesDetail says "Or drop files here"
+// in the language of msgs.
+func (msgs Messages) GuideFilesDetail() string {
+	return Catalog.Format(msgs.locale, "guideFilesDetail", nil)
+}
+
+// GuidePick says "Choose files…"
+// in the language the app shows.
+func GuidePick() string {
+	return Catalog.Say("guidePick", nil)
+}
+
+// GuidePick says "Choose files…"
+// in the language of msgs.
+func (msgs Messages) GuidePick() string {
+	return Catalog.Format(msgs.locale, "guidePick", nil)
+}
+
+// DocumentRename says "Rename…"
+// in the language the app shows.
+func DocumentRename() string {
+	return Catalog.Say("documentRename", nil)
+}
+
+// DocumentRename says "Rename…"
+// in the language of msgs.
+func (msgs Messages) DocumentRename() string {
+	return Catalog.Format(msgs.locale, "documentRename", nil)
+}
+
+// RenameTitle says "Rename transcript"
+// in the language the app shows.
+func RenameTitle() string {
+	return Catalog.Say("renameTitle", nil)
+}
+
+// RenameTitle says "Rename transcript"
+// in the language of msgs.
+func (msgs Messages) RenameTitle() string {
+	return Catalog.Format(msgs.locale, "renameTitle", nil)
+}
+
+// RenameName says "Name"
+// in the language the app shows.
+func RenameName() string {
+	return Catalog.Say("renameName", nil)
+}
+
+// RenameName says "Name"
+// in the language of msgs.
+func (msgs Messages) RenameName() string {
+	return Catalog.Format(msgs.locale, "renameName", nil)
+}
+
+// ActionSave says "Save"
+// in the language the app shows.
+func ActionSave() string {
+	return Catalog.Say("actionSave", nil)
+}
+
+// ActionSave says "Save"
+// in the language of msgs.
+func (msgs Messages) ActionSave() string {
+	return Catalog.Format(msgs.locale, "actionSave", nil)
+}
+
+// ActionFind says "Find ({shortcut})"
+// in the language the app shows.
+func ActionFind(shortcut string) string {
+	return Catalog.Say("actionFind", map[string]any{"shortcut": shortcut})
+}
+
+// ActionFind says "Find ({shortcut})"
+// in the language of msgs.
+func (msgs Messages) ActionFind(shortcut string) string {
+	return Catalog.Format(msgs.locale, "actionFind", map[string]any{"shortcut": shortcut})
 }

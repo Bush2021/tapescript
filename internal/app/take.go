@@ -123,17 +123,34 @@ func dropTake(path string) {
 // dropMark is the file that marks the recording at path as removed.
 func dropMark(path string) string { return strings.TrimSuffix(path, ".wav") + ".removed" }
 
+// filesIn are the paths of the files in dir with the extension ext.
+func filesIn(dir, ext string) []string {
+	// Not filepath.Glob, which takes a [ in dir for a pattern.
+	entries, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Printf("listing recordings: %v", err)
+	}
+	var paths []string
+	for _, e := range entries {
+		if !e.IsDir() && filepath.Ext(e.Name()) == ext {
+			paths = append(paths, filepath.Join(dir, e.Name()))
+		}
+	}
+	return paths
+}
+
 // sweepTakes removes the recordings marked as removed that no program
 // holds open any more.
 func (a *App) sweepTakes() {
-	if a.o.Recordings == "" {
-		return
-	}
-	marks, _ := filepath.Glob(filepath.Join(a.o.Recordings, "*.removed"))
-	for _, m := range marks {
-		err := os.Remove(strings.TrimSuffix(m, ".removed") + ".wav")
-		if err == nil || errors.Is(err, fs.ErrNotExist) {
-			os.Remove(m)
+	for _, dir := range []string{a.o.Recordings, a.o.Library} {
+		if dir == "" {
+			continue
+		}
+		for _, m := range filesIn(dir, ".removed") {
+			err := os.Remove(strings.TrimSuffix(m, ".removed") + ".wav")
+			if err == nil || errors.Is(err, fs.ErrNotExist) {
+				os.Remove(m)
+			}
 		}
 	}
 }
@@ -144,8 +161,7 @@ func (a *App) leftTakes() []string {
 	if a.o.Recordings == "" {
 		return nil
 	}
-	paths, _ := filepath.Glob(filepath.Join(a.o.Recordings, "*.wav"))
-	return slices.DeleteFunc(paths, func(p string) bool {
+	return slices.DeleteFunc(filesIn(a.o.Recordings, ".wav"), func(p string) bool {
 		if _, err := os.Stat(dropMark(p)); err == nil {
 			return true
 		}
@@ -153,21 +169,31 @@ func (a *App) leftTakes() []string {
 	})
 }
 
-// readTake reads a recording that its run may have left without sizes
-// in the header, and when it ended.
-func readTake(path string) ([]float32, time.Time, error) {
+// mendTake writes the sizes into the header of a recording that its run
+// may have left without, and returns how long it is and when it ended.
+func mendTake(path string) (time.Duration, time.Time, error) {
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
-		return nil, time.Time{}, err
+		return 0, time.Time{}, err
 	}
+	var size int64
 	fi, err := f.Stat()
 	if err == nil {
-		size := max(fi.Size()-wavHeaderSize, 0) &^ 1
+		size = max(fi.Size()-wavHeaderSize, 0) &^ 1
 		_, err = f.WriteAt(wavHeader(size), 0)
 	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
+	if err != nil {
+		return 0, time.Time{}, err
+	}
+	return time.Duration(size/2) * time.Second / engine.SampleRate, fi.ModTime(), nil
+}
+
+// readTake reads a recording, and when it ended.
+func readTake(path string) ([]float32, time.Time, error) {
+	_, ended, err := mendTake(path)
 	if err != nil {
 		return nil, time.Time{}, err
 	}
@@ -180,7 +206,7 @@ func readTake(path string) ([]float32, time.Time, error) {
 	for {
 		x, err = r.Read(x)
 		if err == io.EOF {
-			return x, fi.ModTime(), nil
+			return x, ended, nil
 		}
 		if err != nil {
 			return nil, time.Time{}, err
@@ -209,7 +235,7 @@ func (a *App) recoverTakes() {
 		log.Printf("%d recordings wait for a model", len(paths))
 		return
 	}
-	sp := a.speaker()
+	sp := a.speaker(a.dictationModel())
 	go func() {
 		for _, path := range paths {
 			x, ended, err := readTake(path)
@@ -236,13 +262,10 @@ func (a *App) recoverTakes() {
 					return
 				}
 				if s.Text = a.polish(text, language); s.Text == "" {
-					dropTake(path)
+					a.heardNothing(recording{pcm: x, heard: heardFor(x), path: path, at: s.At})
 					return
 				}
 				a.remember(s)
-				if a.page.Peek() == pageFiles {
-					a.page.Set(pageDictate)
-				}
 				if a.h.Notify != nil {
 					a.h.Notify(NoticeDictation, locales.DictateRecovered(), excerpt(s.Text, 120))
 				}

@@ -33,7 +33,7 @@ func TestQueueKeptAcrossRuns(t *testing.T) {
 
 	b2 := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: returning(t), Queue: queue})
 	b2.Resume()
-	if jobs := b2.jobs.Peek(); len(jobs) != 1 || jobs[0].path != media {
+	if jobs := b2.jobs.Peek(); len(jobs) != 1 || jobs[0].doc.source != media {
 		t.Fatalf("resumed %v", jobs)
 	}
 	b2.cancel(b2.jobs.Peek()[0])
@@ -42,37 +42,13 @@ func TestQueueKeptAcrossRuns(t *testing.T) {
 	}
 }
 
-// Two files that differ only in their extension would write the same
-// transcript: the second is refused while the first waits.
-func TestSameNameRefused(t *testing.T) {
-	dir := t.TempDir()
-	mp4, wav := filepath.Join(dir, "lesson.mp4"), filepath.Join(dir, "lesson.wav")
-	os.WriteFile(mp4, []byte("x"), 0o644)
-	os.WriteFile(wav, []byte("x"), 0o644)
-	a := New(Host{Post: func(fn func()) {}}, Options{Models: t.TempDir(), Settings: returning(t)})
-	defer a.Close()
-	a.add([]string{mp4, wav})
-	jobs := a.jobs.Peek()
-	if len(jobs) != 2 || jobs[0].status.Peek() != queued || jobs[1].status.Peek() != failed || jobs[1].err.Peek() != locales.ErrorSameName("lesson.mp4") {
-		t.Fatalf("jobs %v %v %q", jobs[0].status.Peek(), jobs[1].status.Peek(), jobs[1].err.Peek())
-	}
-	a.retry(jobs[1])
-	if jobs[1].status.Peek() != failed {
-		t.Fatal("retried while the other waits")
-	}
-	a.cancel(jobs[0])
-	a.retry(jobs[1])
-	if jobs[1].status.Peek() != queued {
-		t.Fatalf("status %v after the other was canceled", jobs[1].status.Peek())
-	}
-}
-
-// Subtitles convert into the other formats chosen with no model, and a
-// file of the same name goes to the trash.
-func TestConvertSubtitles(t *testing.T) {
+// With AutoSave, subtitles are written in the other formats chosen with no
+// model, and a file of the same name goes to the trash.
+func TestAutoSave(t *testing.T) {
 	dir := t.TempDir()
 	srt := filepath.Join(dir, "talk.srt")
-	os.WriteFile(srt, []byte("1\n00:00:00,000 --> 00:00:02,000\nOne.\n\n"), 0o644)
+	const body = "1\n00:00:00,000 --> 00:00:02,000\nOne.\n\n"
+	os.WriteFile(srt, []byte(body), 0o644)
 	txt := filepath.Join(dir, "talk.txt")
 	os.WriteFile(txt, []byte("old"), 0o644)
 	posted := make(chan func(), 16)
@@ -80,27 +56,56 @@ func TestConvertSubtitles(t *testing.T) {
 	a := New(Host{Post: func(fn func()) { posted <- fn }, Trash: func(p string) error {
 		trashed = append(trashed, p)
 		return os.Remove(p)
-	}}, Options{Models: t.TempDir(), Settings: returning(t)})
+	}}, Options{Models: t.TempDir(), Settings: returning(t), Library: t.TempDir()})
 	defer a.Close()
-	a.setSettings(func(set *Settings) { set.Formats = []transcript.Format{transcript.SRT, transcript.TXT} })
-	a.add([]string{srt})
-	j := a.jobs.Peek()[0]
-	for j.status.Peek() == running {
-		select {
-		case fn := <-posted:
-			fn()
-		case <-time.After(5 * time.Second):
-			t.Fatal("still running")
+	run := func(what string, ok func() bool) {
+		t.Helper()
+		late := time.After(5 * time.Second)
+		for !ok() {
+			select {
+			case fn := <-posted:
+				fn()
+			case <-time.After(10 * time.Millisecond):
+			case <-late:
+				t.Fatalf("no %s", what)
+			}
 		}
 	}
-	if j.status.Peek() != done || !slices.Equal(j.outputs, []string{txt}) {
-		t.Fatalf("status %v %q, outputs %v", j.status.Peek(), j.err.Peek(), j.outputs)
+	a.add([]string{srt})
+	d := a.docs.Peek()[0]
+	run("transcript", func() bool { return d.job.Peek() == nil })
+	time.Sleep(50 * time.Millisecond)
+	if b, _ := os.ReadFile(txt); string(b) != "old" {
+		t.Fatalf("wrote %q unasked", b)
 	}
-	if b, _ := os.ReadFile(txt); string(b) != "One.\n" {
-		t.Errorf("txt %q", b)
+
+	a.setSettings(func(set *Settings) { set.AutoSave = true })
+	a.transcribeAgain(d)
+	run("files", func() bool { b, _ := os.ReadFile(txt); return string(b) == "One.\n" })
+	if b, _ := os.ReadFile(srt); string(b) != body {
+		t.Errorf("the source changed: %q", b)
 	}
 	if !slices.Equal(trashed, []string{txt}) {
 		t.Errorf("trashed %v", trashed)
+	}
+}
+
+// Two files that differ only in their extension each keep their
+// transcript, and closing waits until it is written.
+func TestAutoSaveSameName(t *testing.T) {
+	dir := t.TempDir()
+	a := New(Host{Post: func(func()) {}}, Options{Models: t.TempDir(), Settings: returning(t)})
+	a.setSettings(func(set *Settings) { set.AutoSave, set.Formats = true, []transcript.Format{transcript.TXT} })
+	for _, name := range []string{"lesson.mp4", "lesson.wav", "lesson.mp4"} {
+		d := newDocument(name, filepath.Join(dir, name), time.Now())
+		d.lines.Set([]transcript.Cue{{End: time.Second, Text: name}})
+		a.autoSave(d)
+	}
+	a.Close()
+	for file, want := range map[string]string{"lesson.txt": "lesson.mp4\n", "lesson.wav.txt": "lesson.wav\n"} {
+		if b, err := os.ReadFile(filepath.Join(dir, file)); string(b) != want {
+			t.Errorf("%s: %q, %v", file, b, err)
+		}
 	}
 }
 
@@ -109,11 +114,9 @@ func TestNotifiesWhenDone(t *testing.T) {
 	a := New(Host{Post: func(fn func()) {}, Notify: func(_, t, b string) { title, body = t, b }},
 		Options{Models: t.TempDir(), Settings: returning(t)})
 	finish := func(err error) {
-		j := newJob(a.nextID+1, "a.mp3")
-		a.nextID++
+		j := a.queue(newDocument(a.newID(time.Now()), "a.mp3", time.Now()))
 		j.status.Set(running)
-		a.jobs.Set(append(a.jobs.Peek(), j))
-		a.finish(j, context.Background(), err, transcript.Options{Formats: []transcript.Format{transcript.TXT}})
+		a.finish(j, context.Background(), []transcript.Cue{{End: time.Second, Text: "Hi."}}, err)
 	}
 	a.front = true
 	finish(nil)

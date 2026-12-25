@@ -1,5 +1,5 @@
-// Tapescript transcribes audio and video files into subtitles and text
-// saved beside them, and types what the user says into any app.
+// Tapescript transcribes audio and video files and recordings into a
+// library of transcripts, and types what the user says into any app.
 package main
 
 import (
@@ -112,7 +112,7 @@ func main() {
 			updateItem.SetVisible(label != "")
 		})
 		dictate := &mygo.MenuItem{Label: locales.DictateStart(), Click: func(*mygo.MenuItem, *mygo.Window) {
-			post(pill, func() { a.ToggleDictation() })
+			post(pill, func() { a.StopOrDictate() })
 		}}
 		parent := func() *mygo.Window { return win.Window() }
 		var sendTo func() bool
@@ -214,6 +214,7 @@ func main() {
 				}
 			},
 			Traditional: traditional(mygo.App.PreferredLanguages()),
+			Languages:   mygo.App.PreferredLanguages(),
 			Front:       paste.Front,
 			Notify: func(id, title, body string) {
 				mygo.RunOnMain(func() { desk.Tell(win.Window(), id, title, body) })
@@ -224,6 +225,7 @@ func main() {
 			Settings:   filepath.Join(data, "settings.json"),
 			Queue:      filepath.Join(data, "queue.json"),
 			History:    filepath.Join(data, "history.json"),
+			Library:    filepath.Join(data, "library"),
 			Recordings: filepath.Join(data, "recordings"),
 			Licenses:   filepath.Join(res, "licenses.txt"),
 			Version:    mygo.App.Version(),
@@ -369,8 +371,8 @@ func pillPlace(a *app.App) mygo.Point {
 }
 
 const (
-	pillWidth  = 360
-	pillHeight = 72
+	pillWidth  = 440
+	pillHeight = 132
 	// pillLift is the room between the pill and the bottom of the work
 	// area, above the taskbar or the Dock.
 	pillLift = 24
