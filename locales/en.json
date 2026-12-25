@@ -244,7 +244,7 @@
   "startFiles": "Transcribe files",
   "startFilesDetail": "Choose audio or video, or drop it here",
   "startRecording": "Record",
-  "startRecordingDetail": "Text shows as you speak, and becomes a transcript",
+  "startRecordingDetail": "Text appears as you speak",
   "recordingNow": "Recording {time}",
   "recordingFailed": "Couldn't save a recording. Check the disk space.",
   "recordingStopped": "Recording stopped. What was recorded is saved: {error}",
