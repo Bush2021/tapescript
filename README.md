@@ -1,80 +1,75 @@
-<p align="center">
-  <img src="resources/icon.png" width="80" alt="Tapescript">
-</p>
-
-<h1 align="center">Tapescript</h1>
-
-<p align="center">
-  Turn recordings and videos into subtitles on your own computer, and talk instead of typing in any app.
-</p>
-
-<p align="center">
-  <a href="https://github.com/Bush2021/tapescript/releases/latest">Download</a> ·
-  <a href="README.zh-CN.md">简体中文</a>
-</p>
-
-Tapescript recognizes speech with a model downloaded to your computer, so your recordings and text are never uploaded. It runs on Windows and macOS, is free and open source, and needs no account.
+<div align="center">
+  <img src="resources/icon.png" width="88" alt="Tapescript">
+  <h1>Tapescript</h1>
+  <p>Turns recordings, videos and what you say into transcripts, entirely on your own computer. For Windows and macOS.</p>
+  <p>
+    <a href="https://github.com/Bush2021/tapescript/releases/latest"><strong>Download</strong></a> ·
+    <a href="README.zh-CN.md">简体中文</a>
+  </p>
+</div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/transcribe-en-dark.png">
-  <img src="assets/screenshots/transcribe-en-light.png" alt="The Transcribe page: one file done, one being transcribed and one waiting">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/library-en-dark.png">
+  <img src="assets/screenshots/library-en-light.png" alt="Tapescript's list of transcripts, with files, recordings and dictations together">
 </picture>
+
+## Highlights
+
+- **Text as you speak.** Stop a 99-second recording, and the full text is there about a second later. That's on a 4-core CPU with no graphics card.
+- **Dictation anywhere.** Hold <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> (<kbd>Option</kbd>+<kbd>Space</kbd> on macOS) in any app and talk. Let go, and the text is at your cursor. What you had on the clipboard is still there.
+- **The right window.** Switch away while you talk, and nothing is typed into the wrong place. The text waits in your transcripts.
+- **No lost recordings.** Sound goes to disk as it is recorded. If the app crashes, it picks the recording up at the next start.
+- **No waiting in line.** Dictate while a two-hour video is still being transcribed.
+- **Native.** No bundled browser, and a 12 MB installer. A model that sits idle for 10 minutes leaves memory.
 
 ## Features
 
-### Transcribe files
+- Click a line to play from there, double-click to correct it
+- Export to SRT, VTT, TXT, Word, HTML, JSON and CSV, with short subtitles for vertical video
+- Drop filler words, fix names that are often misheard, and keep Chinese in simplified or traditional characters
+- Drop in a whole folder, or convert SRT and VTT files you already have
 
-- Drop audio, video or whole folders on the window. Files are transcribed one after another, and the results are saved beside them.
-- Save as SRT, VTT, TXT, DOCX, HTML, JSON and CSV, several at once if you like.
-- Choose standard or short subtitles. Short ones suit vertical videos.
-- Drop an SRT or VTT file to convert it into the other formats.
-- Quit whenever you need to. Unfinished files start over the next time you open Tapescript.
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/document-en-dark.png">
+        <img src="assets/screenshots/document-en-light.png" alt="A transcript under its player, with a time beside each line" width="100%">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/recording-en-dark.png">
+        <img src="assets/screenshots/recording-en-light.png" alt="A recording under way, its text already showing" width="100%">
+      </picture>
+    </td>
+  </tr>
+</table>
 
-MP4, M4A, M4V, MOV, AAC, MP3, WAV, FLAC and OGG files work.
+## Install
 
-### Dictate
+Download it from [GitHub Releases](https://github.com/Bush2021/tapescript/releases/latest). Later versions install from inside the app.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dictate-en-dark.png">
-  <img src="assets/screenshots/dictate-en-light.png" alt="The Dictate page: the start button above a history you can search">
-</picture>
-
-- Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> (<kbd>Option</kbd>+<kbd>Space</kbd> on macOS) in any app and talk. Press it again, and the text is typed at the cursor. You can change the shortcut, or hold it while you talk.
-- Leave out filler words such as "um" and "uh", correct names that are often misheard, and write Chinese in simplified or traditional characters.
-- Find everything you dictated in the history. Recordings are kept for 14 days to play, save or transcribe again.
-
-## Download and use
-
-1. Download Tapescript from [Releases](https://github.com/Bush2021/tapescript/releases/latest):
-   - Windows 10 or later (x64): the `.exe` installer, or the `.zip`, which needs no installation.
-   - macOS 13 or later (Apple silicon): the `.dmg`.
-2. Your system may block the first launch, because Tapescript has no paid code-signing certificate:
-   - Windows: click **More info**, then **Run anyway**.
-   - macOS: open **System Settings › Privacy & Security** and click **Open Anyway**.
-3. Download a model when Tapescript offers it, then drop a file or start dictating. To dictate on macOS, allow Tapescript to use the microphone and Accessibility, which lets it type into other apps.
-
-## Choose a model
-
-Keep the default, Nano, if you aren't sure, or choose Qwen3-ASR if you mostly speak Chinese. You can download and delete models in **Settings** at any time.
-
-| Model | Size | Good to know |
+| System | File | First launch |
 | --- | --- | --- |
-| Cohere Transcribe 2 Nano | 503 MB | The default. Fast, accurate in English, and knows 14 languages, including Chinese, Japanese and Korean. |
-| Cohere Transcribe 2 | 2.19 GB | More accurate than Nano, but slower. |
-| Qwen3-ASR 0.6B | 811 MB | Accurate in Chinese. Subtitle times are less exact than Cohere's. |
-| Qwen3-ASR 1.7B | 2.03 GB | More accurate than 0.6B, but slower. Subtitle times are also less exact than Cohere's. |
+| Windows 10 or later, x64 | Setup `.exe`, portable `.zip` | If SmartScreen warns, choose **More info**, then **Run anyway** |
+| macOS 13 or later, Apple silicon | `.dmg` | In **System Settings › Privacy & Security**, choose **Open Anyway** |
 
-## Notes
+The warnings appear because the builds have no paid code-signing certificate. To dictate on macOS, also allow the microphone and Accessibility.
 
-- Tapescript connects to Hugging Face only to download models, and to GitHub only to check for updates and download them.
-- Closing the window leaves Tapescript in the tray or menu bar, where the dictation shortcut still works.
-- The `.zip` version keeps its settings, models and history in the `data` folder beside the program, so you can move the whole folder.
-- When you uninstall on Windows, you can choose to remove the models, settings, dictation history and recordings too.
+## Models
 
-## Acknowledgements
+Tapescript suggests one for the languages you speak when you first open it. You can switch in Settings.
 
-Tapescript's interface is built with [MyGo](https://github.com/egoist/mygo). [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) runs the models, and dictionaries from [OpenCC](https://github.com/BYVoid/OpenCC) convert between simplified and traditional Chinese.
+| Model | Languages | Download |
+| --- | --- | --- |
+| Cohere Transcribe 2, fast and accurate in English | 14 | Nano 503 MB, full 2.19 GB |
+| Qwen3-ASR, more accurate in Chinese | 29 | 0.6B 811 MB, 1.7B 2.03 GB |
+
+## Privacy
+
+Your sound and text are never uploaded. No account, no tracking. Tapescript connects to Hugging Face to download models and to GitHub for updates, and to nothing else. Dictation recordings are deleted after 14 days.
 
 ## License
 
-[GPL-3.0-or-later](LICENSE)
+[GPL-3.0-or-later](LICENSE). The interface is built on [MyGo](https://github.com/egoist/mygo), speech recognition on [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp), and Chinese conversion on [OpenCC](https://github.com/BYVoid/OpenCC)'s dictionaries.

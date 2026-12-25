@@ -4,9 +4,8 @@
 
 The first release of Tapescript, for Windows and macOS.
 
-- Turn audio and video files into SRT, VTT, TXT, DOCX, HTML, JSON and CSV.
-- Convert SRT and VTT subtitles into the other formats.
-- Dictate into any app with a shortcut, by pressing it or holding it.
-- Leave out filler words, replace words you choose, and write Chinese in simplified or traditional characters.
-- Search your dictations, and play, save or transcribe recordings again for 14 days.
-- Choose from four speech models by Cohere and Qwen.
+- Transcribe audio and video files, or record in the app, with text that appears as you speak.
+- Keep every transcript in one searchable library. Play it line by line, correct it, rename it, and export it as SRT, VTT, TXT, DOCX, HTML, JSON or CSV.
+- Dictate into any app: hold the shortcut while you talk, or press it to start and stop.
+- Remove filler words, replace words that are often misheard, and write Chinese in simplified or traditional characters.
+- Choose from four speech models by Cohere and Qwen, which run on your computer.

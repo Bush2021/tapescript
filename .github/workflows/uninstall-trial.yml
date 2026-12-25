@@ -42,6 +42,7 @@ jobs:
               "$dir own=$own exit=$($u.ExitCode) shortcut left=$left exe left=$(Test-Path -LiteralPath "$dir\Tapescript.exe")"
               if ($left -eq $own) { $bad = 1 }
               if ($left) { Remove-Item $lnk }
+              Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction Ignore
             }
           }
           exit $bad
