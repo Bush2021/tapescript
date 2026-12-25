@@ -63,8 +63,8 @@ Tapescript suggests one for the languages you speak when you first open it. You 
 
 | Model | Languages | Download |
 | --- | --- | --- |
-| Cohere Transcribe 2, fast and accurate in English | 14 | Nano 503 MB, full 2.19 GB |
-| Qwen3-ASR, more accurate in Chinese | 29 | 0.6B 811 MB, 1.7B 2.03 GB |
+| Cohere Transcribe 2, better at English | 14 | Nano 503 MB, faster; full 2.19 GB, more accurate |
+| Qwen3-ASR, better at Chinese, with rougher subtitle times | 29 | 0.6B 811 MB, faster; 1.7B 2.03 GB, more accurate |
 
 ## Privacy
 
