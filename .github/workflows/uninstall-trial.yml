@@ -1,0 +1,47 @@
+name: Uninstall trial
+on:
+  push:
+    branches: [k/project-thread-yuuoag]
+permissions:
+  contents: read
+env:
+  GOFLAGS: -tags=mygo_nowebview
+jobs:
+  trial:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: go run ./scripts/runtime -platform windows-amd64
+      - run: go tool mygo build -platform windows/amd64
+      - name: Install and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem build/windows-amd64/*setup*.exe)[0].FullName
+          $lnk = Join-Path ([Environment]::GetFolderPath('SendTo')) 'Tapescript.lnk'
+          $sh = New-Object -ComObject Shell.Application
+          function Link($target) {
+            # Made as the app does, through IShellLinkW, so that names outside the code page stay.
+            [IO.File]::WriteAllBytes($lnk, [byte[]]@())
+            Remove-Item $lnk
+            (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).Save()
+            $l = $sh.Namespace((Split-Path $lnk)).ParseName('Tapescript.lnk').GetLink
+            $l.Path = $target; $l.Save()
+          }
+          $bad = 0
+          foreach ($dir in "$env:RUNNER_TEMP\one two", "$env:RUNNER_TEMP\文稿's [x]") {
+            foreach ($own in $true, $false) {
+              Start-Process $setup -ArgumentList "/S /D=$dir" -Wait
+              if (-not (Test-Path -LiteralPath "$dir\Tapescript.exe")) { "not installed in $dir"; exit 1 }
+              if ($own) { Link "$dir\Tapescript.exe" } else { Link "$env:WINDIR\notepad.exe" }
+              $u = Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -PassThru -Wait
+              $left = Test-Path $lnk
+              "$dir own=$own exit=$($u.ExitCode) shortcut left=$left exe left=$(Test-Path -LiteralPath "$dir\Tapescript.exe")"
+              if ($left -eq $own) { $bad = 1 }
+              if ($left) { Remove-Item $lnk }
+            }
+          }
+          exit $bad
