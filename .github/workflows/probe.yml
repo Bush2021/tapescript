@@ -1,0 +1,60 @@
+name: Probe
+on: push
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build -o shell.exe ./shell
+      - run: ./shell.exe
+        timeout-minutes: 12
+  ime:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build -o ime.exe ./ime
+      - name: Chinese input
+        shell: powershell
+        timeout-minutes: 25
+        run: |
+          Get-WindowsCapability -Online -Name 'Language.Basic~~~zh-CN*' | Format-List Name, State
+          Add-WindowsCapability -Online -Name 'Language.Basic~~~zh-CN~0.0.1.0' | Out-String
+          $l = New-WinUserLanguageList zh-Hans-CN
+          $l.Add('en-US')
+          Set-WinUserLanguageList $l -Force
+          Get-WinUserLanguageList | Format-List LanguageTag, InputMethodTips
+          Get-Process ctfmon -ErrorAction SilentlyContinue | Format-Table Id, SessionId
+          Start-Process ctfmon.exe
+          Start-Sleep 5
+      - run: ./ime.exe
+        timeout-minutes: 3
+  login:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          mkdir -p Probe.app/Contents/MacOS
+          swiftc -o Probe.app/Contents/MacOS/Probe login/main.swift
+          plutil -create xml1 Probe.app/Contents/Info.plist
+          plutil -insert CFBundleIdentifier -string dev.probe.login Probe.app/Contents/Info.plist
+          plutil -insert CFBundleExecutable -string Probe Probe.app/Contents/Info.plist
+          plutil -insert CFBundlePackageType -string APPL Probe.app/Contents/Info.plist
+          codesign -s - Probe.app
+          P=Probe.app/Contents/MacOS/Probe
+          $P normal; $P again
+          pgrep -lf backgroundtaskmanagement || true
+          sudo pkill -STOP -f backgroundtaskmanagementd && echo stopped
+          ps -axo pid,state,comm | grep -i backgroundtask || true
+          $P daemon-stopped || echo "exit $?"
+          sudo pkill -CONT -f backgroundtaskmanagementd
+          $P daemon-back || true
