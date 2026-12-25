@@ -2194,13 +2194,13 @@ func (msgs Messages) StartRecording() string {
 	return Catalog.Format(msgs.locale, "startRecording", nil)
 }
 
-// StartRecordingDetail says "Text shows as you speak, and becomes a transcript"
+// StartRecordingDetail says "Text appears as you speak"
 // in the language the app shows.
 func StartRecordingDetail() string {
 	return Catalog.Say("startRecordingDetail", nil)
 }
 
-// StartRecordingDetail says "Text shows as you speak, and becomes a transcript"
+// StartRecordingDetail says "Text appears as you speak"
 // in the language of msgs.
 func (msgs Messages) StartRecordingDetail() string {
 	return Catalog.Format(msgs.locale, "startRecordingDetail", nil)

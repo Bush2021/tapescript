@@ -112,7 +112,7 @@ func (a *App) libraryPage() {
 				})
 			})
 			ui.Show(func() bool { return a.dict.phase.Get() == dictIdle }, func() {
-				ui.Row().Style(s.Gap(12)).Children(func() {
+				ui.Row().Style(s.Gap(12), s.Align(s.Stretch)).Children(func() {
 					start(filesIcon, "add", locales.StartFiles(), locales.StartFilesDetail(), a.pickFiles)
 					start(micIcon, "record", locales.StartRecording(), locales.StartRecordingDetail(), a.startRecording)
 				})
