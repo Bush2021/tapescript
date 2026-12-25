@@ -125,6 +125,37 @@ func TestPreview(t *testing.T) {
 			f.active.Set(true)
 			f.progress.Set(0.37)
 		},
+		"guide-languages": func(a *App) {
+			a.o.Models = t.TempDir()
+			a.h.Languages = []string{"zh-Hans-CN", "en-US"}
+			a.guide.Set(guideLanguages)
+		},
+		"guide-downloading": func(a *App) {
+			a.o.Models = t.TempDir()
+			a.h.Languages = []string{"zh-Hans-CN", "en-US"}
+			a.guide.Set(guideTry)
+			a.mics.Set([]string{"Microphone Array (Senary Audio)"})
+			f := a.fetches[offers[2].Name]
+			f.active.Set(true)
+			f.progress.Set(0.37)
+		},
+		"guide-try": func(a *App) {
+			a.guide.Set(guideTry)
+			a.mics.Set([]string{"Microphone Array (Senary Audio)"})
+		},
+		"guide-saying": func(a *App) {
+			a.guide.Set(guideTry)
+			a.mics.Set([]string{"Microphone Array (Senary Audio)"})
+			a.dict.phase.Set(dictRecording)
+			a.dict.levels.Set(previewLevels)
+			a.dict.heard.Set(4 * time.Second)
+			a.dict.said.Set("明天下午三点开会，记得带上")
+		},
+		"guide-said": func(a *App) {
+			a.guide.Set(guideTry)
+			a.mics.Set([]string{"Microphone Array (Senary Audio)"})
+			a.dict.results.Set([]spoken{{Text: "明天下午三点开会，记得带上笔记本。", At: time.Now().Add(time.Hour)}})
+		},
 		"settings-access": func(a *App) {
 			a.page.Set(pageSettings)
 			a.h.MicAllowed = func() bool { return false }

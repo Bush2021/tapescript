@@ -119,7 +119,9 @@ func (a *App) libraryPage() {
 				ui.Text(func() string { return locales.LibraryUnread(a.unread.Get()) }).Style(s.FontSize(13), danger).Selectable()
 			})
 			ui.Show(noModel, func() {
-				kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailFirst(), a.modelActions).Style(s.Grow(0))
+				kit.Empty(modelIcon, locales.NoModelsTitle(), locales.NoModelsDetailFirst(), func() {
+					a.modelActions(a.wanted, func() { a.page.Set(pageSettings) })
+				}).Style(s.Grow(0))
 			})
 			ui.Show(func() bool { return !any() && !noModel() && a.dict.phase.Get() == dictIdle }, func() {
 				kit.Empty(filesIcon, locales.EmptyTitle(), locales.EmptyDetail(), nil)

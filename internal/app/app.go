@@ -82,6 +82,9 @@ type Host struct {
 	// Shortcut calls fn on the main thread whenever accelerator is
 	// pressed, in any program, until off is called.
 	Shortcut func(accelerator string, fn func()) (off func(), err error)
+	// Languages are those of the user's system, the one they prefer first,
+	// as "zh-Hans-CN".
+	Languages []string
 	// Held returns what reports whether the key of an accelerator is
 	// held down, or nil where it cannot tell.
 	Held func(accelerator string) func() bool
@@ -162,9 +165,11 @@ type Settings struct {
 	DictateModel string `json:"dictateModel,omitempty"`
 	// Device is the key of the device models run on, "" for the best.
 	Device string `json:"device,omitempty"`
-	// TrayTold is set once the window has said that closing it leaves
-	// the app running.
-	TrayTold bool `json:"trayTold,omitempty"`
+	// Guided is set once the user has been through the guide of the first
+	// run, and Speaks holds the languages chosen there. Its key is that of
+	// the note which the first run showed before the guide.
+	Guided bool     `json:"trayTold,omitempty"`
+	Speaks []string `json:"speaks,omitempty"`
 	// Pill is where the user moved the pill, nil for the bottom of the
 	// screen.
 	Pill *Point `json:"pill,omitempty"`
@@ -257,6 +262,9 @@ type fetch struct {
 	progress *ui.Signal[float64]
 	err      *ui.Signal[string]
 	cancel   context.CancelFunc
+	// again is set when the file is wanted again before a canceled
+	// download has ended.
+	again bool
 }
 
 // App is the state of the window.
@@ -288,10 +296,12 @@ type App struct {
 	// dictation.
 	askingClear *ui.Signal[bool]
 	page        *ui.Signal[string]
-	fetches     map[string]*fetch
-	sendTo      *ui.Signal[bool]
-	login       *ui.Signal[bool]
-	access      *ui.Signal[access]
+	// guide is the step shown of the first run.
+	guide   *ui.Signal[guideStep]
+	fetches map[string]*fetch
+	sendTo  *ui.Signal[bool]
+	login   *ui.Signal[bool]
+	access  *ui.Signal[access]
 	// asking is true while the window asks whether to quit mid-job,
 	// askingDictation mid-dictation.
 	asking, askingDictation *ui.Signal[bool]
@@ -364,6 +374,7 @@ func New(h Host, o Options) *App {
 		askedSaid:    ui.NewSignal(spoken{}),
 		askingForget: ui.NewSignal(false),
 		page:         ui.NewSignal(pageLibrary),
+		guide:        ui.NewSignal(guideDone),
 		fetches:      map[string]*fetch{},
 		sendTo:       ui.NewSignal(h.SendTo != nil && h.SendTo()),
 		login:        ui.NewSignal(false),
@@ -374,6 +385,10 @@ func New(h Host, o Options) *App {
 		dict:            newDictation(),
 		devices:         ui.NewSignalFunc[[]engine.Device](nil, slices.Equal),
 		mics:            ui.NewSignalFunc[[]string](nil, slices.Equal),
+	}
+	// Settings that can't be read are not those of a first run.
+	if err == nil && !set.Guided {
+		a.guide.Set(guideLanguages)
 	}
 	a.loadHistory()
 	a.checkAccess()
@@ -423,6 +438,7 @@ func (a *App) Open(args []string, dir string) {
 		paths = append(paths, p)
 	}
 	if len(paths) > 0 {
+		a.endGuide()
 		a.showLibrary()
 		a.add(paths)
 	}
@@ -567,8 +583,10 @@ func (a *App) quit() {
 func (a *App) download(o offer) {
 	f := a.fetches[o.Name]
 	if f.active.Peek() {
+		f.again = true
 		return
 	}
+	f.again = false
 	dir := a.modelsDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		f.err.Set(explain(err))
@@ -593,6 +611,9 @@ func (a *App) download(o offer) {
 			f.cancel = nil
 			switch {
 			case ctx.Err() != nil:
+				if f.again {
+					a.download(o)
+				}
 			case errors.Is(err, download.ErrCorrupt):
 				f.err.Set(locales.ModelCorrupt())
 			case err != nil:
@@ -606,6 +627,7 @@ func (a *App) download(o offer) {
 
 func (a *App) cancelDownload(o offer) {
 	if f := a.fetches[o.Name]; f.cancel != nil {
+		f.again = false
 		f.cancel()
 	}
 }
@@ -651,6 +673,9 @@ func (a *App) chosenModel() string {
 func (a *App) refreshModels() {
 	a.models.Set(listModels(a.modelsDir()))
 	a.readInfo()
+	if len(a.models.Peek()) > 0 && a.dict.err.Peek() == locales.DictateNoModel() {
+		a.dict.err.Set("")
+	}
 	// Files added before there was a model start once there is one.
 	a.pump()
 }

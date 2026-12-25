@@ -190,18 +190,6 @@ func (msgs Messages) NoModelsDetailFirst() string {
 	return Catalog.Format(msgs.locale, "noModelsDetailFirst", nil)
 }
 
-// NoModelsDetailDictate says "Download a model to start dictating."
-// in the language the app shows.
-func NoModelsDetailDictate() string {
-	return Catalog.Say("noModelsDetailDictate", nil)
-}
-
-// NoModelsDetailDictate says "Download a model to start dictating."
-// in the language of msgs.
-func (msgs Messages) NoModelsDetailDictate() string {
-	return Catalog.Format(msgs.locale, "noModelsDetailDictate", nil)
-}
-
 // ModelsOther says "Other models…"
 // in the language the app shows.
 func ModelsOther() string {
@@ -2218,13 +2206,13 @@ func (msgs Messages) StartRecording() string {
 	return Catalog.Format(msgs.locale, "startRecording", nil)
 }
 
-// StartRecordingDetail says "Transcribed when you stop"
+// StartRecordingDetail says "Text shows as you speak, and becomes a transcript"
 // in the language the app shows.
 func StartRecordingDetail() string {
 	return Catalog.Say("startRecordingDetail", nil)
 }
 
-// StartRecordingDetail says "Transcribed when you stop"
+// StartRecordingDetail says "Text shows as you speak, and becomes a transcript"
 // in the language of msgs.
 func (msgs Messages) StartRecordingDetail() string {
 	return Catalog.Format(msgs.locale, "startRecordingDetail", nil)
@@ -2756,4 +2744,256 @@ func DictateSpeak() string {
 // in the language of msgs.
 func (msgs Messages) DictateSpeak() string {
 	return Catalog.Format(msgs.locale, "dictateSpeak", nil)
+}
+
+// GuideLanguages says "Which languages do you speak?"
+// in the language the app shows.
+func GuideLanguages() string {
+	return Catalog.Say("guideLanguages", nil)
+}
+
+// GuideLanguages says "Which languages do you speak?"
+// in the language of msgs.
+func (msgs Messages) GuideLanguages() string {
+	return Catalog.Format(msgs.locale, "guideLanguages", nil)
+}
+
+// GuideLanguagesDetail says "Choose any number, to get a speech model that suits them. The language is detected when you transcribe."
+// in the language the app shows.
+func GuideLanguagesDetail() string {
+	return Catalog.Say("guideLanguagesDetail", nil)
+}
+
+// GuideLanguagesDetail says "Choose any number, to get a speech model that suits them. The language is detected when you transcribe."
+// in the language of msgs.
+func (msgs Messages) GuideLanguagesDetail() string {
+	return Catalog.Format(msgs.locale, "guideLanguagesDetail", nil)
+}
+
+// GuideMoreLanguages says "More…"
+// in the language the app shows.
+func GuideMoreLanguages() string {
+	return Catalog.Say("guideMoreLanguages", nil)
+}
+
+// GuideMoreLanguages says "More…"
+// in the language of msgs.
+func (msgs Messages) GuideMoreLanguages() string {
+	return Catalog.Format(msgs.locale, "guideMoreLanguages", nil)
+}
+
+// GuideModel says "Speech model"
+// in the language the app shows.
+func GuideModel() string {
+	return Catalog.Say("guideModel", nil)
+}
+
+// GuideModel says "Speech model"
+// in the language of msgs.
+func (msgs Messages) GuideModel() string {
+	return Catalog.Format(msgs.locale, "guideModel", nil)
+}
+
+// GuideSuggested says "Suggested"
+// in the language the app shows.
+func GuideSuggested() string {
+	return Catalog.Say("guideSuggested", nil)
+}
+
+// GuideSuggested says "Suggested"
+// in the language of msgs.
+func (msgs Messages) GuideSuggested() string {
+	return Catalog.Format(msgs.locale, "guideSuggested", nil)
+}
+
+// GuideHere says "Downloaded"
+// in the language the app shows.
+func GuideHere() string {
+	return Catalog.Say("guideHere", nil)
+}
+
+// GuideHere says "Downloaded"
+// in the language of msgs.
+func (msgs Messages) GuideHere() string {
+	return Catalog.Format(msgs.locale, "guideHere", nil)
+}
+
+// GuidePrivate says "Sound is processed only on this computer."
+// in the language the app shows.
+func GuidePrivate() string {
+	return Catalog.Say("guidePrivate", nil)
+}
+
+// GuidePrivate says "Sound is processed only on this computer."
+// in the language of msgs.
+func (msgs Messages) GuidePrivate() string {
+	return Catalog.Format(msgs.locale, "guidePrivate", nil)
+}
+
+// GuideDownload says "Download and continue"
+// in the language the app shows.
+func GuideDownload() string {
+	return Catalog.Say("guideDownload", nil)
+}
+
+// GuideDownload says "Download and continue"
+// in the language of msgs.
+func (msgs Messages) GuideDownload() string {
+	return Catalog.Format(msgs.locale, "guideDownload", nil)
+}
+
+// GuideNext says "Continue"
+// in the language the app shows.
+func GuideNext() string {
+	return Catalog.Say("guideNext", nil)
+}
+
+// GuideNext says "Continue"
+// in the language of msgs.
+func (msgs Messages) GuideNext() string {
+	return Catalog.Format(msgs.locale, "guideNext", nil)
+}
+
+// GuideSkip says "Skip"
+// in the language the app shows.
+func GuideSkip() string {
+	return Catalog.Say("guideSkip", nil)
+}
+
+// GuideSkip says "Skip"
+// in the language of msgs.
+func (msgs Messages) GuideSkip() string {
+	return Catalog.Format(msgs.locale, "guideSkip", nil)
+}
+
+// GuideBack says "Back"
+// in the language the app shows.
+func GuideBack() string {
+	return Catalog.Say("guideBack", nil)
+}
+
+// GuideBack says "Back"
+// in the language of msgs.
+func (msgs Messages) GuideBack() string {
+	return Catalog.Format(msgs.locale, "guideBack", nil)
+}
+
+// GuideStart says "Get started"
+// in the language the app shows.
+func GuideStart() string {
+	return Catalog.Say("guideStart", nil)
+}
+
+// GuideStart says "Get started"
+// in the language of msgs.
+func (msgs Messages) GuideStart() string {
+	return Catalog.Format(msgs.locale, "guideStart", nil)
+}
+
+// GuideTry says "Try saying something"
+// in the language the app shows.
+func GuideTry() string {
+	return Catalog.Say("guideTry", nil)
+}
+
+// GuideTry says "Try saying something"
+// in the language of msgs.
+func (msgs Messages) GuideTry() string {
+	return Catalog.Format(msgs.locale, "guideTry", nil)
+}
+
+// GuideTryHold says "Hold {shortcut} while you speak, or press it to start and to stop."
+// in the language the app shows.
+func GuideTryHold(shortcut string) string {
+	return Catalog.Say("guideTryHold", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryHold says "Hold {shortcut} while you speak, or press it to start and to stop."
+// in the language of msgs.
+func (msgs Messages) GuideTryHold(shortcut string) string {
+	return Catalog.Format(msgs.locale, "guideTryHold", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryPress says "Press {shortcut} to start speaking, and again to stop."
+// in the language the app shows.
+func GuideTryPress(shortcut string) string {
+	return Catalog.Say("guideTryPress", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryPress says "Press {shortcut} to start speaking, and again to stop."
+// in the language of msgs.
+func (msgs Messages) GuideTryPress(shortcut string) string {
+	return Catalog.Format(msgs.locale, "guideTryPress", map[string]any{"shortcut": shortcut})
+}
+
+// GuideTryButton says "Click “Start dictating”, then speak."
+// in the language the app shows.
+func GuideTryButton() string {
+	return Catalog.Say("guideTryButton", nil)
+}
+
+// GuideTryButton says "Click “Start dictating”, then speak."
+// in the language of msgs.
+func (msgs Messages) GuideTryButton() string {
+	return Catalog.Format(msgs.locale, "guideTryButton", nil)
+}
+
+// GuideTryAnywhere says "In other apps, the text is typed where the cursor is."
+// in the language the app shows.
+func GuideTryAnywhere() string {
+	return Catalog.Say("guideTryAnywhere", nil)
+}
+
+// GuideTryAnywhere says "In other apps, the text is typed where the cursor is."
+// in the language of msgs.
+func (msgs Messages) GuideTryAnywhere() string {
+	return Catalog.Format(msgs.locale, "guideTryAnywhere", nil)
+}
+
+// GuideTryWaiting says "You can try it once the model is downloaded."
+// in the language the app shows.
+func GuideTryWaiting() string {
+	return Catalog.Say("guideTryWaiting", nil)
+}
+
+// GuideTryWaiting says "You can try it once the model is downloaded."
+// in the language of msgs.
+func (msgs Messages) GuideTryWaiting() string {
+	return Catalog.Format(msgs.locale, "guideTryWaiting", nil)
+}
+
+// GuideFiles says "Transcribe audio or video"
+// in the language the app shows.
+func GuideFiles() string {
+	return Catalog.Say("guideFiles", nil)
+}
+
+// GuideFiles says "Transcribe audio or video"
+// in the language of msgs.
+func (msgs Messages) GuideFiles() string {
+	return Catalog.Format(msgs.locale, "guideFiles", nil)
+}
+
+// GuideFilesDetail says "Or drop files here"
+// in the language the app shows.
+func GuideFilesDetail() string {
+	return Catalog.Say("guideFilesDetail", nil)
+}
+
+// GuideFilesDetail says "Or drop files here"
+// in the language of msgs.
+func (msgs Messages) GuideFilesDetail() string {
+	return Catalog.Format(msgs.locale, "guideFilesDetail", nil)
+}
+
+// GuidePick says "Choose files…"
+// in the language the app shows.
+func GuidePick() string {
+	return Catalog.Say("guidePick", nil)
+}
+
+// GuidePick says "Choose files…"
+// in the language of msgs.
+func (msgs Messages) GuidePick() string {
+	return Catalog.Format(msgs.locale, "guidePick", nil)
 }

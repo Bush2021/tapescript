@@ -44,16 +44,14 @@ func (a *App) View() {
 	kit.Apply()
 	// After the view is made, which shows the list as it was until then.
 	ui.Current().Post(a.refreshModels)
-	if !a.settings.Peek().TrayTold {
-		// Once, on the first run: closing the window leaves the app
-		// running, where the shortcut still works.
-		// After the view is made: the toast is a signal.
-		c := ui.Current()
-		c.Post(func() {
+	c := ui.Current()
+	ui.Watch(a.guide.Get, func(now, before guideStep) {
+		// Closing the window leaves the app running, where the shortcut
+		// still works.
+		if now == guideDone && before != guideDone {
 			c.AddToast(ui.Toast{Title: a.stayNote(), Timeout: 10 * time.Second})
-			a.setSettings(func(set *Settings) { set.TrayTold = true })
-		})
-	}
+		}
+	})
 	active := ui.Current().WindowActive()
 	ui.Watch(active.Get, func(now, _ bool) {
 		a.front = now
@@ -72,6 +70,11 @@ func (a *App) View() {
 	ui.AlertDialog(a.askingDictation, locales.QuitDictationTitle(), locales.QuitDictationMessage(),
 		ui.AlertButton{Label: locales.QuitDictationKeep()},
 		ui.AlertButton{Label: locales.QuitButton(), Destructive: true, OnClick: a.quit})
+	ui.Show(func() bool { return a.guide.Get() == guideDone }, a.shell, a.guideView)
+}
+
+// shell is the window once the guide is done.
+func (a *App) shell() {
 	kit.Shell(a.sidebar, func() {
 		type shown struct {
 			page string
@@ -106,11 +109,11 @@ func (a *App) sidebar() {
 	}).Style(s.Grow(1), s.Background(s.Transparent)).Label(locales.AppTitle())
 }
 
-// modelActions offer the model the app suggests, and show its download,
-// or another's started in Settings, where it is.
-func (a *App) modelActions() {
+// modelActions offer the model that suggested returns, and show its
+// download, or another's started elsewhere. other leads to the other models.
+func (a *App) modelActions(suggested func() offer, other func()) {
 	ui.Dynamic(func() {
-		o := offers[0]
+		o := suggested()
 		for _, x := range offers {
 			if a.fetches[x.Name].active.Get() {
 				o = x
@@ -135,7 +138,7 @@ func (a *App) modelActions() {
 			})
 			ui.Row().Style(s.Gap(8)).Children(func() {
 				ui.PrimaryButton(locales.ModelDownloadButton(o.Label, kit.Size(o.Download.Size))).Key("download-first").OnClick(func() { a.download(o) })
-				ui.Button(locales.ModelsOther()).Key("other-models").OnClick(func() { a.page.Set(pageSettings) })
+				ui.Button(locales.ModelsOther()).Key("other-models").OnClick(other)
 			})
 		})
 	})
@@ -165,14 +168,19 @@ func (a *App) openModels() {
 }
 
 func (a *App) pickFiles() {
+	if files := a.chooseFiles(); len(files) > 0 {
+		a.add(files)
+	}
+}
+
+// chooseFiles asks for files to transcribe.
+func (a *App) chooseFiles() []string {
 	var exts []string
 	for _, e := range media.Extensions {
 		exts = append(exts, e[1:])
 	}
 	exts = append(exts, "srt", "vtt")
-	if files := a.h.PickFiles(locales.FilesPickTitle(), locales.FilesMedia(), exts); len(files) > 0 {
-		a.add(files)
-	}
+	return a.h.PickFiles(locales.FilesPickTitle(), locales.FilesMedia(), exts)
 }
 
 // transcribeSettings are how recordings and files are transcribed.

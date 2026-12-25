@@ -343,50 +343,12 @@ func (a *App) dictateSettings() {
 				})
 			})
 		})
-		a.listMics()
-		ui.Show(func() bool { return len(a.mics.Get()) > 0 }, func() {
-			kit.SettingRow(locales.MicLabel(), "", func() {
-				ui.Dynamic(func() {
-					names := append([]string{""}, a.mics.Get()...)
-					labels := append([]string{locales.MicDefault()}, a.mics.Get()...)
-					// A microphone chosen and unplugged stays chosen, and
-					// the default one records meanwhile.
-					if mic := a.settings.Peek().Microphone; mic != "" && !slices.Contains(names, mic) {
-						names, labels = append(names, mic), append(labels, locales.MicGone(mic))
-					}
-					chosen := ui.NewSignal(labels[max(slices.Index(names, a.settings.Peek().Microphone), 0)])
-					kit.Select(chosen, labels, func() {
-						name := names[slices.Index(labels, chosen.Peek())]
-						a.setSettings(func(set *Settings) { set.Microphone = name })
-					}).Key("microphone").Label(locales.MicLabel())
-				})
-			})
-		})
-		k := ui.NewSignal(d.shortcut.Peek())
+		a.micSetting()
 		detail := locales.ShortcutDetail()
 		if a.h.Held != nil {
 			detail = locales.ShortcutDetailHold()
 		}
-		kit.SettingRow(locales.ShortcutLabel(), detail, func() {
-			ui.ShortcutRecorder(k).OnRecording(d.hotkey.Suspend).Validate(checkShortcut).Key("shortcut").Label(locales.ShortcutLabel()).OnChange(func() {
-				a.saveShortcut(k.Peek())
-				// A shortcut another program holds is not taken up.
-				if got := d.shortcut.Peek(); got != k.Peek() {
-					k.Set(got)
-				}
-			})
-		})
-		ui.Show(func() bool { return d.shortcutErr.Get() != "" }, func() {
-			ui.Row().Style(s.Gap(12), s.Align(s.Center), s.Padding(0, 16, 12, 16)).Children(func() {
-				ui.Text(d.shortcutErr).Style(s.FontSize(12), danger, s.Grow(1)).Selectable()
-				ui.Show(d.shortcutFailed.Get, func() {
-					ui.Button(locales.ActionRetry()).Key("retry-shortcut").OnClick(a.RetryShortcut)
-				})
-			})
-		})
-		ui.Show(func() bool { return desk.CheckHotkey(d.shortcut.Get()) == desk.HotkeySwitchesInput }, func() {
-			kit.Muted(locales.ShortcutSwitchesInput()).Style(s.Padding(0, 16, 12, 16))
-		})
+		a.shortcutSetting(detail)
 		keep := ui.NewSignal(a.settings.Peek().KeepText)
 		kit.SettingRow(locales.KeepTextLabel(), locales.KeepTextDetail(), func() {
 			ui.Switch(keep, "").Key("keep-text").Label(locales.KeepTextLabel()).OnChange(func() {
@@ -444,6 +406,55 @@ func (a *App) dictateSettings() {
 		})
 	})
 	a.replacements()
+}
+
+// micSetting is the row of the microphone, while there is one.
+func (a *App) micSetting() {
+	a.listMics()
+	ui.Show(func() bool { return len(a.mics.Get()) > 0 }, func() {
+		kit.SettingRow(locales.MicLabel(), "", func() {
+			ui.Dynamic(func() {
+				names := append([]string{""}, a.mics.Get()...)
+				labels := append([]string{locales.MicDefault()}, a.mics.Get()...)
+				// A microphone chosen and unplugged stays chosen, and
+				// the default one records meanwhile.
+				if mic := a.settings.Peek().Microphone; mic != "" && !slices.Contains(names, mic) {
+					names, labels = append(names, mic), append(labels, locales.MicGone(mic))
+				}
+				chosen := ui.NewSignal(labels[max(slices.Index(names, a.settings.Peek().Microphone), 0)])
+				kit.Select(chosen, labels, func() {
+					name := names[slices.Index(labels, chosen.Peek())]
+					a.setSettings(func(set *Settings) { set.Microphone = name })
+				}).Key("microphone").Label(locales.MicLabel())
+			})
+		})
+	})
+}
+
+// shortcutSetting is the row of the shortcut, with what is wrong with it.
+func (a *App) shortcutSetting(detail string) {
+	d := a.dict
+	k := ui.NewSignal(d.shortcut.Peek())
+	kit.SettingRow(locales.ShortcutLabel(), detail, func() {
+		ui.ShortcutRecorder(k).OnRecording(d.hotkey.Suspend).Validate(checkShortcut).Key("shortcut").Label(locales.ShortcutLabel()).OnChange(func() {
+			a.saveShortcut(k.Peek())
+			// A shortcut another program holds is not taken up.
+			if got := d.shortcut.Peek(); got != k.Peek() {
+				k.Set(got)
+			}
+		})
+	})
+	ui.Show(func() bool { return d.shortcutErr.Get() != "" }, func() {
+		ui.Row().Style(s.Gap(12), s.Align(s.Center), s.Padding(0, 16, 12, 16)).Children(func() {
+			ui.Text(d.shortcutErr).Style(s.FontSize(12), danger, s.Grow(1)).Selectable()
+			ui.Show(d.shortcutFailed.Get, func() {
+				ui.Button(locales.ActionRetry()).Key("retry-shortcut").OnClick(a.RetryShortcut)
+			})
+		})
+	})
+	ui.Show(func() bool { return desk.CheckHotkey(d.shortcut.Get()) == desk.HotkeySwitchesInput }, func() {
+		kit.Muted(locales.ShortcutSwitchesInput()).Style(s.Padding(0, 16, 12, 16))
+	})
 }
 
 // replacements are the words dictation types in place of others.

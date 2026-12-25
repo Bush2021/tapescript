@@ -13,7 +13,6 @@
   "emptyDetail": "Files, recordings and dictations show here.",
   "noModelsTitle": "No models",
   "noModelsDetailFirst": "Transcribing needs a speech model, downloaded once.",
-  "noModelsDetailDictate": "Download a model to start dictating.",
   "modelsOther": "Other models…",
   "statusQueued": "Waiting",
   "statusRunning": "Transcribing {percent, number, percent}",
@@ -246,7 +245,7 @@
   "startFiles": "Transcribe files",
   "startFilesDetail": "Choose audio or video, or drop it here",
   "startRecording": "Record",
-  "startRecordingDetail": "Transcribed when you stop",
+  "startRecordingDetail": "Text shows as you speak, and becomes a transcript",
   "recordingNow": "Recording {time}",
   "recordingFailed": "Couldn't save a recording. Check the disk space.",
   "recordingStopped": "Recording stopped. What was recorded is saved: {error}",
@@ -297,5 +296,42 @@
       }
     }
   },
-  "dictateSpeak": "Listening. Speak now…"
+  "dictateSpeak": "Listening. Speak now…",
+  "guideLanguages": "Which languages do you speak?",
+  "guideLanguagesDetail": "Choose any number, to get a speech model that suits them. The language is detected when you transcribe.",
+  "guideMoreLanguages": "More…",
+  "guideModel": "Speech model",
+  "guideSuggested": "Suggested",
+  "guideHere": "Downloaded",
+  "guidePrivate": "Sound is processed only on this computer.",
+  "guideDownload": "Download and continue",
+  "guideNext": "Continue",
+  "guideSkip": "Skip",
+  "guideBack": "Back",
+  "guideStart": "Get started",
+  "guideTry": "Try saying something",
+  "guideTryHold": "Hold {shortcut} while you speak, or press it to start and to stop.",
+  "guideTryPress": "Press {shortcut} to start speaking, and again to stop.",
+  "guideTryButton": "Click “Start dictating”, then speak.",
+  "guideTryAnywhere": "In other apps, the text is typed where the cursor is.",
+  "guideTryWaiting": "You can try it once the model is downloaded.",
+  "guideFiles": "Transcribe audio or video",
+  "guideFilesDetail": "Or drop files here",
+  "guidePick": "Choose files…",
+  "@guideTryHold": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "Ctrl+Alt+Space"
+      }
+    }
+  },
+  "@guideTryPress": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "Ctrl+Alt+Space"
+      }
+    }
+  }
 }

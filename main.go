@@ -214,6 +214,7 @@ func main() {
 				}
 			},
 			Traditional: traditional(mygo.App.PreferredLanguages()),
+			Languages:   mygo.App.PreferredLanguages(),
 			Front:       paste.Front,
 			Notify: func(id, title, body string) {
 				mygo.RunOnMain(func() { desk.Tell(win.Window(), id, title, body) })
