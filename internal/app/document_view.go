@@ -150,14 +150,11 @@ func (a *App) documentPage(d *document) {
 		at = f[i]
 		current.Set(i)
 	}
+	var bar *ui.FindBarElement
 	// find opens the bar, or goes back to its field.
 	find := func() {
-		if finding.Peek() {
-			finding.Set(false)
-			c.Post(func() { finding.Set(true) })
-			return
-		}
 		finding.Set(true)
+		bar.Focus()
 	}
 	correct := func(l line) {
 		if l.fixed {
@@ -200,7 +197,7 @@ func (a *App) documentPage(d *document) {
 		pl.bar()
 		ui.Show(finding, func() {
 			ui.Column().Style(kit.Surface, s.Overflow(s.Clip)).Children(func() {
-				ui.FindBar(finding, query, func() int { return len(found.Get()) }, current)
+				bar = ui.FindBar(finding, query, func() int { return len(found.Get()) }, current)
 			})
 			// Wherever the focus is, Escape closes the bar before the page.
 			ui.Shortcut(0, ui.KeyEscape, func() { finding.Set(false) })
