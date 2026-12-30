@@ -100,8 +100,9 @@ jobs:
           name: tapescript-setup-${{ steps.version.outputs.version }}-x64
           path: build/windows-amd64/tapescript-setup-*.exe
           if-no-files-found: error
-      # The uninstaller removes the Send to menu's shortcut that opens the
-      # app, and leaves one that opens a copy elsewhere.
+      # Both quit the app that runs, and don't just end it. The uninstaller
+      # removes the Send to menu's shortcut that opens the app, and leaves
+      # one that opens a copy elsewhere.
       - name: Install and uninstall
         shell: pwsh
         run: |
@@ -115,13 +116,33 @@ jobs:
             $link.Path = $target
             $link.Save()
           }
+          # Starts the app in the tray alone, as at login.
+          function Start-App($dir) {
+            $app = Start-Process "$dir\Tapescript.exe" -ArgumentList '--mygo-opened-at-login' -PassThru
+            [void]$app.Handle # or it doesn't tell its exit code
+            [void]$app.WaitForInputIdle(30000)
+            Start-Sleep 2
+            if ($app.HasExited) { throw "the app in $dir exited with $($app.ExitCode)" }
+            $app
+          }
+          # An app that was ended rather than asked to quit exits with another code.
+          function Assert-Quit($app, $by) {
+            if (-not $app.WaitForExit(1000)) { throw "$by left the app running" }
+            if ($app.ExitCode -ne 0) { throw "$by ended the app, exit code $($app.ExitCode)" }
+          }
           foreach ($dir in "$env:RUNNER_TEMP\one two", "$env:RUNNER_TEMP\文稿's [x]") {
             foreach ($own in $true, $false) {
               Start-Process $setup -ArgumentList "/S /D=$dir" -Wait
               if (-not (Test-Path -LiteralPath "$dir\Tapescript.exe")) { throw "not installed in $dir" }
+              $app = Start-App $dir
+              Start-Process $setup -ArgumentList "/S /D=$dir" -Wait
+              Assert-Quit $app "the installer in $dir"
+              $app = Start-App $dir
+              # The app points a shortcut it finds at itself as it starts.
               New-Shortcut ($own ? "$dir\Tapescript.exe" : "$env:WINDIR\notepad.exe")
               # _?= keeps the uninstaller in its folder, so that -Wait waits for it.
               Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -Wait
+              Assert-Quit $app "the uninstaller in $dir"
               if (Test-Path -LiteralPath "$dir\Tapescript.exe") { throw "still installed in $dir" }
               if ((Test-Path $shortcut) -eq $own) { throw "shortcut of ${dir}: own $own, left $own" }
               Remove-Item $shortcut -ErrorAction Ignore
