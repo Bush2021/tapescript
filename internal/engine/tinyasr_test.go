@@ -126,6 +126,17 @@ func TestTinyInfo(t *testing.T) {
 	}
 }
 
+// The library in TRANSCRIBE_LIB loads, and is the version the app expects.
+func TestTinyLoads(t *testing.T) {
+	dir := os.Getenv("TRANSCRIBE_LIB")
+	if dir == "" {
+		t.Skip("TRANSCRIBE_LIB is not set")
+	}
+	if err := loadTinyLibrary(dir); err != nil {
+		t.Error(err)
+	}
+}
+
 // TestTiny runs TinyASR's packs in the folder TINYASR_PACKS with the
 // library in TRANSCRIBE_LIB: every pack there loads and hears the languages
 // Packs says, a damaged one says so, and TRANSCRIBE_WAV is heard as
