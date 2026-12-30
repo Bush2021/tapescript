@@ -85,6 +85,27 @@ jobs:
         env:
           CGO_ENABLED: "0"
         run: TRANSCRIBE_LIB="$(pwd -W)/resources/windows-amd64/transcribe" go test ./internal/engine -run TestTinyLoads -v
+      - name: Transcribe with real packs
+        shell: pwsh
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          $packs = "$env:RUNNER_TEMP\packs"
+          mkdir $packs | Out-Null
+          foreach ($f in 'silero_vad.onnx.gz', 'tinylid.bin.gz', 'en-ru-uk.tzf.gz') {
+            curl.exe -fsSL -o "$packs\$f" "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/$f"
+          }
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $format = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 'Sixteen', 'Mono')
+          $s.SetOutputToWaveFile("$env:RUNNER_TEMP\talk.wav", $format)
+          $s.Speak('The weather is nice today, and we will walk to the river after lunch.')
+          $s.Dispose()
+          $env:TRANSCRIBE_LIB = "$pwd\resources\windows-amd64\transcribe"
+          $env:TINYASR_PACKS = $packs
+          $env:TRANSCRIBE_WAV = "$env:RUNNER_TEMP\talk.wav"
+          $env:TRANSCRIBE_WANT = 'river after lunch'
+          go test ./internal/engine -run 'TestTiny$' -v
       - name: Check that the third-party licenses are current
         shell: bash
         run: |
