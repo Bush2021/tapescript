@@ -36,7 +36,7 @@ func paragraphs(cs []Cue) []paragraph {
 		if i > 0 {
 			p := &out[len(out)-1]
 			last, _ := utf8.DecodeLastRuneInString(p.Text)
-			ended := strings.ContainsRune(".?!。？！", last)
+			ended := strings.ContainsRune(enders, last)
 			if c.Start-cs[i-1].End < paragraphGap && !(ended && width(p.Text) >= paragraphWidth) && width(p.Text) < maxParagraph {
 				p.Text = Join(p.Text, c.Text)
 				continue

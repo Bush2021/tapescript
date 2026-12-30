@@ -129,6 +129,47 @@ func TestUnits(t *testing.T) {
 	}
 }
 
+// Korean is as wide as Chinese, and has spaces.
+func TestKoreanSpaces(t *testing.T) {
+	text := "교전이 발발한 직후 영국은 독일에 대한 해상 봉쇄를 시작한다."
+	var words []engine.Word
+	for i, w := range strings.Fields(text) {
+		words = append(words, engine.Word{Start: ms(i * 300), End: ms(i*300 + 200), Text: w})
+	}
+	if cs := cues(words, false); len(cs) != 1 || cs[0].Text != text {
+		t.Errorf("words: %q", cs)
+	}
+	// A sentence with no times, too long for one subtitle.
+	long := strings.Repeat(text+" ", 3)
+	var got []string
+	for _, c := range cues([]engine.Word{{End: 20 * time.Second, Text: long}}, false) {
+		got = append(got, c.Text)
+	}
+	if len(got) < 3 || strings.Join(got, " ") != strings.TrimSpace(long) {
+		t.Errorf("a sentence: %q", got)
+	}
+}
+
+// The marks of every script end a subtitle.
+func TestCuesEndAtSentences(t *testing.T) {
+	for _, end := range []string{".", "。", "।", "۔", "؟", "።", "။", "։"} {
+		var words []engine.Word
+		for i := range 12 {
+			w := engine.Word{Start: ms(i * 400), End: ms(i*400 + 300), Text: "abcdefg"}
+			if i%4 == 3 {
+				w.Text += end
+			}
+			words = append(words, w)
+		}
+		if cs := cues(words, false); len(cs) != 3 {
+			t.Errorf("%s: %q", end, cs)
+		}
+		if s := sentences("ab ab" + end + " ab" + end); len(s) != 2 {
+			t.Errorf("%s: sentences %q", end, s)
+		}
+	}
+}
+
 func TestSentences(t *testing.T) {
 	got := sentences("Is it 3.5? Yes. 好的。那就这样")
 	want := []string{"Is it 3.5?", "Yes.", "好的。", "那就这样"}

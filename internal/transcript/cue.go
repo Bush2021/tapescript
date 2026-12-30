@@ -29,6 +29,14 @@ const (
 	breakGap   = time.Second
 )
 
+// The marks that end a sentence, and those that end a part of one. spaced
+// are the enders that do so only before a space: 3.5 is one word.
+const (
+	spaced = ".?!"
+	enders = spaced + "。？！।॥۔؟።፧။។։"
+	pauses = ",;，；、:：،؛၊፣፤՝"
+)
+
 // What breaking a sentence costs, beside how unevenly it fills the cues:
 // each cue 1, and each break that no comma marks midClause more.
 const midClause = 0.6
@@ -60,7 +68,7 @@ func cues(words []engine.Word, short bool) []Cue {
 		}
 		run = append(run, w)
 		wide += width(w.Text)
-		if endsWith(w.Text, ".?!。？！") && wide >= sentence {
+		if endsWith(w.Text, enders) && wide >= sentence {
 			flush()
 		}
 	}
@@ -93,7 +101,7 @@ func split(words []engine.Word, maxWidth int, maxSpan time.Duration) []Cue {
 			}
 			slack := float64(max(maxWidth-w, 0)) / float64(maxWidth)
 			cost := best[i] + 1 + slack*slack
-			if j+1 < n && !endsWith(words[j].Text, ".?!。？！,;，；、:：") {
+			if j+1 < n && !endsWith(words[j].Text, enders+pauses) {
 				cost += midClause
 			}
 			if cost < best[j+1] {
@@ -158,7 +166,8 @@ func fit(words []engine.Word, maxWidth int, maxSpan time.Duration) []engine.Word
 // opening are the marks that belong to the text after them.
 const opening = "(\"'“‘[「『《（【"
 
-// units splits text at spaces and around each CJK character, punctuation
+// units splits text at spaces and around each character of a script
+// written without them, punctuation
 // staying with the text it follows.
 func units(text string) []string {
 	var out []string
@@ -175,7 +184,7 @@ func units(text string) []string {
 			flush()
 		case unicode.IsPunct(r) && b.Len() == 0 && len(out) > 0 && !strings.ContainsRune(opening, r):
 			out[len(out)-1] += string(r)
-		case cjk(r) && !unicode.IsPunct(r):
+		case unspaced(r) && !unicode.IsPunct(r):
 			if strings.Trim(b.String(), opening) != "" {
 				flush()
 			}
@@ -189,24 +198,28 @@ func units(text string) []string {
 	return out
 }
 
-// Join puts b after a, with a space between unless either side is CJK or
-// b starts with punctuation.
+// Join puts b after a, with a space between unless either side is
+// Chinese or Japanese or b starts with punctuation.
 func Join(a, b string) string {
 	if a == "" {
 		return b
 	}
 	last, _ := utf8.DecodeLastRuneInString(a)
 	first, _ := utf8.DecodeRuneInString(b)
-	if cjk(last) || cjk(first) || unicode.IsPunct(first) && !strings.ContainsRune("(\"'“‘[", first) {
+	if unspaced(last) || unspaced(first) || unicode.IsPunct(first) && !strings.ContainsRune("(\"'“‘[", first) {
 		return a + b
 	}
 	return a + " " + b
 }
 
-func cjk(r rune) bool {
-	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) ||
+// unspaced says r is of Chinese or Japanese, written without spaces.
+func unspaced(r rune) bool {
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) ||
 		r >= 0x3000 && r <= 0x303f || r >= 0xff00 && r <= 0xffef
 }
+
+// cjk says r takes two columns.
+func cjk(r rune) bool { return unspaced(r) || unicode.Is(unicode.Hangul, r) }
 
 func width(s string) int {
 	n := 0
@@ -227,8 +240,8 @@ func sentences(text string) []string {
 	rs := []rune(text)
 	for i, r := range rs {
 		b.WriteRune(r)
-		end := strings.ContainsRune("。？！", r) ||
-			strings.ContainsRune(".?!", r) && (i+1 == len(rs) || unicode.IsSpace(rs[i+1]))
+		end := strings.ContainsRune(enders, r) && (!strings.ContainsRune(spaced, r) ||
+			i+1 == len(rs) || unicode.IsSpace(rs[i+1]))
 		if end || i+1 == len(rs) {
 			if s := strings.TrimSpace(b.String()); s != "" {
 				out = append(out, s)
