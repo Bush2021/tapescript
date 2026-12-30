@@ -9,12 +9,13 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-func openLibrary(dir string) (uintptr, error) {
-	name := "libtranscribe.so"
+// openLibrary loads the library of the name in dir.
+func openLibrary(dir, name string) (uintptr, error) {
+	ext := ".so"
 	if runtime.GOOS == "darwin" {
-		name = "libtranscribe.dylib"
+		ext = ".dylib"
 	}
-	return purego.Dlopen(filepath.Join(dir, name), purego.RTLD_NOW|purego.RTLD_LOCAL)
+	return purego.Dlopen(filepath.Join(dir, "lib"+name+ext), purego.RTLD_NOW|purego.RTLD_LOCAL)
 }
 
 func symbol(lib uintptr, name string) (uintptr, error) { return purego.Dlsym(lib, name) }

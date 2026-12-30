@@ -16,6 +16,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"tapescript/internal/engine"
 	"tapescript/internal/media"
 	"tapescript/internal/mic"
 	"tapescript/internal/paste"
@@ -498,7 +499,7 @@ func TestDictateShowsWhatIsSaid(t *testing.T) {
 		h.Focused = func() bool { return true }
 	})
 	a.startDictation()
-	waitFor(t, tt, 60*time.Second, "settled text", func() bool { _, n := a.dict.live.Settled(); return n > 0 })
+	waitFor(t, tt, 60*time.Second, "settled text", func() bool { _, n, _ := a.dict.live.Settled(); return n > 0 })
 	waitFor(t, tt, 60*time.Second, "text on the page", func() bool {
 		said := a.dict.said.Peek()
 		return a.dict.heard.Peek() >= 3*heardFor(x) && said != "" && tt.HasText(said)
@@ -506,7 +507,7 @@ func TestDictateShowsWhatIsSaid(t *testing.T) {
 	a.stopDictation()
 	waitFor(t, tt, 60*time.Second, "result", func() bool { return a.dict.phase.Peek() == dictIdle })
 	got := a.dict.results.Peek()[0].Text
-	whole, _, err := a.speaker(a.dictationModel()).transcribe(slices.Concat(x, x, x), nil)
+	whole, _, err := a.speaker(a.dictationModel()).transcribe(slices.Concat(x, x, x), engine.Language{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

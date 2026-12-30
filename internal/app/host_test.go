@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -138,8 +139,12 @@ func TestOffers(t *testing.T) {
 	if os.Getenv("OFFERS_TEST") == "" {
 		t.Skip("OFFERS_TEST is not set")
 	}
-	for _, o := range offers {
-		req, _ := http.NewRequest(http.MethodGet, o.Download.URL, nil)
+	var files []part
+	for _, o := range slices.Concat(offers, packOffers, []offer{tinyOffer(nil)}) {
+		files = append(files, o.Files...)
+	}
+	for _, f := range files {
+		req, _ := http.NewRequest(http.MethodGet, f.URL, nil)
 		req.Header.Set("Range", "bytes=0-0")
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -148,15 +153,15 @@ func TestOffers(t *testing.T) {
 		resp.Body.Close()
 		cr := resp.Header.Get("Content-Range")
 		total, _ := strconv.ParseInt(cr[strings.LastIndex(cr, "/")+1:], 10, 64)
-		if resp.StatusCode != http.StatusPartialContent || total != o.Download.Size {
-			t.Errorf("%s: %s, %q", o.Name, resp.Status, cr)
+		if resp.StatusCode != http.StatusPartialContent || total != f.Size {
+			t.Errorf("%s: %s, %q", f.Name, resp.Status, cr)
 		}
 	}
 	if os.Getenv("OFFERS_FETCH") == "" {
 		return
 	}
 	path := filepath.Join(t.TempDir(), offers[0].Name)
-	if err := download.Fetch(context.Background(), http.DefaultClient, offers[0].Download, path, func(float64) {}); err != nil {
+	if err := download.Fetch(context.Background(), http.DefaultClient, offers[0].Files[0].File, path, func(float64) {}); err != nil {
 		t.Fatal(err)
 	}
 }

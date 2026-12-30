@@ -85,7 +85,7 @@ func TestGuide(t *testing.T) {
 		t.Errorf("speaks %q, model %q", got.Speaks, got.Model)
 	}
 	waitFor(t, tt, 5*time.Second, "failed download", func() bool { return a.fetches[nano.Name].err.Peek() != "" })
-	if !tt.HasText(locales.GuideTry()) || !tt.HasText(locales.ModelDownloadButton(nano.Label, kit.Size(nano.Download.Size))) {
+	if !tt.HasText(locales.GuideTry()) || !tt.HasText(locales.ModelDownloadButton(nano.Label, kit.Size(nano.size()))) {
 		t.Errorf("after a failed download: %q", tt.Texts())
 	}
 	f := a.fetches[nano.Name]
@@ -137,7 +137,7 @@ func TestGuideKeepsTheChoice(t *testing.T) {
 	click(t, tt, locales.GuideDownload())
 	waitFor(t, tt, 5*time.Second, "failed download", func() bool { return a.fetches[cohere.Name].err.Peek() != "" })
 	click(t, tt, locales.GuideStart())
-	if !tt.HasText(locales.ModelDownloadButton(cohere.Label, kit.Size(cohere.Download.Size))) || !tt.HasText(locales.ModelFailed(a.fetches[cohere.Name].err.Peek())) {
+	if !tt.HasText(locales.ModelDownloadButton(cohere.Label, kit.Size(cohere.size()))) || !tt.HasText(locales.ModelFailed(a.fetches[cohere.Name].err.Peek())) {
 		t.Errorf("%q", tt.Texts())
 	}
 	// The window opened again.
@@ -212,6 +212,8 @@ func TestSuggest(t *testing.T) {
 		{[]string{"en", "fr"}, []string{"Cohere Transcribe 2 Nano", "Cohere Transcribe 2"}},
 		{[]string{"en", "zh"}, []string{"Qwen3-ASR 0.6B", "Cohere Transcribe 2 Nano"}},
 		{[]string{"zh", "hi"}, []string{"Qwen3-ASR 0.6B", "Qwen3-ASR 1.7B"}},
+		{[]string{"en", "uk", "zh"}, []string{"TinyASR"}},
+		{[]string{"no", "ckb"}, []string{"TinyASR"}},
 	} {
 		var got []string
 		for _, o := range suggest(c.languages) {
@@ -234,7 +236,7 @@ func TestSkippedGuideOpensLibrary(t *testing.T) {
 	a, tt, _, _ := startTester(t, Host{})
 	click(t, tt, locales.GuideSkip())
 	first := offers[0]
-	for _, want := range []string{locales.StartFiles(), locales.StartRecording(), locales.NoModelsDetailFirst(), locales.ModelDownloadButton(first.Label, kit.Size(first.Download.Size)), locales.ModelsOther(), a.stayNote()} {
+	for _, want := range []string{locales.StartFiles(), locales.StartRecording(), locales.NoModelsDetailFirst(), locales.ModelDownloadButton(first.Label, kit.Size(first.size())), locales.ModelsOther(), a.stayNote()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q: %q", want, tt.Texts())
 		}

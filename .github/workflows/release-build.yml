@@ -74,7 +74,7 @@ jobs:
           mv mygo.json.tmp mygo.json
           git add mygo.json
           git write-tree > "$RUNNER_TEMP/source-tree"
-      - name: Fetch transcribe.cpp
+      - name: Fetch transcribe.cpp and build TinyASR
         run: go run ./scripts/runtime -platform windows-amd64
       - name: Check that the third-party licenses are current
         run: |
@@ -137,7 +137,7 @@ jobs:
         run: |
           jq --arg version "$VERSION" '.version = $version' mygo.json > mygo.json.tmp
           mv mygo.json.tmp mygo.json
-      - name: Fetch transcribe.cpp
+      - name: Fetch transcribe.cpp and build TinyASR
         run: go run ./scripts/runtime -platform darwin-arm64
       # One certificate signs every build, so macOS keeps the microphone
       # and Accessibility access an earlier version was given.

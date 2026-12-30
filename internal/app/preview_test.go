@@ -139,6 +139,11 @@ func TestPreview(t *testing.T) {
 			a.h.Languages = []string{"zh-Hans-CN", "en-US"}
 			a.guide.Set(guideLanguages)
 		},
+		"guide-tinyasr": func(a *App) {
+			a.o.Models = t.TempDir()
+			a.h.Languages = []string{"uk-UA", "en-US"}
+			a.guide.Set(guideLanguages)
+		},
 		"guide-downloading": func(a *App) {
 			a.o.Models = t.TempDir()
 			a.h.Languages = []string{"zh-Hans-CN", "en-US"}
@@ -181,6 +186,21 @@ func TestPreview(t *testing.T) {
 			a.dict.shortcut.Set(ui.KeyShortcut{Mods: ui.Ctrl, Key: ui.KeySpace})
 		},
 		"settings-unread": func(a *App) { a.page.Set(pageSettings) },
+		"packs": func(a *App) {
+			a.o.Models = t.TempDir()
+			dir := filepath.Join(a.o.Models, tinyDir)
+			os.Mkdir(dir, 0o755)
+			for _, f := range tinyOffer([]string{"zh"}).Files {
+				os.WriteFile(filepath.Join(a.o.Models, f.Name), nil, 0o644)
+			}
+			a.h.Languages = []string{"zh-Hans-CN", "en-US"}
+			a.page.Set(pageSettings)
+			a.packing.Set(true)
+			f := a.fetches[packOffers[0].Name]
+			f.active.Set(true)
+			f.progress.Set(0.37)
+			a.fetches[packOffers[2].Name].err.Set("下载的文件已损坏")
+		},
 		"settings": func(a *App) {
 			a.page.Set(pageSettings)
 			a.devices.Set([]engine.Device{{Key: "gpu", Name: "AMD Radeon 780M Graphics"}, {Key: "CPU", Name: "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics", CPU: true}})

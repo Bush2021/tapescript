@@ -29,7 +29,7 @@ func TestTranscribe(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	r, err := m.Transcribe(context.Background(), pcm, os.Getenv("TRANSCRIBE_LANGUAGE"))
+	r, err := m.Transcribe(context.Background(), pcm, &Language{Code: os.Getenv("TRANSCRIBE_LANGUAGE")})
 	if err != nil {
 		t.Fatal(err)
 	}

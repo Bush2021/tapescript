@@ -1,11 +1,12 @@
-// Package engine transcribes speech with transcribe.cpp, which it loads as
-// a shared library through purego.
+// Package engine transcribes speech with transcribe.cpp and TinyASR, which
+// it loads as shared libraries through purego.
 package engine
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 	"sync"
@@ -148,11 +149,15 @@ var (
 	nextAbortID   atomic.Uintptr
 )
 
-// load loads the library from dir, once for the process: transcribe.cpp
-// registers its backends once, and its library stays loaded.
-// ErrRuntime is transcribe.cpp's library missing or unusable.
-var ErrRuntime = errors.New("engine: transcribe.cpp is unusable")
+// ErrRuntime is a library missing or unusable. macos.yml looks for its
+// text in the log.
+var ErrRuntime = errors.New("engine: a speech library is unusable")
 
+// ErrModel is a model file that cannot be loaded.
+var ErrModel = errors.New("engine: the model cannot be loaded")
+
+// load loads transcribe.cpp from dir, once for the process: it registers
+// its backends once, and its library stays loaded.
 func load(dir string) error {
 	loadOnce.Do(func() { loadErr = loadLibrary(dir) })
 	if loadErr != nil {
@@ -162,11 +167,11 @@ func load(dir string) error {
 }
 
 func loadLibrary(dir string) error {
-	lib, err := openLibrary(dir)
+	lib, err := openLibrary(dir, "transcribe")
 	if err != nil {
 		return fmt.Errorf("transcribe.cpp cannot be loaded from %s: %w", dir, err)
 	}
-	for name, fn := range map[string]any{
+	if err := bind(lib, map[string]any{
 		"transcribe_status_string":          &fns.statusString,
 		"transcribe_init_backends_default":  &fns.initBackends,
 		"transcribe_abi_struct_size":        &fns.abiStructSize,
@@ -190,12 +195,8 @@ func loadLibrary(dir string) error {
 		"transcribe_device_get_info":        &fns.deviceGetInfo,
 		"transcribe_session_free":           &fns.sessionFree,
 		"transcribe_model_free":             &fns.modelFree,
-	} {
-		addr, err := symbol(lib, name)
-		if err != nil {
-			return fmt.Errorf("transcribe.cpp has no %s: %w", name, err)
-		}
-		purego.RegisterFunc(fn, addr)
+	}); err != nil {
+		return err
 	}
 	// transcribe_abi_struct: 0 load params, 1 session params, 2 run
 	// params, 4 capabilities, 7 word, 13 device info.
@@ -218,6 +219,18 @@ func loadLibrary(dir string) error {
 		return 0
 	})
 	return check(fns.initBackends(), "registering backends")
+}
+
+// bind points each function at the library's symbol of its name.
+func bind(lib uintptr, fns map[string]any) error {
+	for name, fn := range fns {
+		addr, err := symbol(lib, name)
+		if err != nil {
+			return fmt.Errorf("the library has no %s: %w", name, err)
+		}
+		purego.RegisterFunc(fn, addr)
+	}
+	return nil
 }
 
 func check(status int32, what string) error {
@@ -299,9 +312,47 @@ func findDevice(key string) uintptr {
 	return 0
 }
 
-// Model is a loaded model with a session to run it. Its methods may be
-// called from any goroutine, one run at a time.
-type Model struct {
+// Model is a loaded model. Its methods may be called from any goroutine,
+// one run at a time.
+type Model interface {
+	// Transcribe returns what is spoken in pcm, mono samples at
+	// SampleRate. language is a code such as "en", or "" for the model to
+	// tell. A ctx done stops the run soon, with ctx's error.
+	Transcribe(ctx context.Context, pcm []float32, l *Language) (Result, error)
+	// Backend names the device the model runs on, such as "Vulkan0" or
+	// "CPU".
+	Backend() string
+	// Close frees the model.
+	Close()
+}
+
+// Open loads the model at path with the library in dir that runs it: a
+// file with transcribe.cpp, a folder of language packs with TinyASR. It
+// runs on the device of key (see Device), or "" for the best there is: a
+// GPU, else the CPU. A device no longer there counts as "". TinyASR runs on
+// the CPU alone.
+func Open(dir, path, key string) (Model, error) {
+	if isDir(path) {
+		m, err := openTiny(dir, path)
+		if err != nil {
+			return nil, err
+		}
+		return m, nil
+	}
+	m, err := openCpp(dir, path, key)
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func isDir(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && st.IsDir()
+}
+
+// cppModel is a model of transcribe.cpp with a session to run it.
+type cppModel struct {
 	mu      sync.Mutex
 	path    string
 	device  uintptr
@@ -311,26 +362,23 @@ type Model struct {
 	abort   atomic.Bool
 }
 
-// Open loads the library from dir, then the model file at path, on the
-// device of key (see Device), or "" for the best there is: a GPU, else
-// the CPU. A device no longer there counts as "".
-func Open(dir, path, key string) (*Model, error) {
+func openCpp(dir, path, key string) (*cppModel, error) {
 	if err := load(dir); err != nil {
 		return nil, err
 	}
-	m := &Model{path: path, abortID: nextAbortID.Add(1)}
+	m := &cppModel{path: path, abortID: nextAbortID.Add(1)}
 	if key != "" {
 		m.device = findDevice(key)
 	}
 	abortFlags.Store(m.abortID, &m.abort)
 	if err := m.open(backendAuto); err != nil {
 		abortFlags.Delete(m.abortID)
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrModel, err)
 	}
 	return m, nil
 }
 
-func (m *Model) open(backend int32) error {
+func (m *cppModel) open(backend int32) error {
 	var lp loadParams
 	fns.loadInit(&lp)
 	lp.backend = backend
@@ -350,7 +398,7 @@ func (m *Model) open(backend int32) error {
 	return nil
 }
 
-func (m *Model) close() {
+func (m *cppModel) close() {
 	if m.session != 0 {
 		fns.sessionFree(m.session)
 	}
@@ -360,8 +408,7 @@ func (m *Model) close() {
 	m.session, m.model = 0, 0
 }
 
-// Backend names the device the model runs on, such as "Vulkan0" or "CPU".
-func (m *Model) Backend() string {
+func (m *cppModel) Backend() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.model == 0 {
@@ -378,9 +425,13 @@ type Info struct {
 	Detects bool
 }
 
-// ReadInfo loads the library from dir and reads the metadata of the model
-// file at path, without its weights.
+// ReadInfo returns what the model at path hears, reading a model file
+// without its weights. It loads the library from dir; what a folder of
+// packs hears is known without.
 func ReadInfo(dir, path string) (Info, error) {
+	if isDir(path) {
+		return tinyInfo(path), loadTinyLibrary(dir)
+	}
 	if err := load(dir); err != nil {
 		return Info{}, err
 	}
@@ -413,6 +464,22 @@ type Word struct {
 	Text       string
 }
 
+// Language is the language of one recording, which its parts share.
+type Language struct {
+	// Code is the one to hear, such as "en", or "" for the model to tell.
+	Code string
+	// heard is what TinyASR told, and sure how likely it was.
+	heard string
+	sure  float32
+}
+
+// Tell sets the code. Another one forgets what was heard.
+func (l *Language) Tell(code string) {
+	if l.Code != code {
+		*l = Language{Code: code}
+	}
+}
+
 // Result is what a run heard. Words is empty when the model gives no
 // times for them.
 type Result struct {
@@ -420,10 +487,7 @@ type Result struct {
 	Words []Word
 }
 
-// Transcribe returns what is spoken in pcm, mono samples at SampleRate.
-// language is a code such as "en", or "" for the model to tell. A ctx
-// done stops the run within a step of the decoder, with ctx's error.
-func (m *Model) Transcribe(ctx context.Context, pcm []float32, language string) (Result, error) {
+func (m *cppModel) Transcribe(ctx context.Context, pcm []float32, l *Language) (Result, error) {
 	if len(pcm) == 0 {
 		return Result{}, errors.New("engine: no audio")
 	}
@@ -435,7 +499,7 @@ func (m *Model) Transcribe(ctx context.Context, pcm []float32, language string) 
 	m.abort.Store(false)
 	stop := context.AfterFunc(ctx, func() { m.abort.Store(true) })
 	defer stop()
-	r, err := m.run(pcm, language)
+	r, err := m.run(pcm, l.Code)
 	var e *Error
 	if errors.As(err, &e) && e.Status == statusBackend {
 		// The library's advice: a GPU that failed is done with, and the
@@ -444,7 +508,7 @@ func (m *Model) Transcribe(ctx context.Context, pcm []float32, language string) 
 		if err := m.open(backendCPU); err != nil {
 			return Result{}, err
 		}
-		r, err = m.run(pcm, language)
+		r, err = m.run(pcm, l.Code)
 	}
 	if errors.As(err, &e) && e.Status == statusAborted && ctx.Err() != nil {
 		return Result{}, ctx.Err()
@@ -452,7 +516,7 @@ func (m *Model) Transcribe(ctx context.Context, pcm []float32, language string) 
 	return r, err
 }
 
-func (m *Model) run(pcm []float32, language string) (Result, error) {
+func (m *cppModel) run(pcm []float32, language string) (Result, error) {
 	var rp runParams
 	fns.runInit(&rp)
 	var lang []byte
@@ -487,8 +551,7 @@ func (m *Model) run(pcm []float32, language string) (Result, error) {
 	return r, nil
 }
 
-// Close frees the model.
-func (m *Model) Close() {
+func (m *cppModel) Close() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.close()

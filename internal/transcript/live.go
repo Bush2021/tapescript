@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"tapescript/internal/engine"
 )
 
 // settleAfter is how much sound Live transcribes again and again before it
@@ -26,7 +28,9 @@ type Live struct {
 	// settled is the text of the first n samples, which stays.
 	settled string
 	n       int
-	stopped bool
+	// language is that of the last pass.
+	language engine.Language
+	stopped  bool
 }
 
 // Hear adds x to what is heard. It does not wait for a pass.
@@ -54,6 +58,8 @@ func (l *Live) Pass(ctx context.Context, t Transcriber, language string) (string
 		l.mu.Lock()
 		// Hear only adds after the end of buf.
 		tail, settled := l.buf, l.settled
+		l.language.Tell(language)
+		heard := l.language
 		l.mu.Unlock()
 		n := len(tail)
 		settle := n > samples(settleAfter)
@@ -62,7 +68,7 @@ func (l *Live) Pass(ctx context.Context, t Transcriber, language string) (string
 		}
 		text := settled
 		if !Silent(tail[:n]) {
-			res, err := t.Transcribe(ctx, tail[:n], language)
+			res, err := t.Transcribe(ctx, tail[:n], &heard)
 			if err != nil {
 				return "", err
 			}
@@ -70,19 +76,21 @@ func (l *Live) Pass(ctx context.Context, t Transcriber, language string) (string
 				text = Join(settled, part)
 			}
 		}
+		l.mu.Lock()
+		l.language = heard
 		if !settle {
+			l.mu.Unlock()
 			return text, nil
 		}
-		l.mu.Lock()
 		l.settled, l.n, l.buf = text, l.n+n, l.buf[n:]
 		l.mu.Unlock()
 	}
 }
 
-// Settled returns the text that no pass changes any more, and how many
-// samples from the start it covers.
-func (l *Live) Settled() (string, int) {
+// Settled returns the text that no pass changes any more, how many samples
+// from the start it covers, and the language to hear the rest in.
+func (l *Live) Settled() (string, int, engine.Language) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.settled, l.n
+	return l.settled, l.n, l.language
 }

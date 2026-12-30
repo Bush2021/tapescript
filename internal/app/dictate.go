@@ -567,7 +567,7 @@ func (a *App) stopDictation() {
 		var text, language string
 		var err error
 		// What is left to transcribe is the end of the recording.
-		said, n := live.Settled()
+		said, n, heardIn := live.Settled()
 		rest := r.pcm[n:]
 		if heard >= minSpeech {
 			var progress func(float64)
@@ -581,7 +581,7 @@ func (a *App) stopDictation() {
 				}
 				progress(0)
 			}
-			text, language, err = sp.transcribe(rest, progress)
+			text, language, err = sp.transcribe(rest, heardIn, progress)
 			text = transcript.Join(said, text)
 		}
 		a.h.Post(func() {
@@ -708,11 +708,13 @@ func (s speaker) tell() string {
 }
 
 // transcribe returns what x says and the language it was told, from any
-// goroutine. progress, if not nil, hears how much is done.
-func (s speaker) transcribe(x []float32, progress func(float64)) (string, string, error) {
+// goroutine. l is the language of what was said before x. progress, if not
+// nil, hears how much is done.
+func (s speaker) transcribe(x []float32, l engine.Language, progress func(float64)) (string, string, error) {
 	language := s.tell()
+	l.Tell(language)
 	start := time.Now()
-	text, err := transcript.Speech(context.Background(), s.model, x, language, progress)
+	text, err := transcript.Speech(context.Background(), s.model, x, &l, progress)
 	log.Printf("dictated %v in %v", heardFor(x), time.Since(start).Round(time.Millisecond))
 	return text, language, err
 }
@@ -1009,7 +1011,7 @@ func (a *App) retryDictation(s spoken) {
 		x, _, err := readTake(path)
 		var text, language string
 		if err == nil {
-			text, language, err = sp.transcribe(x, nil)
+			text, language, err = sp.transcribe(x, engine.Language{}, nil)
 		}
 		a.h.Post(func() {
 			d.retrying.Set(time.Time{})

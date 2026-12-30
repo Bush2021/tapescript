@@ -526,6 +526,54 @@ func (msgs Messages) ModelNoteQwenLarge() string {
 	return Catalog.Format(msgs.locale, "modelNoteQwenLarge", nil)
 }
 
+// ModelNoteTiny says "Small and fast, even without a graphics card; 75 languages, in packs of about 35 MB"
+// in the language the app shows.
+func ModelNoteTiny() string {
+	return Catalog.Say("modelNoteTiny", nil)
+}
+
+// ModelNoteTiny says "Small and fast, even without a graphics card; 75 languages, in packs of about 35 MB"
+// in the language of msgs.
+func (msgs Messages) ModelNoteTiny() string {
+	return Catalog.Format(msgs.locale, "modelNoteTiny", nil)
+}
+
+// PacksChoose says "Languages…"
+// in the language the app shows.
+func PacksChoose() string {
+	return Catalog.Say("packsChoose", nil)
+}
+
+// PacksChoose says "Languages…"
+// in the language of msgs.
+func (msgs Messages) PacksChoose() string {
+	return Catalog.Format(msgs.locale, "packsChoose", nil)
+}
+
+// PacksTitle says "TinyASR languages"
+// in the language the app shows.
+func PacksTitle() string {
+	return Catalog.Say("packsTitle", nil)
+}
+
+// PacksTitle says "TinyASR languages"
+// in the language of msgs.
+func (msgs Messages) PacksTitle() string {
+	return Catalog.Format(msgs.locale, "packsTitle", nil)
+}
+
+// PacksDone says "Done"
+// in the language the app shows.
+func PacksDone() string {
+	return Catalog.Say("packsDone", nil)
+}
+
+// PacksDone says "Done"
+// in the language of msgs.
+func (msgs Messages) PacksDone() string {
+	return Catalog.Format(msgs.locale, "packsDone", nil)
+}
+
 // ModelDownload says "Download"
 // in the language the app shows.
 func ModelDownload() string {

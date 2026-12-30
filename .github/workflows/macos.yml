@@ -52,7 +52,7 @@ jobs:
           : > "$models/Qwen3-ASR-0.6B-Q8_0.gguf"
           MYGO_LOCALE=zh-Hans TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/shots/zh-Hans" go test ./...
           MYGO_LOCALE=en TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/shots/en" go test ./internal/app -run TestPreview
-      - name: Fetch transcribe.cpp
+      - name: Fetch transcribe.cpp and build TinyASR
         run: go run ./scripts/runtime -platform darwin-arm64
       # One certificate signs every build, so macOS keeps the microphone
       # and Accessibility access an earlier version was given.
@@ -80,22 +80,26 @@ jobs:
           osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
           pkill -f "$app/Contents/MacOS" || true
       # Under the hardened runtime macOS loads only the libraries the
-      # entitlements allow: a model file makes the app load transcribe.cpp,
-      # which logs why it can't.
-      - name: Check that the signed app loads transcribe.cpp
+      # entitlements allow: a model makes the app load the library that runs
+      # it, which logs why it can't.
+      - name: Check that the signed app loads transcribe.cpp and TinyASR
         if: ${{ !cancelled() }}
         run: |
           app=$(ls -d build/*/Tapescript.app | head -1)
           models="$RUNNER_TEMP/one-model"
-          mkdir -p "$models"
+          tiny="$RUNNER_TEMP/one-pack"
+          mkdir -p "$models" "$tiny/tinyasr"
           : > "$models/cohere-transcribe-2.0-nano-Q8_0.gguf"
-          open -n "$app" --args -models "$models"
-          sleep 15
-          pkill -f "$app/Contents/MacOS" || true
-          sleep 2
+          for f in silero_vad.onnx.gz tinylid.bin.gz zh.tzf.gz; do : > "$tiny/tinyasr/$f"; done
+          for m in "$models" "$tiny"; do
+            open -n "$app" --args -models "$m"
+            sleep 15
+            pkill -f "$app/Contents/MacOS" || true
+            sleep 2
+          done
           log=$(find ~/Library/Logs -name tapescript.log | head -1)
           cat "$log"
-          ! grep -q "transcribe.cpp is unusable" "$log"
+          ! grep -q "a speech library is unusable" "$log"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

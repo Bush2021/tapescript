@@ -23,7 +23,7 @@ func TestErrorText(t *testing.T) {
 		want string
 	}{
 		{fmt.Errorf("%w: %w", transcript.ErrWrite, denied), locales.ErrorSave(locales.ErrorPermission())},
-		{fmt.Errorf("%w: x", errModel), locales.ErrorModel()},
+		{fmt.Errorf("%w: x", engine.ErrModel), locales.ErrorModel()},
 		{fmt.Errorf("%w: x", engine.ErrRuntime), locales.ErrorRuntime()},
 		{&fs.PathError{Op: "open", Path: "a.mp3", Err: os.ErrNotExist}, locales.ErrorMissing()},
 		{offline, locales.ErrorOffline()},

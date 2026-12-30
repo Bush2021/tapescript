@@ -17,7 +17,7 @@ type counter struct {
 	err     error
 }
 
-func (c *counter) Transcribe(_ context.Context, x []float32, _ string) (engine.Result, error) {
+func (c *counter) Transcribe(_ context.Context, x []float32, _ *engine.Language) (engine.Result, error) {
 	if c.err != nil {
 		return engine.Result{}, c.err
 	}
@@ -67,11 +67,11 @@ func TestLive(t *testing.T) {
 		t.Errorf("a pass over %v", at(int64(c.longest)))
 	}
 	// The settled text and the rest are the whole.
-	settled, n := l.Settled()
+	settled, n, _ := l.Settled()
 	if left := samples(40*time.Second) - n; n == 0 || left < samples(unsettled) {
 		t.Fatalf("settled %d samples, left %d", n, left)
 	}
-	rest, err := Speech(ctx, c, numbered(0, 40)[n:], "", nil)
+	rest, err := Speech(ctx, c, numbered(0, 40)[n:], &engine.Language{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestLiveKeepsWhatFailed(t *testing.T) {
 	if _, err := l.Pass(context.Background(), c, ""); err == nil {
 		t.Fatal("no error")
 	}
-	if text, n := l.Settled(); text != "" || n != 0 {
+	if text, n, _ := l.Settled(); text != "" || n != 0 {
 		t.Errorf("settled %q, %d samples", text, n)
 	}
 }
@@ -99,13 +99,13 @@ func TestLiveStops(t *testing.T) {
 	if _, err := l.Pass(context.Background(), c, ""); err != nil {
 		t.Fatal(err)
 	}
-	settled, n := l.Settled()
+	settled, n, _ := l.Settled()
 	l.Stop()
 	l.Hear(numbered(20, 20))
 	if len(l.buf) != 0 {
 		t.Errorf("%d samples kept after Stop", len(l.buf))
 	}
-	if text, m := l.Settled(); text == "" || text != settled || m != n {
+	if text, m, _ := l.Settled(); text == "" || text != settled || m != n {
 		t.Errorf("settled %q, then %q", settled, text)
 	}
 }

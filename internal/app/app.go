@@ -262,9 +262,9 @@ type fetch struct {
 	progress *ui.Signal[float64]
 	err      *ui.Signal[string]
 	cancel   context.CancelFunc
-	// again is set when the file is wanted again before a canceled
-	// download has ended.
-	again bool
+	// again is what is wanted next, asked for before the download ended:
+	// the same after canceling it, or TinyASR with other packs.
+	again *offer
 }
 
 // App is the state of the window.
@@ -301,6 +301,11 @@ type App struct {
 	// guide is the step shown of the first run.
 	guide   *ui.Signal[guideStep]
 	fetches map[string]*fetch
+	// fetching holds a value while files of TinyASR download, some of
+	// which its offers share.
+	fetching chan struct{}
+	// packing is true while the window shows TinyASR's language packs.
+	packing *ui.Signal[bool]
 	sendTo  *ui.Signal[bool]
 	login   *ui.Signal[bool]
 	access  *ui.Signal[access]
@@ -379,6 +384,8 @@ func New(h Host, o Options) *App {
 		page:         ui.NewSignal(pageLibrary),
 		guide:        ui.NewSignal(guideDone),
 		fetches:      map[string]*fetch{},
+		fetching:     make(chan struct{}, 1),
+		packing:      ui.NewSignal(false),
 		sendTo:       ui.NewSignal(h.SendTo != nil && h.SendTo()),
 		login:        ui.NewSignal(false),
 		access:       ui.NewSignal(access{}),
@@ -395,7 +402,7 @@ func New(h Host, o Options) *App {
 	}
 	a.loadHistory()
 	a.checkAccess()
-	for _, o := range offers {
+	for _, o := range append(append([]offer{{Name: tinyDir}}, offers...), packOffers...) {
 		a.fetches[o.Name] = &fetch{active: ui.NewSignal(false), progress: ui.NewSignal(0.0), err: ui.NewSignal("")}
 	}
 	if a.sendTo.Peek() {
@@ -586,10 +593,14 @@ func (a *App) quit() {
 func (a *App) download(o offer) {
 	f := a.fetches[o.Name]
 	if f.active.Peek() {
-		f.again = true
+		f.again = &o
 		return
 	}
-	f.again = false
+	f.again = nil
+	if strings.HasPrefix(o.Name, tinyDir+"/") {
+		// What failed before is being put right.
+		a.fetches[tinyDir].err.Set("")
+	}
 	dir := a.modelsDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		f.err.Set(explain(err))
@@ -602,7 +613,7 @@ func (a *App) download(o offer) {
 	f.err.Set("")
 	go func() {
 		last := 0.0
-		err := download.Fetch(ctx, a.o.Client, o.Download, filepath.Join(dir, o.Name), func(p float64) {
+		err := a.fetchFiles(ctx, o, dir, func(p float64) {
 			// Post at most every 0.1%: a megabyte read is a progress.
 			if p-last >= 0.001 || p == 1 {
 				last = p
@@ -613,24 +624,65 @@ func (a *App) download(o offer) {
 			f.active.Set(false)
 			f.cancel = nil
 			switch {
-			case ctx.Err() != nil:
-				if f.again {
-					a.download(o)
-				}
-			case errors.Is(err, download.ErrCorrupt):
+			case ctx.Err() == nil && errors.Is(err, download.ErrCorrupt):
 				f.err.Set(locales.ModelCorrupt())
-			case err != nil:
+			case ctx.Err() == nil && err != nil:
 				log.Printf("download %s: %v", o.Name, err)
 				f.err.Set(explain(err))
+			case f.again != nil && len(f.again.missing(dir)) > 0:
+				a.download(*f.again)
 			}
 			a.refreshModels()
 		})
 	}()
 }
 
+// missing returns the files of the offer, and those it shares, that the
+// models folder dir lacks.
+func (o offer) missing(dir string) []part {
+	var out []part
+	for _, f := range slices.Concat(o.Shared, o.Files) {
+		if st, err := os.Stat(filepath.Join(dir, filepath.FromSlash(f.Name))); err != nil || st.Size() != f.Size {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// fetchFiles downloads the files of an offer that dir lacks, calling
+// progress with the share done of them all.
+func (a *App) fetchFiles(ctx context.Context, o offer, dir string, progress func(float64)) error {
+	if strings.HasPrefix(o.Files[0].Name, tinyDir+"/") {
+		if err := os.MkdirAll(filepath.Join(dir, tinyDir), 0o755); err != nil {
+			return err
+		}
+		select {
+		case a.fetching <- struct{}{}:
+			defer func() { <-a.fetching }()
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	files := o.missing(dir)
+	var total, done int64
+	for _, f := range files {
+		total += f.Size
+	}
+	for _, f := range files {
+		err := download.Fetch(ctx, a.o.Client, f.File, filepath.Join(dir, filepath.FromSlash(f.Name)), func(p float64) {
+			progress((float64(done) + p*float64(f.Size)) / float64(total))
+		})
+		if err != nil {
+			return err
+		}
+		done += f.Size
+	}
+	return nil
+}
+
 func (a *App) cancelDownload(o offer) {
 	if f := a.fetches[o.Name]; f.cancel != nil {
-		f.again = false
+		f.again = nil
 		f.cancel()
 	}
 }
@@ -639,11 +691,17 @@ func (a *App) cancelDownload(o offer) {
 func (a *App) deleteModel(file string) {
 	path := filepath.Join(a.modelsDir(), file)
 	a.unload(path)
+	a.removeFile(path)
+	a.refreshModels()
+}
+
+// removeFile removes a downloaded file, and what an unfinished download of
+// it left.
+func (a *App) removeFile(path string) {
 	if err := os.Remove(path); err != nil {
 		log.Print(err)
 	}
 	os.Remove(path + ".part")
-	a.refreshModels()
 }
 
 // Theme is the theme the user chose.
@@ -949,7 +1007,6 @@ func (a *App) discard(path string) {
 
 var (
 	errNoModel = errors.New("no model")
-	errModel   = errors.New("the model cannot be loaded")
 	errKeep    = errors.New("saving into the library")
 	errNothing = errors.New("no speech")
 )
@@ -986,7 +1043,7 @@ func (a *App) share(path string) shared {
 
 // loadedModel is a model in memory, and when it last ran.
 type loadedModel struct {
-	m    *engine.Model
+	m    engine.Model
 	used time.Time
 }
 
@@ -998,7 +1055,7 @@ const (
 	idleUnload = 10 * time.Minute
 )
 
-func (s shared) Transcribe(ctx context.Context, pcm []float32, language string) (engine.Result, error) {
+func (s shared) Transcribe(ctx context.Context, pcm []float32, l *engine.Language) (engine.Result, error) {
 	s.a.mu.Lock()
 	defer s.a.mu.Unlock()
 	// Another run may have held the model past the time this one is for.
@@ -1010,7 +1067,7 @@ func (s shared) Transcribe(ctx context.Context, pcm []float32, language string) 
 		return engine.Result{}, err
 	}
 	defer s.a.used(lm)
-	return lm.m.Transcribe(ctx, pcm, language)
+	return lm.m.Transcribe(ctx, pcm, l)
 }
 
 // warm loads the model ahead of the first chunk.
@@ -1045,10 +1102,7 @@ func (s shared) load() (*loadedModel, error) {
 	}
 	m, err := engine.Open(a.o.Runtime, s.path, s.device)
 	if err != nil {
-		if errors.Is(err, engine.ErrRuntime) {
-			return nil, err
-		}
-		return nil, fmt.Errorf("%w: %w", errModel, err)
+		return nil, err
 	}
 	log.Printf("model %s on %s", filepath.Base(s.path), m.Backend())
 	lm := &loadedModel{m: m, used: time.Now()}
@@ -1203,7 +1257,7 @@ func errorText(err error) string {
 		return locales.ErrorUnsupported()
 	case errors.Is(err, errNoModel):
 		return locales.NoModelsTitle()
-	case errors.Is(err, errModel):
+	case errors.Is(err, engine.ErrModel):
 		return locales.ErrorModel()
 	case errors.Is(err, engine.ErrRuntime):
 		return locales.ErrorRuntime()

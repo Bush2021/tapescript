@@ -114,7 +114,7 @@ func (a *App) sidebar() {
 func (a *App) modelActions(suggested func() offer, other func()) {
 	ui.Dynamic(func() {
 		o := suggested()
-		for _, x := range offers {
+		for _, x := range slices.Concat(offers, []offer{tinyOffer(ui.Untrack(a.speaks))}, packOffers) {
 			if a.fetches[x.Name].active.Get() {
 				o = x
 				break
@@ -137,7 +137,7 @@ func (a *App) modelActions(suggested func() offer, other func()) {
 				ui.Text(func() string { return locales.ModelFailed(f.err.Get()) }).Style(s.FontSize(12), s.TextAlign(s.Center), danger).Selectable()
 			})
 			ui.Row().Style(s.Gap(8)).Children(func() {
-				ui.PrimaryButton(locales.ModelDownloadButton(o.Label, kit.Size(o.Download.Size))).Key("download-first").OnClick(func() { a.download(o) })
+				ui.PrimaryButton(locales.ModelDownloadButton(o.Label, kit.Size(o.size()))).Key("download-first").OnClick(func() { a.download(o) })
 				ui.Button(locales.ModelsOther()).Key("other-models").OnClick(other)
 			})
 		})
@@ -217,11 +217,7 @@ func (a *App) transcribeSettings() {
 					codes, labels = append(codes, ""), append(labels, locales.OptionLanguageDetect())
 				}
 				for _, l := range info.Languages {
-					name := i18n.Autonym(l)
-					if name == "" {
-						name = l
-					}
-					codes, labels = append(codes, l), append(labels, name)
+					codes, labels = append(codes, l), append(labels, languageName(l))
 				}
 				chosen := ui.NewSignal(labels[max(slices.Index(codes, ui.Untrack(a.language)), 0)])
 				kit.Select(chosen, labels, func() {
@@ -232,8 +228,11 @@ func (a *App) transcribeSettings() {
 		})
 		// Chinese, said or detected, in the characters the user reads.
 		ui.Show(func() bool {
-			lang := a.settings.Get().Language
-			return slices.Contains(a.info.Get().Languages, "zh") && (lang == "" || lang == "zh")
+			said := a.info.Get().Languages
+			if l := a.language(); l != "" {
+				said = []string{l}
+			}
+			return slices.Contains(said, "zh") || slices.Contains(said, "yue")
 		}, func() {
 			trad := ui.NewSignal(index(a.traditional()))
 			kit.SettingRow(locales.ChineseLabel(), "", func() {
@@ -477,38 +476,47 @@ func (a *App) settingsPage() {
 	})
 }
 
-// offerPanel is the models the app downloads, each with its download or
-// its deletion, and what more comes after them.
+// offerPanel is the models the app downloads, and what more comes after
+// them.
 func (a *App) offerPanel(more func()) {
-	deleting := ui.NewSignal(false)
-	target := ui.NewSignal("")
-	ui.AlertDialog(deleting, func() string { return locales.ModelDeleteTitle(target.Get()) }, locales.ModelDeleteMessage(),
-		ui.AlertButton{Label: locales.ActionCancel()},
-		ui.AlertButton{Label: locales.ModelDelete(), Destructive: true, OnClick: func() {
-			if i := slices.IndexFunc(offers, func(o offer) bool { return o.Label == target.Peek() }); i >= 0 {
-				a.deleteModel(offers[i].Name)
-			}
-		}})
 	kit.Panel(func() {
-		for _, o := range offers {
-			a.offerRow(o, func() {
-				target.Set(o.Label)
-				deleting.Set(true)
-			})
-		}
+		a.offerRows(offers)
+		a.tinyRow()
 		if more != nil {
 			more()
 		}
 	})
 }
 
+// offerRows are offers, each with its download or its deletion.
+func (a *App) offerRows(offers []offer) {
+	deleting := ui.NewSignal(false)
+	target := ui.NewSignal("")
+	ui.AlertDialog(deleting, func() string { return locales.ModelDeleteTitle(target.Get()) }, locales.ModelDeleteMessage(),
+		ui.AlertButton{Label: locales.ActionCancel()},
+		ui.AlertButton{Label: locales.ModelDelete(), Destructive: true, OnClick: func() {
+			i := slices.IndexFunc(offers, func(o offer) bool { return o.Label == target.Peek() })
+			switch {
+			case i < 0:
+			case strings.HasPrefix(offers[i].Name, tinyDir+"/"):
+				a.deletePack(offers[i].Name)
+			default:
+				a.deleteModel(offers[i].Name)
+			}
+		}})
+	for _, o := range offers {
+		a.offerRow(o, func() {
+			target.Set(o.Label)
+			deleting.Set(true)
+		})
+	}
+}
+
 // offerRow is a model the app downloads: what it is, and the download or
 // its deletion.
 func (a *App) offerRow(o offer, askDelete func()) {
 	f := a.fetches[o.Name]
-	have := func() bool {
-		return slices.ContainsFunc(a.models.Get(), func(m Model) bool { return m.File == o.Name })
-	}
+	have := func() bool { return o.in(a.models.Get()) }
 	ui.Column().Style(s.Gap(8), s.Padding(12, 16), kit.RowMotion).Children(func() {
 		ui.Row().Style(titleRow).Children(func() {
 			ui.Column().Style(rowText).Children(func() {
@@ -517,7 +525,10 @@ func (a *App) offerRow(o offer, askDelete func()) {
 					if f.active.Get() {
 						return locales.ModelDownloading(f.progress.Get())
 					}
-					return kit.Size(o.Download.Size) + " · " + o.Note()
+					if o.Note == nil {
+						return kit.Size(o.size())
+					}
+					return kit.Size(o.size()) + " · " + o.Note()
 				})
 				ui.Show(func() bool { return f.err.Get() != "" }, func() {
 					ui.Text(func() string { return locales.ModelFailed(f.err.Get()) }).Style(s.FontSize(12), danger).Selectable()

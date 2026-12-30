@@ -20,9 +20,9 @@ import (
 // ErrWrite wraps a failure to write a transcript's files.
 var ErrWrite = errors.New("saving the transcript")
 
-// Transcriber is what turns samples into words: an *engine.Model.
+// Transcriber is what turns samples into words: an engine.Model.
 type Transcriber interface {
-	Transcribe(ctx context.Context, pcm []float32, language string) (engine.Result, error)
+	Transcribe(ctx context.Context, pcm []float32, l *engine.Language) (engine.Result, error)
 }
 
 // Format is a kind of file a transcript is written as, named by its
@@ -78,6 +78,7 @@ func File(ctx context.Context, t Transcriber, path string, o Options, progress f
 		words []engine.Word
 		eof   bool
 	)
+	language := &engine.Language{Code: o.Language}
 	heard := func() []Cue {
 		cs := cues(words, false)
 		if o.Text != nil {
@@ -99,7 +100,7 @@ func File(ctx context.Context, t Transcriber, path string, o Options, progress f
 			if !eof || n > samples(maxChunk) {
 				n = cut(buf)
 			}
-			got, err := chunk(ctx, t, buf[:n], start, o.Language)
+			got, err := chunk(ctx, t, buf[:n], start, language)
 			if err != nil {
 				return nil, err
 			}
@@ -121,7 +122,7 @@ func File(ctx context.Context, t Transcriber, path string, o Options, progress f
 // Speech returns what is said in x, mono samples at engine.SampleRate,
 // as dictation types it: one text, without times. progress, if not nil,
 // hears the share of x done after each chunk.
-func Speech(ctx context.Context, t Transcriber, x []float32, language string, progress func(float64)) (string, error) {
+func Speech(ctx context.Context, t Transcriber, x []float32, l *engine.Language, progress func(float64)) (string, error) {
 	var text string
 	total := len(x)
 	for len(x) > 0 {
@@ -130,7 +131,7 @@ func Speech(ctx context.Context, t Transcriber, x []float32, language string, pr
 			n = cut(x)
 		}
 		if !Silent(x[:n]) {
-			res, err := t.Transcribe(ctx, x[:n], language)
+			res, err := t.Transcribe(ctx, x[:n], l)
 			if err != nil {
 				return "", err
 			}
@@ -154,11 +155,11 @@ func at(i int64) time.Duration { return time.Duration(i) * time.Second / rate }
 // returns its words timed from the start of the sound. When the model
 // gives no times for words, each sentence is a word over a share of the
 // chunk as long as its text.
-func chunk(ctx context.Context, t Transcriber, x []float32, start int64, language string) ([]engine.Word, error) {
+func chunk(ctx context.Context, t Transcriber, x []float32, start int64, l *engine.Language) ([]engine.Word, error) {
 	if Silent(x) {
 		return nil, nil
 	}
-	res, err := t.Transcribe(ctx, x, language)
+	res, err := t.Transcribe(ctx, x, l)
 	if err != nil {
 		return nil, err
 	}

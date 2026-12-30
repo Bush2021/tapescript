@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/Bush2021/mygo-kit"
-	"github.com/egoist/mygo/i18n"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -43,7 +42,10 @@ func (a *App) systemLanguages() []string {
 	var out []string
 	for _, tag := range a.h.Languages {
 		code, _, _ := strings.Cut(strings.ToLower(tag), "-")
-		if slices.Contains(qwenLanguages, code) && !slices.Contains(out, code) {
+		if code == "nb" {
+			code = "no"
+		}
+		if slices.Contains(allLanguages, code) && !slices.Contains(out, code) {
 			out = append(out, code)
 		}
 	}
@@ -60,11 +62,22 @@ func (a *App) speaks() []string {
 
 // wanted is the offer the user chose, else the one the app suggests.
 func (a *App) wanted() offer {
-	model := a.settings.Get().Model
-	if i := slices.IndexFunc(offers, func(o offer) bool { return o.Name == model }); i >= 0 {
-		return offers[i]
+	if o, ok := a.offerNamed(a.settings.Get().Model); ok {
+		return o
 	}
 	return suggest(a.speaks())[0]
+}
+
+// offerNamed is the offer of a model's file, TinyASR's with the packs for
+// the user's languages.
+func (a *App) offerNamed(name string) (offer, bool) {
+	if name == tinyDir {
+		return tinyOffer(a.speaks()), true
+	}
+	if i := slices.IndexFunc(offers, func(o offer) bool { return o.Name == name }); i >= 0 {
+		return offers[i], true
+	}
+	return offer{}, false
 }
 
 // guideView leads through the first run.
@@ -72,8 +85,8 @@ func (a *App) guideView() {
 	speaks := ui.NewSignalFunc(ui.Untrack(a.speaks), slices.Equal)
 	// A model chosen before the window was closed stays chosen.
 	chosen := ui.Untrack(a.wanted).Name
-	if both := suggest(speaks.Peek()); chosen != both[1].Name {
-		chosen = both[0].Name
+	if few := suggest(speaks.Peek()); !slices.ContainsFunc(few, func(o offer) bool { return o.Name == chosen }) {
+		chosen = few[0].Name
 	}
 	choice := ui.NewSignal(chosen)
 	bar := ui.Current().TitleBar()
@@ -116,30 +129,22 @@ func guidePage(step guideStep, title, detail string, body, buttons func()) {
 
 func (a *App) guideLanguages(speaks *ui.Signal[[]string], choice *ui.Signal[string]) {
 	here := func(name string) bool {
-		return slices.ContainsFunc(a.models.Get(), func(m Model) bool { return m.File == name })
+		few := suggest(speaks.Get())
+		i := slices.IndexFunc(few, func(o offer) bool { return o.Name == name })
+		return i >= 0 && few[i].in(a.models.Get())
 	}
 	guidePage(guideLanguages, locales.GuideLanguages(), locales.GuideLanguagesDetail(), func() {
 		more := ui.NewSignal(false)
-		// with adds the languages of more that some lacks.
-		with := func(some, more []string) []string {
-			some = slices.Clone(some)
-			for _, l := range more {
-				if !slices.Contains(some, l) {
-					some = append(some, l)
-				}
-			}
-			return some
-		}
 		first := with(a.systemLanguages(), commonLanguages)
 		ui.Row().Style(s.Wrap(true), s.Gap(8), s.Justify(s.Center), s.Margin(0, 0, 8)).Children(func() {
 			ui.For(func() []string {
 				if more.Get() {
-					return with(first, qwenLanguages)
+					return with(first, allLanguages)
 				}
 				return with(first, speaks.Get())
 			}, func(l string) string { return l }, func(l string) {
 				on := func() bool { return slices.Contains(speaks.Get(), l) }
-				name := i18n.Autonym(l)
+				name := languageName(l)
 				ui.ButtonBase().Key("speaks-"+l).Label(name).Role(ui.RoleToggleButton).Checked(on).OnClick(func() {
 					now := slices.Clone(speaks.Peek())
 					if i := slices.Index(now, l); i >= 0 {
@@ -157,7 +162,13 @@ func (a *App) guideLanguages(speaks *ui.Signal[[]string], choice *ui.Signal[stri
 			})
 		})
 		ui.RadioGroup(func() {
-			ui.DynamicOn(func() string { return suggest(speaks.Get())[0].Name + suggest(speaks.Get())[1].Name }, func(string) {
+			ui.DynamicOn(func() string {
+				var key strings.Builder
+				for _, o := range suggest(speaks.Get()) {
+					key.WriteString(o.Name + kit.Size(o.size()) + " ")
+				}
+				return key.String()
+			}, func(string) {
 				for i, o := range suggest(speaks.Peek()) {
 					on := func() bool { return choice.Get() == o.Name }
 					ui.RadioBase(choice, o.Name).Key(o.Name).Label(o.Label).Style(rowStyle).Children(func() {
@@ -175,7 +186,7 @@ func (a *App) guideLanguages(speaks *ui.Signal[[]string], choice *ui.Signal[stri
 							if here(o.Name) {
 								return locales.GuideHere()
 							}
-							return kit.Size(o.Download.Size)
+							return kit.Size(o.size())
 						})
 					})
 				}
@@ -208,10 +219,10 @@ func (a *App) guideLanguages(speaks *ui.Signal[[]string], choice *ui.Signal[stri
 // it is not here, in place of what the guide downloaded before.
 func (a *App) takeOffer(name string) {
 	a.setSettings(func(set *Settings) { set.Model = name })
-	for _, o := range offers {
+	for _, o := range slices.Concat(offers, []offer{tinyOffer(ui.Untrack(a.speaks))}) {
 		if o.Name != name {
 			a.cancelDownload(o)
-		} else if !slices.ContainsFunc(a.models.Peek(), func(m Model) bool { return m.File == name }) {
+		} else if !o.in(a.models.Peek()) {
 			a.download(o)
 		}
 	}
@@ -246,7 +257,8 @@ func (a *App) guideTry(choice *ui.Signal[string]) {
 				ui.Column().Style(kit.Surface, s.Padding(20, 16), s.Gap(12), s.Align(s.Center)).Children(func() {
 					ui.Show(func() bool { return len(a.models.Get()) == 0 }, func() { kit.Muted(locales.GuideTryWaiting()) })
 					a.modelActions(func() offer {
-						return offers[max(slices.IndexFunc(offers, func(o offer) bool { return o.Name == choice.Get() }), 0)]
+						o, _ := a.offerNamed(choice.Get())
+						return o
 					}, func() { a.guide.Set(guideLanguages) })
 				})
 			})

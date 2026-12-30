@@ -248,7 +248,7 @@ func (a *App) recoverTakes() {
 				continue
 			}
 			log.Printf("recovering %s", filepath.Base(path))
-			text, language, err := sp.transcribe(x, nil)
+			text, language, err := sp.transcribe(x, engine.Language{}, nil)
 			a.h.Post(func() {
 				s := spoken{At: takeTime(path, ended), Audio: filepath.Base(path)}
 				if err != nil {

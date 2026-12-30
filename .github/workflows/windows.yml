@@ -77,8 +77,8 @@ jobs:
         id: version
         shell: bash
         run: echo "version=$(jq -r .version mygo.json)-alpha.${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
-      # The licenses include transcribe.cpp's, which come with it.
-      - name: Fetch transcribe.cpp
+      # The licenses include those of the two, which come with them.
+      - name: Fetch transcribe.cpp and build TinyASR
         run: go run ./scripts/runtime -platform windows-amd64
       - name: Check that the third-party licenses are current
         shell: bash

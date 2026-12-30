@@ -1,7 +1,7 @@
 // Command licenses writes resources/licenses.txt, the licenses of what
-// the app ships: Go, the Go modules built into it, and
-// transcribe.cpp. Run it from the module's root after changing a
-// dependency.
+// the app ships: Go, the Go modules built into it, and the speech
+// libraries, which scripts/runtime puts there for this system first. Run
+// it from the module's root after changing a dependency.
 package main
 
 import (
@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 )
@@ -38,11 +39,18 @@ func main() {
 	parts = append(parts, part{name: "Go", dir: strings.TrimSpace(goroot)})
 	parts = append(parts, goModules()...)
 	parts = append(parts, part{name: "OpenCC dictionaries", dir: filepath.Join("internal", "hanzi", "data")})
-	runtime := filepath.Join("resources", "windows-amd64", "transcribe", "licenses")
-	parts = append(parts, part{name: "transcribe.cpp", dir: runtime})
-	filepath.WalkDir(runtime, func(path string, d os.DirEntry, err error) error {
-		if err == nil && d.IsDir() && path != runtime && len(licenses(path)) > 0 {
-			rel, _ := filepath.Rel(runtime, path)
+	// The same for every system.
+	speech := filepath.Join("resources", runtime.GOOS+"-"+runtime.GOARCH, "transcribe", "licenses")
+	tiny := filepath.Join(speech, "tinyasr")
+	for _, dir := range []string{speech, tiny} {
+		if len(licenses(dir)) == 0 {
+			log.Fatalf("no license in %s: run go run ./scripts/runtime first", dir)
+		}
+	}
+	parts = append(parts, part{name: "TinyASR", dir: tiny}, part{name: "transcribe.cpp", dir: speech})
+	filepath.WalkDir(speech, func(path string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() && path != speech && path != tiny && len(licenses(path)) > 0 {
+			rel, _ := filepath.Rel(speech, path)
 			parts = append(parts, part{name: "transcribe.cpp: " + filepath.ToSlash(rel), dir: path})
 		}
 		return nil

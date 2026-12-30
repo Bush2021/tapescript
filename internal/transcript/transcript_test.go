@@ -213,10 +213,16 @@ func speech(n int) []float32 {
 type fake struct {
 	calls  int
 	cancel func()
+	// languages are those it was given, one for each recording.
+	languages map[*engine.Language]bool
 }
 
-func (f *fake) Transcribe(ctx context.Context, x []float32, _ string) (engine.Result, error) {
+func (f *fake) Transcribe(ctx context.Context, x []float32, l *engine.Language) (engine.Result, error) {
 	f.calls++
+	if f.languages == nil {
+		f.languages = map[*engine.Language]bool{}
+	}
+	f.languages[l] = true
 	if f.cancel != nil {
 		f.cancel()
 		return engine.Result{}, ctx.Err()
@@ -255,6 +261,9 @@ func TestFile(t *testing.T) {
 	cs, err := File(context.Background(), f, path, o, func(p float64) { last = p })
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(f.languages) != 1 {
+		t.Errorf("%d languages for one recording", len(f.languages))
 	}
 	if f.calls != 3 || last != 1 || len(heard) != 3 || heard[0] >= heard[2] {
 		t.Errorf("%d chunks, progress %v, heard %v", f.calls, last, heard)
