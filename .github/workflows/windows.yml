@@ -80,6 +80,11 @@ jobs:
       # The licenses include those of the two, which come with them.
       - name: Fetch transcribe.cpp and build TinyASR
         run: go run ./scripts/runtime -platform windows-amd64
+      - name: Check that TinyASR loads
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: TRANSCRIBE_LIB="$(pwd -W)/resources/windows-amd64/transcribe" go test ./internal/engine -run TestTinyLoads -v
       - name: Check that the third-party licenses are current
         shell: bash
         run: |

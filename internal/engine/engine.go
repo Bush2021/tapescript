@@ -149,8 +149,7 @@ var (
 	nextAbortID   atomic.Uintptr
 )
 
-// ErrRuntime is a library missing or unusable. macos.yml looks for its
-// text in the log.
+// ErrRuntime is a library missing or unusable.
 var ErrRuntime = errors.New("engine: a speech library is unusable")
 
 // ErrModel is a model file that cannot be loaded.

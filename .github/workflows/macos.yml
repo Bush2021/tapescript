@@ -81,25 +81,26 @@ jobs:
           pkill -f "$app/Contents/MacOS" || true
       # Under the hardened runtime macOS loads only the libraries the
       # entitlements allow: a model makes the app load the library that runs
-      # it, which logs why it can't.
+      # it, and keep it open.
       - name: Check that the signed app loads transcribe.cpp and TinyASR
         if: ${{ !cancelled() }}
         run: |
           app=$(ls -d build/*/Tapescript.app | head -1)
-          models="$RUNNER_TEMP/one-model"
-          tiny="$RUNNER_TEMP/one-pack"
-          mkdir -p "$models" "$tiny/tinyasr"
-          : > "$models/cohere-transcribe-2.0-nano-Q8_0.gguf"
-          for f in silero_vad.onnx.gz tinylid.bin.gz zh.tzf.gz; do : > "$tiny/tinyasr/$f"; done
-          for m in "$models" "$tiny"; do
-            open -n "$app" --args -models "$m"
+          check() { # the models folder, and the library it needs
+            open -n "$app" --args -models "$1"
             sleep 15
+            pid=$(pgrep -f "$app/Contents/MacOS" | head -1)
+            sudo lsof -p "$pid" | grep "$2" && loaded=yes || loaded=no
             pkill -f "$app/Contents/MacOS" || true
             sleep 2
-          done
-          log=$(find ~/Library/Logs -name tapescript.log | head -1)
-          cat "$log"
-          ! grep -q "a speech library is unusable" "$log"
+            cat "$(find ~/Library/Logs -name tapescript.log | head -1)"
+            [ "$loaded" = yes ] || { echo "$2 is not loaded"; exit 1; }
+          }
+          mkdir -p "$RUNNER_TEMP/one-model" "$RUNNER_TEMP/one-pack/tinyasr"
+          : > "$RUNNER_TEMP/one-model/cohere-transcribe-2.0-nano-Q8_0.gguf"
+          for f in silero_vad.onnx.gz tinylid.bin.gz zh.tzf.gz; do : > "$RUNNER_TEMP/one-pack/tinyasr/$f"; done
+          check "$RUNNER_TEMP/one-model" libtranscribe
+          check "$RUNNER_TEMP/one-pack" libtinyasr
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
