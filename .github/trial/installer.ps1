@@ -18,7 +18,7 @@ function Medium($line, [switch]$NoWait) {
   $bat = "$env:LOCALAPPDATA\trial$script:n.bat"; $out = "$env:LOCALAPPDATA\trial$script:n.txt"
   Remove-Item $out -ErrorAction Ignore
   "@echo off`r`n$line`r`necho %errorlevel%> `"$out`"" | Set-Content -Encoding ascii $bat
-  runas /trustlevel:0x20000 "cmd /c $bat" | Out-Null
+  $said = runas /machine:amd64 /trustlevel:0x20000 "cmd /c $bat" 2>&1; if ($LASTEXITCODE) { throw "runas: $said" }
   if ($NoWait) { return $out }
   foreach ($i in 1..240) { if ((Test-Path $out) -and (Get-Content $out)) { return [int](Get-Content $out) }; Start-Sleep -Milliseconds 250 }
   Shot "stuck$script:n"; throw "no end: $line"
