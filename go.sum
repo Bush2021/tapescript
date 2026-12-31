@@ -1,13 +1,13 @@
-github.com/Bush2021/mygo-kit v0.4.2-0.20261229235620-c6061470eb88 h1:7lAxiQnd+HjLLYexkBNfQ+kLWZDNSjmoiCu3nPn0bvA=
-github.com/Bush2021/mygo-kit v0.4.2-0.20261229235620-c6061470eb88/go.mod h1:7bEA9jgCNgYt9+ROE8D/6YgePAORbcGm7AWKvjdKZvs=
+github.com/Bush2021/mygo-kit v0.4.2-0.20261231012217-0864a91d4a92 h1:PdF3/YqqHc/Ph+2+N81NomiohDpH1dTZRa3JsRNEa4I=
+github.com/Bush2021/mygo-kit v0.4.2-0.20261231012217-0864a91d4a92/go.mod h1:X2th/55+QNXr/rTA3k7l9HvNMD/PSDz+oDImHJPoLZ4=
 github.com/ProtonMail/go-crypto v1.4.1 h1:9RfcZHqEQUvP8RzecWEUafnZVtEvrBVL9BiF67IQOfM=
 github.com/ProtonMail/go-crypto v1.4.1/go.mod h1:e1OaTyu5SYVrO9gKOEhTc+5UcXtTUa+P3uLudwcgPqo=
 github.com/cloudflare/circl v1.6.2 h1:hL7VBpHHKzrV5WTfHCaBsgx/HGbBYlgrwvNXEVDYYsQ=
 github.com/cloudflare/circl v1.6.2/go.mod h1:2eXP6Qfat4O/Yhh8BznvKnJ+uzEoTQ6jVKJRn81BiS4=
 github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=
 github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
-github.com/egoist/mygo v1.0.0-beta.19 h1:pbvUFO4UJRTgae76KOo8RegfdG1gupunWFXjqGJJjlE=
-github.com/egoist/mygo v1.0.0-beta.19/go.mod h1:caWCQxEGkin28tUqc515hTKY7sRpXbkVDRs9/kBNCGc=
+github.com/egoist/mygo v1.0.0-beta.19.0.20261231005812-223779ded46a h1:e4TVXB4qQnWNWfKZ6BMwYQHoyYquYQnPhWkG/tfoeSE=
+github.com/egoist/mygo v1.0.0-beta.19.0.20261231005812-223779ded46a/go.mod h1:caWCQxEGkin28tUqc515hTKY7sRpXbkVDRs9/kBNCGc=
 github.com/go-text/typesetting v0.3.5 h1:XZPUooClHY0Vf/rFyUyuPRNEkawARaFzLMQcXLSEyPk=
 github.com/go-text/typesetting v0.3.5/go.mod h1:XZO1hD+nQVyvVa5IicQk7FsCa4PFQaJ2soWAP1f//68=
 github.com/go-text/typesetting-utils v0.0.0-20260419141703-4ffe8874dabc h1:8FGo2It5K75XkavhTiCKExUfVaVDS1feBnLCru5qeoY=
