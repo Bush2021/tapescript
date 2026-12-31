@@ -19,7 +19,7 @@ public static class Low {
   [StructLayout(LayoutKind.Sequential)] struct TML { public IntPtr sid; public int attr; }
   [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
   [DllImport("advapi32", SetLastError=true)] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
-  [DllImport("advapi32", SetLastError=true)] static extern bool DuplicateTokenEx(IntPtr t, uint a, IntPtr sa, int lvl, int type, out IntPtr n);
+  [DllImport("advapi32", SetLastError=true)] static extern bool CreateRestrictedToken(IntPtr t, uint f, uint a, IntPtr x, uint b, IntPtr y, uint c, IntPtr z, out IntPtr n);
   [DllImport("advapi32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool ConvertStringSidToSid(string s, out IntPtr sid);
   [DllImport("advapi32", SetLastError=true)] static extern bool SetTokenInformation(IntPtr t, int c, ref TML v, int len);
   [DllImport("advapi32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool CreateProcessWithTokenW(IntPtr t, int f, string app, System.Text.StringBuilder cmd, int cf, IntPtr env, string dir, ref SI si, out PI pi);
@@ -28,7 +28,7 @@ public static class Low {
   static void Ok(bool b) { if (!b) throw new Win32Exception(); }
   public static IntPtr Start(string line) {
     IntPtr t, n, sid; Ok(OpenProcessToken(GetCurrentProcess(), 0xF01FF, out t));
-    Ok(DuplicateTokenEx(t, 0xF01FF, IntPtr.Zero, 2, 1, out n));
+    Ok(CreateRestrictedToken(t, 4, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out n)); // LUA_TOKEN, as UAC filters
     Ok(ConvertStringSidToSid("S-1-16-8192", out sid));
     var l = new TML { sid = sid, attr = 0x20 }; Ok(SetTokenInformation(n, 25, ref l, Marshal.SizeOf(l) + 12));
     var si = new SI { desktop = "winsta0\\default" }; si.cb = Marshal.SizeOf(si); PI pi;
@@ -49,6 +49,7 @@ function Wait-App { foreach ($i in 1..60) { if (App) { Start-Sleep 3; return }; 
 function Stop-All { App | Stop-Process -Force; Start-Sleep 1 }
 function Expect($what, $got, $want) { if ($got -ne $want) { Shot 'failed'; throw "${what}: $got, not $want" }; "ok   ${what}: $got" }
 
+Medium 'cmd /c whoami /all > %LOCALAPPDATA%\who.txt' | Out-Null; Get-Content $env:LOCALAPPDATA\who.txt | Select-String 'Label|Administrators|Se.*Privilege'
 Expect 'medium install' (Medium "`"$setup`" /S /D=$dir") 0
 $exe = "$dir\Tapescript.exe"
 
