@@ -7,7 +7,7 @@ tool github.com/egoist/mygo/cmd/mygo
 require (
 	github.com/Bush2021/mygo-kit v0.4.2-0.20261229235620-c6061470eb88
 	github.com/ebitengine/purego v0.11.3
-	github.com/egoist/mygo v1.0.0-beta.19
+	github.com/egoist/mygo v1.0.0-beta.19.0.20261231005812-223779ded46a
 	golang.org/x/sys v0.50.0
 )
 
