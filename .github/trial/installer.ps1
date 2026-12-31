@@ -28,7 +28,7 @@ public static class Low {
   static void Ok(bool b) { if (!b) throw new Win32Exception(); }
   public static IntPtr Start(string line) {
     IntPtr t, n, sid; Ok(OpenProcessToken(GetCurrentProcess(), 0xF01FF, out t));
-    Ok(CreateRestrictedToken(t, 4, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out n)); // LUA_TOKEN, as UAC filters
+    Ok(CreateRestrictedToken(t, 1, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out n)); // DISABLE_MAX_PRIVILEGE: no SeDebugPrivilege
     Ok(ConvertStringSidToSid("S-1-16-8192", out sid));
     var l = new TML { sid = sid, attr = 0x20 }; Ok(SetTokenInformation(n, 25, ref l, Marshal.SizeOf(l) + 12));
     var si = new SI { desktop = "winsta0\\default" }; si.cb = Marshal.SizeOf(si); PI pi;
