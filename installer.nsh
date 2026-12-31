@@ -40,11 +40,13 @@ Function ${un}CheckElevated
   System::Call 'kernel32::CloseHandle(p r2)'
   ${GetParent} $3 $3
   StrCmp $3 $INSTDIR 0 next
-  System::Call 'kernel32::OpenProcess(i 1, i 0, i r1) p .r2 ?e' ; PROCESS_TERMINATE
+  ; WM_ENDSESSION, which CloseApp sends too, here of a session that goes on:
+  ; the app ignores it, but Windows refuses to send it to one with more
+  ; rights.
+  System::Call 'user32::SendNotifyMessageW(p r0, i 0x16, p 0, p 0) i .r3 ?e'
   Pop $4
-  ${If} $2 <> 0
-    System::Call 'kernel32::CloseHandle(p r2)'
-  ${ElseIf} $4 == 5 ; ERROR_ACCESS_DENIED
+  ${If} $3 == 0
+  ${AndIf} $4 == 5 ; ERROR_ACCESS_DENIED
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(TS_ELEVATED)" /SD IDCANCEL IDRETRY again
     SetErrorLevel 2
     Quit
