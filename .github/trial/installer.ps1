@@ -11,17 +11,38 @@ function Shot($name) {
   $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $bmp.Save("$shots\$name.png"); $g.Dispose(); $bmp.Dispose()
 }
+Add-Type @"
+using System; using System.ComponentModel; using System.Runtime.InteropServices;
+public static class Low {
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] struct SI { public int cb; public string r, desktop, title; public int x,y,xs,ys,xc,yc,fill,flags; public short show, r2; public IntPtr r3, i, o, e; }
+  [StructLayout(LayoutKind.Sequential)] struct PI { public IntPtr p, t; public int pid, tid; }
+  [StructLayout(LayoutKind.Sequential)] struct TML { public IntPtr sid; public int attr; }
+  [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
+  [DllImport("advapi32", SetLastError=true)] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
+  [DllImport("advapi32", SetLastError=true)] static extern bool DuplicateTokenEx(IntPtr t, uint a, IntPtr sa, int lvl, int type, out IntPtr n);
+  [DllImport("advapi32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool ConvertStringSidToSid(string s, out IntPtr sid);
+  [DllImport("advapi32", SetLastError=true)] static extern bool SetTokenInformation(IntPtr t, int c, ref TML v, int len);
+  [DllImport("advapi32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool CreateProcessWithTokenW(IntPtr t, int f, string app, System.Text.StringBuilder cmd, int cf, IntPtr env, string dir, ref SI si, out PI pi);
+  [DllImport("kernel32")] public static extern uint WaitForSingleObject(IntPtr h, uint ms);
+  [DllImport("kernel32")] public static extern bool GetExitCodeProcess(IntPtr h, out int code);
+  static void Ok(bool b) { if (!b) throw new Win32Exception(); }
+  public static IntPtr Start(string line) {
+    IntPtr t, n, sid; Ok(OpenProcessToken(GetCurrentProcess(), 0xF01FF, out t));
+    Ok(DuplicateTokenEx(t, 0xF01FF, IntPtr.Zero, 2, 1, out n));
+    Ok(ConvertStringSidToSid("S-1-16-8192", out sid));
+    var l = new TML { sid = sid, attr = 0x20 }; Ok(SetTokenInformation(n, 25, ref l, Marshal.SizeOf(l) + 12));
+    var si = new SI { desktop = "winsta0\\default" }; si.cb = Marshal.SizeOf(si); PI pi;
+    Ok(CreateProcessWithTokenW(n, 0, null, new System.Text.StringBuilder(line), 0, IntPtr.Zero, "C:\\", ref si, out pi));
+    return pi.p;
+  }
+}
+"@
 # Runs a command line at medium integrity, and waits for it to end.
-$n = 0
 function Medium($line, [switch]$NoWait) {
-  $script:n++
-  $bat = "$env:LOCALAPPDATA\trial$script:n.bat"; $out = "$env:LOCALAPPDATA\trial$script:n.txt"
-  Remove-Item $out -ErrorAction Ignore
-  "@echo off`r`n$line`r`necho %errorlevel%> `"$out`"" | Set-Content -Encoding ascii $bat
-  $said = runas /machine:amd64 /trustlevel:0x20000 "cmd /c $bat" 2>&1; if ($LASTEXITCODE) { throw "runas: $said" }
-  if ($NoWait) { return $out }
-  foreach ($i in 1..240) { if ((Test-Path $out) -and (Get-Content $out)) { return [int](Get-Content $out) }; Start-Sleep -Milliseconds 250 }
-  Shot "stuck$script:n"; throw "no end: $line"
+  $h = [Low]::Start($line)
+  if ($NoWait) { return }
+  if ([Low]::WaitForSingleObject($h, 60000) -ne 0) { Shot 'stuck'; throw "no end: $line" }
+  $code = 0; [void][Low]::GetExitCodeProcess($h, [ref]$code); $code
 }
 function App { Get-Process Tapescript -ErrorAction Ignore }
 function Wait-App { foreach ($i in 1..60) { if (App) { Start-Sleep 3; return }; Start-Sleep -Milliseconds 500 }; throw 'the app did not start' }
@@ -32,7 +53,7 @@ Expect 'medium install' (Medium "`"$setup`" /S /D=$dir") 0
 $exe = "$dir\Tapescript.exe"
 
 '-- app medium, in the tray'
-[void](Medium "start `"`" `"$exe`" --mygo-opened-at-login" -NoWait); Wait-App
+Medium "`"$exe`" --mygo-opened-at-login" -NoWait; Wait-App
 $t = [Diagnostics.Stopwatch]::StartNew()
 Expect 'install over it' (Medium "`"$setup`" /S /D=$dir") 0
 "     $($t.Elapsed.TotalSeconds) s"
@@ -47,7 +68,7 @@ Expect 'app exited' $app.HasExited $false
 Expect 'exe is there' (Test-Path $exe) $true
 
 '-- the pages, app elevated'
-$out = Medium "`"$setup`" /D=$dir" -NoWait
+Medium "`"$setup`" /D=$dir" -NoWait
 Start-Sleep 5; Shot 'page1'
 $shell = New-Object -ComObject WScript.Shell
 foreach ($i in 2..5) {
