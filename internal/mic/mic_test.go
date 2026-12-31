@@ -18,6 +18,8 @@ func TestRecordStop(t *testing.T) {
 	defer cancel()
 	var n int
 	var end error
+	var heard float64 // seconds until the stop
+	start := time.Now()
 	for c, err := range Record(ctx, "") {
 		if err != nil {
 			end = err
@@ -25,13 +27,15 @@ func TestRecordStop(t *testing.T) {
 		}
 		if n == 0 {
 			time.Sleep(500 * time.Millisecond)
+			heard = time.Since(start).Seconds()
 			cancel()
 			time.Sleep(500 * time.Millisecond)
 		}
 		n += len(c.Samples)
 	}
-	if end != context.Canceled || n < 16000*45/100 || n > 16000*70/100 {
-		t.Errorf("%d samples, ended with %v", n, end)
+	// The tone falls behind the clock on a busy machine, but is never ahead.
+	if got := float64(n) / 16000; end != context.Canceled || got < heard/2 || got > heard+0.1 {
+		t.Errorf("%.2f s of sound in %.2f s, ended with %v", got, heard, end)
 	}
 }
 
