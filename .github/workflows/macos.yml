@@ -5,93 +5,123 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: macos
+  group: macos-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   GOFLAGS: -tags=mygo_nowebview
 
+# GitHub has few Macs, so only what needs one runs there.
 jobs:
   build:
-    runs-on: xcode-27
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
     steps:
-      - run: sw_vers
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: '>=1.28.0-rc.1'
           check-latest: true
-      - name: Import the signing certificate
-        env:
-          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-        run: |
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password="$(openssl rand -base64 24)"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
-            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/certificate.p12"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
-          security list-keychains -d user -s "$keychain" login.keychain
+      - uses: ./.github/actions/mac-app
+        with:
+          certificate: ${{ secrets.MACOS_CERTIFICATE }}
+          certificate-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tapescript-macos-arm64
+          path: build/darwin-arm64/*.dmg
+          if-no-files-found: error
+
+  compile-tests:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      GOOS: darwin
+      GOARCH: arm64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '>=1.28.0-rc.1'
+          check-latest: true
       - run: go vet ./...
-      # The pictures list models by their files' names alone, so empty
-      # files stand in for them.
+      - run: .github/test.sh compile tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tests
+          path: tests
+          retention-days: 1
+
+  test:
+    needs: [build, compile-tests]
+    runs-on: xcode-27
+    timeout-minutes: 15
+    env:
+      APP: /Applications/Tapescript.app
+    steps:
+      - run: sw_vers
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tapescript-macos-arm64
+          path: image
+      - uses: actions/download-artifact@v8
+        with:
+          name: tests
+          path: tests
+      - name: Install Tapescript.app from the disk image
+        run: |
+          hdiutil verify -quiet image/*.dmg
+          hdiutil attach -readonly -nobrowse image/*.dmg
+          ls -la /Volumes/Tapescript
+          test "$(readlink /Volumes/Tapescript/Applications)" = /Applications
+          ditto /Volumes/Tapescript/Tapescript.app "$APP"
+          hdiutil detach /Volumes/Tapescript
+      # macOS keeps the microphone and Accessibility access an earlier
+      # version was given, as long as the app meets this requirement.
+      - name: Check the signature
+        run: |
+          codesign -d --entitlements - --xml "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign --verify --verbose=2 -R='identifier "io.github.bush2021.tapescript" and certificate leaf = H"5df6858159b01a567a919dc73b6328716370e7cb"' "$APP"
       - name: Test, with pictures of the pages in Chinese and English
         env:
-          CGO_ENABLED: "0"
-        run: |
-          models="$RUNNER_TEMP/models"
-          mkdir -p "$models" "$RUNNER_TEMP/shots/zh-Hans" "$RUNNER_TEMP/shots/en"
-          : > "$models/cohere-transcribe-2.0-nano-Q8_0.gguf"
-          : > "$models/Qwen3-ASR-0.6B-Q8_0.gguf"
-          MYGO_LOCALE=zh-Hans TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/shots/zh-Hans" go test ./...
-          MYGO_LOCALE=en TAPESCRIPT_MODELS="$models" TAPESCRIPT_PREVIEW="$RUNNER_TEMP/shots/en" go test ./internal/app -run TestPreview
-      - name: Fetch transcribe.cpp and build TinyASR
-        run: go run ./scripts/runtime -platform darwin-arm64
-      # One certificate signs every build, so macOS keeps the microphone
-      # and Accessibility access an earlier version was given.
-      - name: Build Tapescript.app and its disk image, signed with the self-signed certificate
+          SHOTS: ${{ runner.temp }}/shots
+        run: .github/test.sh run tests
+      - name: Start the app for the first time
         if: ${{ !cancelled() }}
-        run: |
-          go tool mygo build -platform darwin/arm64 -skip-notarize -sign Tapescript
-          app=$(ls -d build/*/Tapescript.app | head -1)
-          codesign -d -r- "$app"
-          codesign -d --entitlements - --xml "$app"
-          codesign --verify --deep --strict "$app"
-      - name: Screenshot the app's first run, light and dark
-        if: ${{ !cancelled() }}
-        continue-on-error: true
         run: |
           pic=$(find "/System/Library/Desktop Pictures" -maxdepth 1 -name '*.heic' | head -1)
           osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$pic\"" || true
-          app=$(ls -d build/*/Tapescript.app | head -1)
-          open -n "$app" --args -models "$RUNNER_TEMP/empty-models"
+          open -n "$APP" --args -models "$RUNNER_TEMP/empty-models"
           sleep 15
-          screencapture -x "$RUNNER_TEMP/shots/app.png"
+          pgrep -f "$APP/Contents/MacOS"
+      - name: Screenshot the app, light and dark
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          screencapture -x "$RUNNER_TEMP/shots/app.png" || true
           osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
           sleep 4
-          screencapture -x "$RUNNER_TEMP/shots/app-dark.png"
+          screencapture -x "$RUNNER_TEMP/shots/app-dark.png" || true
           osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
-          pkill -f "$app/Contents/MacOS" || true
+          pkill -f "$APP/Contents/MacOS" || true
       # Under the hardened runtime macOS loads only the libraries the
       # entitlements allow: a model makes the app load the library that runs
       # it, and keep it open.
       - name: Check that the signed app loads transcribe.cpp and TinyASR
         if: ${{ !cancelled() }}
         run: |
-          app=$(ls -d build/*/Tapescript.app | head -1)
           check() { # the models folder, and the library it needs
-            open -n "$app" --args -models "$1"
+            open -n "$APP" --args -models "$1"
             sleep 15
-            pid=$(pgrep -f "$app/Contents/MacOS" | head -1)
+            pid=$(pgrep -f "$APP/Contents/MacOS" | head -1)
             sudo lsof -p "$pid" | grep "$2" && loaded=yes || loaded=no
-            pkill -f "$app/Contents/MacOS" || true
+            pkill -f "$APP/Contents/MacOS" || true
             sleep 2
             cat "$(find ~/Library/Logs -name tapescript.log | head -1)"
             [ "$loaded" = yes ] || { echo "$2 is not loaded"; exit 1; }
@@ -106,10 +136,4 @@ jobs:
         with:
           name: shots
           path: ${{ runner.temp }}/shots
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: tapescript-macos-arm64
-          path: build/**/*.dmg
           if-no-files-found: ignore
